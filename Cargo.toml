@@ -109,7 +109,7 @@ wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
 web-sys = "0.3"
 web-time = "1.1"
-wgpu = { version = "30.0", default-features = false, features = [
+wgpu = { version = "31.0", default-features = false, features = [
     "dx12",
     "metal",
     "std",

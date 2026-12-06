@@ -111,7 +111,7 @@ impl GpuNetwork {
         context
             .device
             .poll(PollType::Wait {
-                submission_index: Some(submission),
+                submission_index: submission,
                 timeout: Some(Duration::from_secs(30)),
             })
             .map_err(|e| format!("GPU 推理等待失败：{e}"))?;

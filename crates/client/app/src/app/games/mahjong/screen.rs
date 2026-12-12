@@ -102,7 +102,7 @@ impl GameScreen for MahjongScreen<'_> {
                 start_game_transition: transition,
                 game_summary,
                 claim_presentation: &self.claim_presentation,
-                show_wait_fans: self.fan_calculator.active,
+                fan_calculator_active: self.fan_calculator.active,
             },
         );
     }

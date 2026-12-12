@@ -1,7 +1,8 @@
 use super::super::layout::MahjongLayout as Layout;
+use super::super::spectator::TableView;
 use super::super::{
     ActiveMahjongClaimPresentation, MAHJONG_REMOTE_MELD_WIDTH, MahjongAssets, MahjongClaimHeldTile,
-    MahjongTileHighlight, MahjongTileMaterial, mahjong_claim_landing_time, mahjong_own_meld_width,
+    MahjongTileMaterial, mahjong_claim_landing_time, mahjong_own_meld_width,
 };
 use super::claim::{MahjongClaimLandingSlot, mahjong_claim_held_tile_visual};
 use super::{
@@ -12,12 +13,14 @@ use bevy::prelude::*;
 use leocard_mahjong::{MahjongKongKind, MahjongMeldKind, MahjongPublicMeld, MahjongTileKind};
 use leocard_ui::{UiComposer, spawn_node};
 
-pub(crate) struct MahjongMeldPresentation<'a> {
+pub(in super::super) struct MahjongMeldPresentation<'a> {
+    pub view: &'a TableView<'a>,
+    pub spectator_kind: Option<MahjongTileKind>,
     pub relative: u8,
     pub claim: Option<&'a ActiveMahjongClaimPresentation>,
 }
 
-pub(crate) fn render_mahjong_meld(
+pub(in super::super) fn render_mahjong_meld(
     commands: &mut UiComposer,
     parent: Entity,
     meld: &MahjongPublicMeld,
@@ -26,6 +29,8 @@ pub(crate) fn render_mahjong_meld(
     assets: &MahjongAssets,
     materials: &mut Assets<MahjongTileMaterial>,
 ) {
+    let view = presentation.view;
+    let concealed_kind = meld.tile.or(presentation.spectator_kind);
     let (base, stacked) = match (meld.kind, meld.tile) {
         (MahjongMeldKind::Chow, Some(MahjongTileKind::Suited { suit, rank })) => (
             [
@@ -36,7 +41,14 @@ pub(crate) fn render_mahjong_meld(
             None,
         ),
         (MahjongMeldKind::Pung, Some(kind)) => ([Some(kind); 3], None),
-        (MahjongMeldKind::Kong(MahjongKongKind::Concealed), kind) => ([None; 3], Some(kind)),
+        (MahjongMeldKind::Kong(MahjongKongKind::Concealed), kind) => (
+            [None; 3],
+            Some(if view.show_hands {
+                concealed_kind
+            } else {
+                kind
+            }),
+        ),
         (MahjongMeldKind::Kong(MahjongKongKind::Melded), Some(kind)) => {
             ([Some(kind); 3], Some(Some(kind)))
         }
@@ -106,7 +118,7 @@ pub(crate) fn render_mahjong_meld(
                 kind,
                 size,
                 index: *index,
-                highlight: MahjongTileHighlight::None,
+                highlight: view.highlight(kind.or(concealed_kind)),
                 deal: None,
                 relative,
             },
@@ -139,7 +151,7 @@ pub(crate) fn render_mahjong_meld(
                 kind,
                 size,
                 index: *index,
-                highlight: MahjongTileHighlight::None,
+                highlight: view.highlight(kind.or(concealed_kind)),
                 deal: None,
                 relative,
             },

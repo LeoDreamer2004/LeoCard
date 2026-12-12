@@ -25,6 +25,7 @@ pub(super) fn add_mahjong_ready_hand_tile(
     hand: Entity,
     tile: MahjongTile,
     index: usize,
+    highlight: MahjongTileHighlight,
     assets: &MahjongAssets,
     materials: &mut Assets<MahjongTileMaterial>,
 ) {
@@ -58,7 +59,7 @@ pub(super) fn add_mahjong_ready_hand_tile(
                     MahjongTileSize::OwnConcealedMeld
                 },
                 index,
-                highlight: MahjongTileHighlight::None,
+                highlight,
                 deal: None,
                 relative: 0,
             },

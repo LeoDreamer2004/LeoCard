@@ -40,7 +40,8 @@ fn projected_tile(in: UiVertexOutput) -> vec4<f32> {
     let reflection = pow(max(dot(normal, half_vector), 0.0), 36.0) * 0.20;
     var color = ivory * diffuse + vec3<f32>(reflection);
     let upright = material.params.w < -1.5 && material.params.w > -3.5;
-    let decorated = select(step(0.92, hit.normal.y), step(0.92, hit.normal.z), upright);
+    let face_alignment = select(hit.normal.y, hit.normal.z, upright);
+    let decorated = step(0.92, face_alignment);
     let uv = select(
         vec2<f32>(point.x / (2.0*half.x)+0.5, 0.5-point.z/(2.0*half.z)),
         vec2<f32>(point.x / (2.0*half.x)+0.5, 0.5-point.y/(2.0*half.y)), upright,
@@ -94,8 +95,10 @@ fn projected_tile(in: UiVertexOutput) -> vec4<f32> {
     }
     let overlay_strength = max(clamp(material.lighting.z,0.0,1.0)*0.52,material.highlight.w);
     let overlay_color=select(vec3<f32>(0.39,0.76,1.0),material.highlight.rgb,material.highlight.w>0.0);
-    face_color=mix(face_color,overlay_color,overlay_strength);
     color=mix(color,face_color,decorated);
+    // 图案只画在平面上，状态高亮还要覆盖与牌面相接的 45° 倒角，保留侧壁原色。
+    let overlay_mask = select(decorated, step(0.5, face_alignment), material.highlight.w > 0.0);
+    color = mix(color, overlay_color, overlay_strength * overlay_mask);
     var alpha=coverage;
     var premultiplied=color*coverage;
     if material.response.z>0.0 {

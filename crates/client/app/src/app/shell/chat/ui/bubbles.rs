@@ -32,9 +32,7 @@ pub(crate) fn sync_chat_messages(
     let mut spawned = HashMap::<ChatBubbleSlot, Entity>::new();
     for message in messages {
         let source = message.source;
-        let spectator_heading = message
-            .spectator_name
-            .map(|name| format!("【{}(旁观者)】：", name.replace(['\r', '\n'], " ")));
+        let spectator = message.spectator_name.is_some();
         let (text, emoji) = match message.content {
             ChatContent::Text(text) => (text, None),
             ChatContent::QuickVoice(index) => {
@@ -48,13 +46,18 @@ pub(crate) fn sync_chat_messages(
                 }
                 ((*text).to_owned(), None)
             }
-            ChatContent::Emoji(emoji) => ("发送了表情".to_owned(), Some(emoji)),
+            ChatContent::Emoji(emoji) => (String::new(), Some(emoji)),
+        };
+        let history_text = match message.spectator_name {
+            Some(name) => format!("【{}(旁观者)】： {text}", name.replace(['\r', '\n'], " ")),
+            None => format!(
+                "【{}】： {text}",
+                model.player_name(source).unwrap_or("玩家")
+            ),
         };
         chat.history.push_back(ChatHistoryEntry {
-            sender_label: spectator_heading.clone().unwrap_or_else(|| {
-                format!("【{}】：", model.player_name(source).unwrap_or("玩家"))
-            }),
-            message: text.clone(),
+            text: history_text,
+            emoji,
         });
         while chat.history.len() > 60 {
             chat.history.pop_front();
@@ -64,7 +67,7 @@ pub(crate) fn sync_chat_messages(
         };
         let slot = ChatBubbleSlot(source);
         let anchor = interaction_anchor_entity(source, &avatars);
-        let placement = if spectator_heading.is_some() {
+        let placement = if spectator {
             BubblePlacement::Beside(anchor)
         } else {
             BubblePlacement::Anchor(anchor)
@@ -80,10 +83,10 @@ pub(crate) fn sync_chat_messages(
         }
         let mut style = BubbleStyle::new(
             card_background_image(assets.home.game_card.clone(), 0.42),
-            assets.font.clone(),
+            assets.chat_font(),
             TEXT,
         );
-        style.anchor_offset = if spectator_heading.is_some() {
+        style.anchor_offset = if spectator {
             Vec2::new(0.5, 0.0)
         } else {
             Vec2::new(0.0, 0.16)

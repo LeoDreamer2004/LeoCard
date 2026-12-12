@@ -1,75 +1,13 @@
-//! 麻将局内的快捷开关与本地自动操作。
-use super::{MahjongAutomaticActionKey, MahjongUiAction, MahjongUiState};
-use crate::app::presentation::add_switch_drawer;
-use crate::app::runtime::{ClientResource, UiAssets};
-use crate::app::shell::{UiAction, game_command};
+//! 麻将局内的本地自动操作。
+use super::{MahjongAutomaticActionKey, MahjongUiState};
+use crate::app::runtime::ClientResource;
+use crate::app::shell::game_command;
 use bevy::prelude::*;
 use leocard_mahjong::{MahjongClaim, MahjongClaimOption};
 use leocard_protocol::{GameSnapshot, MahjongCommand, MahjongPhaseView, MahjongSnapshot};
-use leocard_ui::{DrawerSwitch, SwitchDrawer, UiComposer};
 
 // The 0.42s draw animation finishes before the remaining time is spent showing the upright tile.
 const READY_DRAW_DISCARD_DELAY: f64 = 0.9;
-
-pub(super) fn render_mahjong_auto_drawer(
-    commands: &mut UiComposer,
-    table: Entity,
-    ui: &MahjongUiState,
-    game: &MahjongSnapshot,
-    assets: &UiAssets,
-) {
-    let switches = [
-        DrawerSwitch {
-            short: "和",
-            label: "自动和牌",
-            enabled: ui.auto_win,
-            action: UiAction::Mahjong(MahjongUiAction::ToggleAutoWin),
-        },
-        DrawerSwitch {
-            short: "鸣",
-            label: "不再鸣牌",
-            enabled: ui.no_claim,
-            action: UiAction::Mahjong(MahjongUiAction::ToggleNoClaim),
-        },
-        DrawerSwitch {
-            short: "打",
-            label: "自动摸打",
-            enabled: ui.auto_draw_discard || game.your_declared_ready(),
-            action: UiAction::Mahjong(MahjongUiAction::ToggleAutoDrawDiscard),
-        },
-        DrawerSwitch {
-            short: "花",
-            label: "自动补花",
-            enabled: game.your_auto_flower,
-            action: UiAction::Mahjong(MahjongUiAction::SetAutoFlower(!game.your_auto_flower)),
-        },
-    ];
-    let switches = switches
-        .into_iter()
-        .filter(|switch| {
-            !(game.rules.false_win
-                && matches!(
-                    &switch.action,
-                    UiAction::Mahjong(MahjongUiAction::ToggleAutoWin)
-                ))
-                && !(game.your_declared_ready()
-                    && matches!(
-                        &switch.action,
-                        UiAction::Mahjong(MahjongUiAction::ToggleAutoDrawDiscard)
-                    ))
-        })
-        .collect::<Vec<_>>();
-    add_switch_drawer(
-        commands,
-        table,
-        SwitchDrawer {
-            expanded: ui.auto_drawer_open,
-            toggle_action: UiAction::Mahjong(MahjongUiAction::ToggleAutoDrawer),
-            switches: &switches,
-        },
-        assets,
-    );
-}
 
 pub(super) fn apply_automatic_mahjong_action(
     mut client: Option<ResMut<ClientResource>>,
@@ -89,6 +27,7 @@ pub(super) fn apply_automatic_mahjong_action(
     if let Some(game) = game {
         ui.begin_hand(game.match_id, game.sequence_index);
     }
+    let game = game.filter(|game| client.0.model().you() == Some(game.you));
     let now = time.elapsed_secs_f64();
     let ready_draw = game
         .filter(|game| {

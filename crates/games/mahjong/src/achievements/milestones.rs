@@ -88,10 +88,10 @@ pub(super) const DEFINITIONS: &[AchievementDefinition] = &[
         "east_round_300",
         "东风浩荡",
         Silver,
-        "在一场东风局游戏中，获得300分以上",
+        "在一场东风局游戏中，获得200分以上",
         |event| u64::from(
             MahjongFacts::from_trigger(event)
-                .is_some_and(|facts| facts.final_score(MahjongMatchLength::EastRound, 300))
+                .is_some_and(|facts| facts.final_score(MahjongMatchLength::EastRound, 200))
         ),
         1,
         Lifetime
@@ -102,10 +102,10 @@ pub(super) const DEFINITIONS: &[AchievementDefinition] = &[
         "south_round_500",
         "南风送爽",
         Silver,
-        "在一场南风局游戏中，获得500分以上",
+        "在一场南风局游戏中，获得350分以上",
         |event| u64::from(
             MahjongFacts::from_trigger(event)
-                .is_some_and(|facts| facts.final_score(MahjongMatchLength::HalfGame, 500))
+                .is_some_and(|facts| facts.final_score(MahjongMatchLength::HalfGame, 350))
         ),
         1,
         Lifetime
@@ -163,10 +163,10 @@ pub(super) const DEFINITIONS: &[AchievementDefinition] = &[
         "full_game_700",
         "威震华夏",
         Gold,
-        "在一场全庄局游戏中，获得700分以上",
+        "在一场全庄局游戏中，获得500分以上",
         |event| u64::from(
             MahjongFacts::from_trigger(event)
-                .is_some_and(|facts| facts.final_score(MahjongMatchLength::FullGame, 700))
+                .is_some_and(|facts| facts.final_score(MahjongMatchLength::FullGame, 500))
         ),
         1,
         Lifetime

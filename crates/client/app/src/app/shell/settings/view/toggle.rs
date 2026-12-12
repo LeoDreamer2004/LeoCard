@@ -14,18 +14,6 @@ pub(super) fn add_settings_toggle(
     action: impl Into<Option<SettingsUiAction>>,
     assets: &UiAssets,
 ) -> Entity {
-    add_settings_toggle_scaled(commands, parent, label, selected, action, assets, 1.0)
-}
-
-pub(super) fn add_settings_toggle_scaled(
-    commands: &mut UiComposer,
-    parent: Entity,
-    label: &str,
-    selected: bool,
-    action: impl Into<Option<SettingsUiAction>>,
-    assets: &UiAssets,
-    scale: f32,
-) -> Entity {
     let action = action.into();
     let enabled = action.is_some();
     let button = commands.child(
@@ -33,10 +21,10 @@ pub(super) fn add_settings_toggle_scaled(
         (Node {
             flex_grow: 1.0,
             min_width: px(0),
-            height: px(48.0 * scale),
+            height: px(48),
             flex_shrink: 0.0,
             align_items: AlignItems::Center,
-            column_gap: px(8.0 * scale),
+            column_gap: px(8),
             ..default()
         },),
     );
@@ -49,8 +37,8 @@ pub(super) fn add_settings_toggle_scaled(
         button,
         (
             Node {
-                width: px(34.0 * scale),
-                height: px(34.0 * scale),
+                width: px(34),
+                height: px(34),
                 ..default()
             },
             ImageNode::new(if selected {
@@ -69,7 +57,7 @@ pub(super) fn add_settings_toggle_scaled(
         commands,
         button,
         label,
-        16.0 * scale,
+        16.0,
         if enabled { TEXT } else { MUTED },
         assets,
     );

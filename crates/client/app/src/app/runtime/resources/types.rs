@@ -162,6 +162,7 @@ pub(crate) struct PaperCardButtonAssets {
 pub(crate) struct SocialAssets {
     pub interaction_images: HashMap<(PlayerInteractionKind, bool), Handle<Image>>,
     pub interaction_cooldown_masks: Vec<Handle<Image>>,
+    pub emoji_font: Handle<Font>,
     pub chat_emojis: Vec<Handle<Image>>,
     pub chat_emoji_icon: Handle<Image>,
     pub quick_voice_icon: Handle<Image>,

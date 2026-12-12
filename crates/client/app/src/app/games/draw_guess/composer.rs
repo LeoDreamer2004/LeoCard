@@ -70,7 +70,7 @@ pub(super) fn render(
                 padding: UiRect::horizontal(px(8.0 * scale)),
                 ..default()
             },
-            assets.text_input_style(),
+            assets.chat_input_style(),
         );
         commands.entity(editor).insert(GuessInput);
         let mut spec = ButtonSpec::new(

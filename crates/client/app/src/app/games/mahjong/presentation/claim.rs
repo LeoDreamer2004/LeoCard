@@ -1,10 +1,11 @@
 use super::super::layout::MahjongLayout as Layout;
+use super::super::spectator::TableView;
 use super::super::{
     MAHJONG_CLAIM_FLIGHT_DELAY, MAHJONG_CLAIM_FLIGHT_DURATION, MAHJONG_CLAIM_HAND_SHIFT_DURATION,
     MAHJONG_CLAIM_PRESENTATION_DURATION, MAHJONG_FLOWER_PRESENTATION_DURATION, MahjongAssets,
     MahjongClaimFlight, MahjongClaimHandShift, MahjongClaimHeldTile, MahjongClaimLabel,
-    MahjongClaimPresentationState, MahjongFlowerLabel, MahjongTableRoot, MahjongTileHighlight,
-    MahjongTileMaterial, MahjongTileSurface, mahjong_claim_landing_time,
+    MahjongClaimPresentationState, MahjongFlowerLabel, MahjongTableRoot, MahjongTileMaterial,
+    MahjongTileSurface, mahjong_claim_landing_time,
 };
 use super::{
     MahjongCalligraphy, MahjongCalligraphyKind, MahjongTileSize, MahjongTileVisual,
@@ -111,15 +112,16 @@ pub(super) fn mahjong_claim_held_tile_visual(elapsed: f32) -> (f32, f32) {
     (0.06 + progress * 0.94, 5.0 * (1.0 - progress))
 }
 
-pub(crate) fn render_mahjong_claim_presentation(
+pub(in super::super) fn render_mahjong_claim_presentation(
     commands: &mut UiComposer,
     table: Entity,
-    game: &MahjongSnapshot,
+    view: &TableView<'_>,
     own_seat: u8,
     presentation: &MahjongClaimPresentationState,
     game_assets: &MahjongAssets,
     materials: &mut Assets<MahjongTileMaterial>,
 ) {
+    let game = view.game;
     let geometry = MahjongSeatGeometry::new(own_seat);
     let Some(active) = presentation
         .active
@@ -178,7 +180,7 @@ pub(crate) fn render_mahjong_claim_presentation(
                 kind: Some(tile.kind()),
                 size: MahjongTileSize::River,
                 index: 0,
-                highlight: MahjongTileHighlight::None,
+                highlight: view.highlight(tile.kind()),
                 deal: None,
                 relative: target_relative,
             },

@@ -1,7 +1,8 @@
 //! One primary finger drives the existing mouse pointer, so every game shares drag and hover logic.
 //! Scroll gestures defer presses until release, allowing category lists to swipe without selecting tabs.
 
-use crate::{CardDragSelection, SecondaryPressTarget, TouchDragTarget};
+use super::targets::TouchTargets;
+use crate::{CardDragSelection, scroll_viewport_y};
 use bevy::ecs::system::SystemParam;
 use bevy::input::ButtonState;
 use bevy::input::mouse::MouseButtonInput;
@@ -36,33 +37,8 @@ struct PrimaryTouch {
 #[derive(SystemParam)]
 struct TouchOutput<'w, 's> {
     windows: Query<'w, 's, &'static Window>,
-    scrolls: Query<
-        'w,
-        's,
-        (
-            Entity,
-            &'static Node,
-            &'static ComputedNode,
-            &'static UiGlobalTransform,
-            &'static mut ScrollPosition,
-        ),
-    >,
-    secondary_regions: Query<
-        'w,
-        's,
-        (&'static ComputedNode, &'static UiGlobalTransform),
-        With<SecondaryPressTarget>,
-    >,
-    drag_regions: Query<
-        'w,
-        's,
-        (
-            &'static ComputedNode,
-            &'static UiGlobalTransform,
-            &'static CalculatedClip,
-        ),
-        With<TouchDragTarget>,
-    >,
+    targets: TouchTargets<'w, 's>,
+    scrolls: Query<'w, 's, (&'static ComputedNode, &'static mut ScrollPosition)>,
     window_events: MessageWriter<'w, WindowEvent>,
     buttons: MessageWriter<'w, MouseButtonInput>,
     card_drag: ResMut<'w, CardDragSelection>,
@@ -88,34 +64,6 @@ impl TouchOutput<'_, '_> {
             .write(WindowEvent::MouseButtonInput(event));
         self.buttons.write(event);
     }
-
-    fn scroll_at(&mut self, event: &TouchInput) -> Option<Entity> {
-        let scale = self.windows.get(event.window).ok()?.scale_factor();
-        let position = event.position * scale;
-        if self.drag_regions.iter().any(|(node, transform, clip)| {
-            clip.contains_point(position)
-                && transform.try_inverse().is_some_and(|inverse| {
-                    inverse
-                        .transform_point2(position)
-                        .abs()
-                        .cmple(node.size() * 0.5)
-                        .all()
-                })
-        }) {
-            return None;
-        }
-        self.scrolls
-            .iter()
-            .find(|(_, style, node, transform, _)| {
-                style.overflow.y == OverflowAxis::Scroll
-                    && node.content_size().y > node.size().y
-                    && transform.try_inverse().is_some_and(|inverse| {
-                        let local = inverse.transform_point2(position);
-                        local.abs().cmple(node.size() * 0.5).all()
-                    })
-            })
-            .map(|(entity, _, _, _, _)| entity)
-    }
 }
 
 fn adapt_touch(
@@ -134,19 +82,12 @@ fn adapt_touch(
                 .windows
                 .get(event.window)
                 .map_or(1.0, Window::scale_factor);
-            touch.secondary = output.secondary_regions.iter().any(|(node, transform)| {
-                transform.try_inverse().is_some_and(|inverse| {
-                    inverse
-                        .transform_point2(event.position * scale)
-                        .abs()
-                        .cmple(node.size() * 0.5)
-                        .all()
-                })
-            });
+            let target = output.targets.at(event.position * scale);
+            touch.secondary = target.secondary;
             touch.origin = event.position;
             touch.last = event.position;
             touch.scrolling = false;
-            touch.scroll = output.scroll_at(event);
+            touch.scroll = target.scroll;
             output.move_pointer(event, Vec2::ZERO);
             if touch.scroll.is_none() && !touch.secondary {
                 output.button(event.window, MouseButton::Left, ButtonState::Pressed);
@@ -163,17 +104,17 @@ fn adapt_touch(
                 touch.scrolling |= event.position.distance(touch.origin) > 8.0;
                 if touch.scrolling
                     && let Some(entity) = touch.scroll
-                    && let Ok((_, _, node, _, mut position)) = output.scrolls.get_mut(entity)
+                    && let Ok((node, mut position)) = output.scrolls.get_mut(entity)
                 {
-                    let maximum = ((node.content_size().y - node.size().y)
-                        * node.inverse_scale_factor())
-                    .max(0.0);
                     let scale = output
                         .windows
                         .get(event.window)
                         .map_or(1.0, Window::scale_factor);
-                    position.y = (position.y - delta.y * scale * node.inverse_scale_factor())
-                        .clamp(0.0, maximum);
+                    scroll_viewport_y(
+                        &mut position,
+                        node,
+                        delta.y * scale * node.inverse_scale_factor(),
+                    );
                 }
             }
             TouchPhase::Ended | TouchPhase::Canceled => {

@@ -5,7 +5,8 @@ use leocard_game_common::PlayerId;
 use leocard_mahjong::{MahjongGameError, MahjongMeldKind, MahjongPhase};
 use leocard_protocol::{
     GameEvent, GameViolation, MahjongEvent, MahjongPendingClaimView, MahjongPhaseView,
-    MahjongPlayerView, MahjongSnapshot, MahjongViolation, RejectReason, RequestId, ServerEvent,
+    MahjongPlayerView, MahjongSnapshot, MahjongSpectatorHand, MahjongViolation, RejectReason,
+    RequestId, ServerEvent,
 };
 use std::collections::HashSet;
 
@@ -79,12 +80,15 @@ impl MahjongSession {
 impl GameSnapshotView for MahjongSession {
     type Snapshot = MahjongSnapshot;
 
-    fn game_view(&self, recipient: PlayerId) -> Self::Snapshot {
+    fn game_view(&self, audience: PlayerId) -> Self::Snapshot {
         let game = self
             .game
             .as_ref()
             .expect("a Mahjong snapshot requires a game");
 
+        let recipient = self.room.viewing_player(audience);
+        let spectating =
+            audience != recipient && !matches!(game.phase(), MahjongPhase::Finished(_));
         let players = self
             .room
             .players
@@ -92,7 +96,7 @@ impl GameSnapshotView for MahjongSession {
             .map(|participant| {
                 let metadata = participant.public_metadata();
                 let core_id = metadata.player.id;
-                // Public visibility is evaluated from another player's perspective for observers.
+                // 未能跟随有效座位时，只返回公开的牌面。
                 let viewer = if game.player(recipient).is_some() {
                     recipient
                 } else {
@@ -110,6 +114,16 @@ impl GameSnapshotView for MahjongSession {
                     seat_wind: game.seat_wind(core_id).expect("started player has a wind"),
                     concealed_count: game_player.concealed_count as u8,
                     revealed_hand: game_player.revealed_hand,
+                    spectator_hand: spectating.then(|| {
+                        let state = game.player(core_id).expect("started player has a hand");
+                        MahjongSpectatorHand {
+                            tiles: state.hand().to_vec(),
+                            drawn_tile: game
+                                .last_drawn()
+                                .filter(|_| game.current_player() == core_id),
+                            melds: state.melds().to_vec(),
+                        }
+                    }),
                     melds: game_player.melds,
                     flowers: game_player.flowers,
                     dead_hand: game_player.dead_hand,

@@ -18,6 +18,7 @@ use std::f32::consts;
 pub(super) struct MahjongHandTileInteraction {
     pub action: Option<UiAction>,
     pub dimmed: bool,
+    pub highlight: MahjongTileHighlight,
 }
 
 pub(super) fn mahjong_deal_spec(
@@ -116,7 +117,7 @@ pub(super) fn add_mahjong_hand_tile(
             highlight: if interaction.dimmed {
                 MahjongTileHighlight::Disabled.overlay()
             } else {
-                Vec4::ZERO
+                interaction.highlight.overlay()
             },
             elevation: 0.0,
             glyph,

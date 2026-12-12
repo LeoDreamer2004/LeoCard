@@ -97,6 +97,16 @@
 
 这些 3D PNG 用于聊天表情；客户端通过上浮和淡出动画呈现动态气泡。
 
+### Twemoji Mozilla（CC BY 4.0）
+
+- 运行时文件：`fonts/Twemoji.Mozilla.ttf`
+- 字体来源：<https://github.com/mozilla/twemoji-colr/releases/tag/v0.7.0>
+- 图形作者：[Twitter 及 Twemoji 贡献者](https://github.com/twitter/twemoji)
+- 许可说明：`fonts/LICENSE-Twemoji.md`，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- 字体文件 SHA-256：`6d90152ee0d29e82fe2a87793af5aa4b7ad13e6538360889e141e81ed299ee8e`
+
+聊天文字使用此字体补充彩色 Emoji 字形。字体文件保持上游发布版本原样。
+
 ### 寒蝉圆黑体（SIL Open Font License 1.1）
 
 - 运行时文件：`fonts/ChillRoundGothic-Medium.ttf`

@@ -1,4 +1,5 @@
 use bevy::prelude::*;
+use bevy::text::FontSource;
 
 #[derive(Clone, Copy)]
 pub enum BubblePlacement {
@@ -30,7 +31,7 @@ pub enum BubbleContent<'a> {
 
 pub struct BubbleStyle {
     pub background: ImageNode,
-    pub font: Handle<Font>,
+    pub font: FontSource,
     pub font_size: f32,
     pub text_color: Color,
     pub max_width: f32,
@@ -39,7 +40,7 @@ pub struct BubbleStyle {
 }
 
 impl BubbleStyle {
-    pub fn new(background: ImageNode, font: Handle<Font>, text_color: Color) -> Self {
+    pub fn new(background: ImageNode, font: FontSource, text_color: Color) -> Self {
         Self {
             background,
             font,

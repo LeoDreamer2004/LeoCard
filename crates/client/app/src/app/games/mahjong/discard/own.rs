@@ -1,9 +1,10 @@
 //! 本地弃牌飞行与手牌补位共用一段动画进度。
 use super::super::layout::MahjongLayout as Layout;
+use super::super::spectator::TableView;
 use super::super::{
-    MahjongAssets, MahjongHandTile, MahjongTableRoot, MahjongTileHighlight, MahjongTileMaterial,
-    MahjongTileSize, MahjongTileVisual, MahjongUiState, add_mahjong_tile_material,
-    mahjong_own_meld_width, mahjong_own_row_left,
+    MahjongAssets, MahjongHandTile, MahjongTableRoot, MahjongTileMaterial, MahjongTileSize,
+    MahjongTileVisual, MahjongUiState, add_mahjong_tile_material, mahjong_own_meld_width,
+    mahjong_own_row_left,
 };
 use crate::app::presentation::ease_out_cubic;
 use crate::app::presentation::mahjong::{
@@ -112,6 +113,7 @@ pub(in super::super) struct MahjongDiscardRiverTile(pub usize);
 pub(in super::super) fn render_own_discard_flight(
     commands: &mut UiComposer,
     table: Entity,
+    view: &TableView<'_>,
     animation: Option<&MahjongOwnDiscardAnimation>,
     assets: &MahjongAssets,
     materials: &mut Assets<MahjongTileMaterial>,
@@ -129,7 +131,7 @@ pub(in super::super) fn render_own_discard_flight(
             kind: Some(animation.tile.kind()),
             size: MahjongTileSize::River,
             index: 0,
-            highlight: MahjongTileHighlight::None,
+            highlight: view.highlight(animation.tile.kind()),
             deal: None,
             relative: 0,
         },

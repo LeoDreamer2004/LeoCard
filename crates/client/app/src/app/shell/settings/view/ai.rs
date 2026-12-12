@@ -12,7 +12,7 @@ use bevy::prelude::*;
 use bevy::text::Underline;
 use bevy::ui_widgets::Button;
 use leocard_ai::{DevicePreference, ModelId, model_spec};
-use leocard_ui::{TextInput, UiComposer, attach_help_tooltip, spawn_node};
+use leocard_ui::{TextInput, UiComposer, add_help_tooltip, attach_help_tooltip, spawn_node};
 
 pub(super) struct AiSettings<'a> {
     form: &'a AppearancePreferences,
@@ -101,7 +101,18 @@ impl<'a> AiSettings<'a> {
         let bytes: u64 = spec.files.iter().map(|file| file.bytes).sum();
         let status = self.models.status(id);
         let heading = settings_row(commands, parent);
-        let title = add_title(commands, heading, title, 20.0, TEXT, self.assets);
+        let label = spawn_node(
+            commands,
+            heading,
+            Node {
+                flex_shrink: 0.0,
+                align_items: AlignItems::Center,
+                column_gap: px(6),
+                ..default()
+            },
+            None,
+        );
+        add_title(commands, label, title, 20.0, TEXT, self.assets);
         let help = match id {
             ModelId::TexasPpo => Some(
                 "仅适用于六人标准无限注德州，需要开启边池。短牌、奥马哈、固定限注、忽略踢脚牌、鱿鱼、翻两次及淘汰后不足六人时，自动使用普通机器人。",
@@ -112,7 +123,10 @@ impl<'a> AiSettings<'a> {
             _ => None,
         };
         if let Some(help) = help {
-            attach_help_tooltip(commands, title, help, rule_help_style(self.assets));
+            let tooltip = add_help_tooltip(commands, label, help, rule_help_style(self.assets));
+            commands
+                .entity(tooltip)
+                .insert(GlobalZIndex(ShellOverlayLayer::Dialog.z_index().0 + 1));
         }
         let controls = spawn_node(
             commands,

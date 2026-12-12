@@ -2,8 +2,8 @@ use crate::{MatchId, PlayerPublicInfo, PlayerReferenceChange, SeatId};
 use leocard_game_common::PlayerId;
 use leocard_mahjong::{
     MahjongClaim, MahjongClaimOption, MahjongDiscard, MahjongHandReplacementError,
-    MahjongMatchLength, MahjongMatchProgress, MahjongPublicMeld, MahjongRuleSet, MahjongTile,
-    MahjongTileKind, MahjongWallBreak, MahjongWinRecord, MahjongWind,
+    MahjongMatchLength, MahjongMatchProgress, MahjongMeld, MahjongPublicMeld, MahjongRuleSet,
+    MahjongTile, MahjongTileKind, MahjongWallBreak, MahjongWinRecord, MahjongWind,
 };
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -44,6 +44,7 @@ pub struct MahjongPlayerView {
     pub seat_wind: MahjongWind,
     pub concealed_count: u8,
     pub revealed_hand: Option<Vec<MahjongTile>>,
+    pub spectator_hand: Option<MahjongSpectatorHand>,
     pub melds: Vec<MahjongPublicMeld>,
     pub flowers: Vec<MahjongTile>,
     pub dead_hand: bool,
@@ -51,6 +52,14 @@ pub struct MahjongPlayerView {
     pub auto_play: bool,
     pub ready: bool,
     pub connected: bool,
+}
+
+/// 仅随旁观者的局中快照发送，和规则要求的公开亮牌分开。
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct MahjongSpectatorHand {
+    pub tiles: Vec<MahjongTile>,
+    pub drawn_tile: Option<MahjongTile>,
+    pub melds: Vec<MahjongMeld>,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]

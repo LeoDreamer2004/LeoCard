@@ -48,6 +48,10 @@ impl<'a> TextInput<'a> {
         style: TextInputStyle,
     ) -> Entity {
         let skin = self.skin.unwrap_or(style.skin);
+        let font = TextFont {
+            font: style.font,
+            ..TextFont::from_font_size(self.font_size)
+        };
         let image = skin.image(false).clone();
         node.align_items = if self.multiline {
             AlignItems::Stretch
@@ -78,7 +82,7 @@ impl<'a> TextInput<'a> {
             TextInputKey(self.key),
             NativeTextInput,
             EditableTextFilter::new(self.filter),
-            TextFont::from_font_size(self.font_size).with_font(style.font.clone()),
+            font.clone(),
             TextColor(if self.password {
                 Color::NONE
             } else {
@@ -155,7 +159,7 @@ impl<'a> TextInput<'a> {
                 slot,
                 (
                     Text::new(self.placeholder),
-                    TextFont::from_font_size(self.font_size).with_font(style.font),
+                    font,
                     TextColor(style.placeholder),
                 ),
             );

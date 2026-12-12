@@ -110,6 +110,7 @@ mod tests {
                 seat_wind: MahjongWind::East,
                 concealed_count: 14,
                 revealed_hand: None,
+                spectator_hand: None,
                 melds: Vec::new(),
                 flowers: Vec::new(),
                 dead_hand: false,

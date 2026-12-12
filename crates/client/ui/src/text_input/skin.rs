@@ -1,4 +1,5 @@
 use bevy::prelude::*;
+use bevy::text::FontSource;
 
 #[derive(Component, Clone)]
 pub struct TextInputSkin {
@@ -18,7 +19,7 @@ impl TextInputSkin {
 
 /// Visual theme supplied by the application without coupling the editor to its assets.
 pub struct TextInputStyle {
-    pub font: Handle<Font>,
+    pub font: FontSource,
     pub text: Color,
     pub placeholder: Color,
     pub skin: TextInputSkin,

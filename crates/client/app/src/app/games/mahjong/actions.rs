@@ -15,7 +15,9 @@ use leocard_protocol::{GameSnapshot, MahjongCommand, MahjongPhaseView};
 
 #[derive(Clone)]
 pub(crate) enum MahjongUiAction {
-    ToggleAutoDrawer,
+    ToggleWaitHighlights,
+    ToggleShowHands,
+    ToggleDrawer,
     ToggleAutoWin,
     ToggleNoClaim,
     ToggleAutoDrawDiscard,
@@ -77,6 +79,21 @@ pub(super) fn dispatch_mahjong_actions(
 impl UiActionHandler<MahjongActionContext<'_>> for MahjongUiAction {
     fn handle(&self, context: &mut MahjongActionContext<'_>) {
         match self {
+            Self::ToggleWaitHighlights | Self::ToggleShowHands => {
+                if context
+                    .client
+                    .as_deref()
+                    .is_some_and(|client| client.0.model().is_spectating())
+                {
+                    let options = &mut context.ui.spectator;
+                    if matches!(self, Self::ToggleWaitHighlights) {
+                        options.highlight_waits = !options.highlight_waits;
+                    } else {
+                        options.show_hands = !options.show_hands;
+                    }
+                }
+                return;
+            }
             Self::ToggleReadyHandPeek => {
                 if context
                     .client
@@ -89,8 +106,8 @@ impl UiActionHandler<MahjongActionContext<'_>> for MahjongUiAction {
                 }
                 return;
             }
-            Self::ToggleAutoDrawer => {
-                context.ui.auto_drawer_open = !context.ui.auto_drawer_open;
+            Self::ToggleDrawer => {
+                context.ui.drawer_open = !context.ui.drawer_open;
                 return;
             }
             Self::ToggleDeclareReady => {
@@ -245,9 +262,11 @@ impl UiActionHandler<MahjongActionContext<'_>> for MahjongUiAction {
             }
             MahjongUiAction::AddedKong(tile) => MahjongCommand::DeclareAddedKong { tile: *tile },
             MahjongUiAction::ToggleFanGuide
+            | MahjongUiAction::ToggleWaitHighlights
+            | MahjongUiAction::ToggleShowHands
             | MahjongUiAction::CloseFanGuide
             | MahjongUiAction::SelectFanGuideTier(_)
-            | MahjongUiAction::ToggleAutoDrawer
+            | MahjongUiAction::ToggleDrawer
             | MahjongUiAction::ToggleDeclareReady
             | MahjongUiAction::ToggleReadyHandPeek
             | MahjongUiAction::ToggleAutoWin

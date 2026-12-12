@@ -1,5 +1,5 @@
 use super::{AnchoredBubble, BubbleContent, BubblePlacement, BubbleStyle};
-use crate::{UiComposer, add_label};
+use crate::UiComposer;
 use bevy::picking::Pickable;
 use bevy::prelude::*;
 
@@ -59,15 +59,18 @@ impl Bubble<'_> {
         );
         let (text, image) = match self.content {
             BubbleContent::Text(text) => {
-                let text = add_label(
-                    commands,
+                let text = commands.child(
                     entity,
-                    text,
-                    style.font_size,
-                    Color::NONE,
-                    &style.font,
+                    (
+                        Text::new(text),
+                        TextFont {
+                            font: style.font.clone(),
+                            ..TextFont::from_font_size(style.font_size)
+                        },
+                        TextColor(Color::NONE),
+                        Pickable::IGNORE,
+                    ),
                 );
-                commands.entity(text).insert(Pickable::IGNORE);
                 (Some(text), None)
             }
             BubbleContent::Image(texture) => {

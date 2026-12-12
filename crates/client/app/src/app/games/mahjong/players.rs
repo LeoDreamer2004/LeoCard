@@ -1,4 +1,5 @@
 use super::layout::MahjongLayout as Layout;
+use super::spectator::TableView;
 use super::tiles::{mahjong_deal_spec, mahjong_draw_spec};
 use super::{
     ActiveMahjongClaimPresentation, MAHJONG_REMOTE_DRAW_GAP, MAHJONG_REMOTE_MELD_WIDTH,
@@ -22,9 +23,7 @@ use bevy::prelude::*;
 use leocard_game_common::PlayerId;
 use leocard_mahjong::MahjongTile;
 use leocard_platform::is_mobile;
-use leocard_protocol::{
-    MahjongHandResultView, MahjongPhaseView, MahjongPlayerView, MahjongSnapshot,
-};
+use leocard_protocol::{MahjongHandResultView, MahjongPhaseView, MahjongPlayerView};
 use leocard_ui::{UiComposer, spawn_node};
 use std::f32::consts;
 
@@ -135,6 +134,7 @@ pub(super) fn render_mahjong_player_panel(
 }
 
 pub(super) struct MahjongPlayerTileVisuals<'a> {
+    pub view: &'a TableView<'a>,
     pub ui_assets: &'a UiAssets,
     pub robbing_tile: Option<MahjongTile>,
     pub own_seat: u8,
@@ -159,6 +159,7 @@ pub(super) fn render_mahjong_player_tiles(
     visuals: MahjongPlayerTileVisuals<'_>,
 ) {
     let MahjongPlayerTileVisuals {
+        view,
         ui_assets,
         robbing_tile,
         own_seat,
@@ -179,7 +180,9 @@ pub(super) fn render_mahjong_player_tiles(
         .map(|visual| (visual.start, visual.reveal_duration))
         .unwrap_or_default();
     let winning_hand = winning_hand.is_some();
-    let face_down = player.declared_ready && !winning_hand;
+    let spectator_hand = view.hand(player);
+    let face_up = winning_hand || (view.show_hands && spectator_hand.is_some());
+    let face_down = player.declared_ready && !face_up;
     let relative = (player.seat.0 + 4 - own_seat) % 4;
     let remote_discard =
         remote_discard.filter(|active| active.player == player.player.id && relative != 0);
@@ -212,7 +215,7 @@ pub(super) fn render_mahjong_player_tiles(
         let width = 450.0;
         let height = Layout::REMOTE_HEIGHT;
         let rotation = -f32::from(relative) * consts::FRAC_PI_2;
-        let footprint_height = if face_down {
+        let footprint_height = if face_down || view.show_hands {
             Layout::MINI_HEIGHT
         } else if relative == 2 {
             8.96
@@ -289,6 +292,10 @@ pub(super) fn render_mahjong_player_tiles(
             meld,
             &mut meld_index,
             MahjongMeldPresentation {
+                view,
+                spectator_kind: spectator_hand
+                    .and_then(|hand| hand.melds.get(number))
+                    .map(|meld| meld.tile()),
                 relative,
                 claim: staged_claim.filter(|_| number + 1 == player.melds.len()),
             },
@@ -357,14 +364,47 @@ pub(super) fn render_mahjong_player_tiles(
         } else {
             standing_size
         };
-        if let Some(revealed) = player.revealed_hand.as_ref().filter(|_| !face_down) {
-            let winner = result.and_then(|result| {
-                result
-                    .winners
-                    .iter()
-                    .find(|winner| winner.player == player.player.id)
+        let spectator_tiles = spectator_hand.map(|hand| {
+            MahjongDisplayedHand::spectator(
+                hand,
+                separate_last_concealed && remote_discard.is_none(),
+            )
+        });
+        let advance = mahjong_remote_tile_advance(relative, face_down || face_up);
+        let drawn_left = regular_count as f32 * advance + MAHJONG_REMOTE_DRAW_GAP;
+        let discarded_index = regular_count / 2;
+        if let Some(active) = remote_discard {
+            let left = if active.from_drawn {
+                drawn_left
+            } else {
+                let slot = spectator_tiles
+                    .as_ref()
+                    .filter(|_| view.show_hands)
+                    .map_or(discarded_index, |hand| {
+                        hand.regular.partition_point(|tile| *tile < active.tile)
+                    });
+                slot as f32 * advance
+            };
+            active.render_source(commands, concealed, left);
+        }
+        let revealed = player
+            .revealed_hand
+            .as_ref()
+            .filter(|_| !face_down)
+            .map(|tiles| {
+                let winner = result.and_then(|result| {
+                    result
+                        .winners
+                        .iter()
+                        .find(|winner| winner.player == player.player.id)
+                });
+                MahjongDisplayedHand::new(tiles, winner)
             });
-            let displayed = MahjongDisplayedHand::new(revealed, winner);
+        if let Some(displayed) = spectator_tiles
+            .as_ref()
+            .filter(|_| view.show_hands)
+            .or(revealed.as_ref())
+        {
             let regular_len = displayed.regular.len();
             for (index, tile) in displayed
                 .regular
@@ -373,7 +413,7 @@ pub(super) fn render_mahjong_player_tiles(
                 .chain(displayed.drawn)
                 .enumerate()
             {
-                if index == regular_len {
+                if index == regular_len && !view.show_hands {
                     spawn_node(
                         commands,
                         concealed,
@@ -399,33 +439,40 @@ pub(super) fn render_mahjong_player_tiles(
                     MahjongTileVisual {
                         elevation: 0.0,
                         kind: Some(tile.kind()),
-                        size: if winning_hand {
+                        size: if face_up {
                             MahjongTileSize::Mini
                         } else {
                             standing_size
                         },
                         index,
-                        highlight: MahjongTileHighlight::None,
-                        deal: (dealing
-                            && (index >= usize::from(observed_count)
-                                || (flower_replaced && index + 1 == concealed_count)))
-                            .then(|| {
-                                mahjong_deal_spec(
-                                    relative,
-                                    index,
-                                    concealed_count,
-                                    if is_mobile() {
-                                        mahjong_remote_tile_advance(relative, winning_hand)
-                                    } else {
-                                        24.0
-                                    },
-                                )
-                            }),
+                        highlight: view.highlight(tile.kind()),
+                        deal: if drawn_tile_falling && index == regular_len {
+                            Some(mahjong_draw_spec(relative))
+                        } else {
+                            (dealing
+                                && (index >= usize::from(observed_count)
+                                    || (flower_replaced && index + 1 == concealed_count)))
+                                .then(|| {
+                                    mahjong_deal_spec(
+                                        relative,
+                                        index,
+                                        concealed_count,
+                                        if is_mobile() {
+                                            mahjong_remote_tile_advance(relative, face_up)
+                                        } else {
+                                            24.0
+                                        },
+                                    )
+                                })
+                        },
                         relative,
                     },
                     game_assets,
                     materials,
                 );
+                if index == regular_len && view.show_hands {
+                    position_drawn_tile(commands, entity, drawn_left, 0.0);
+                }
                 if robbing_tile == Some(tile) {
                     add_mahjong_response_indicator(
                         commands,
@@ -459,8 +506,6 @@ pub(super) fn render_mahjong_player_tiles(
                 }
             }
         } else {
-            let advance = mahjong_remote_tile_advance(relative, face_down);
-            let discarded_index = regular_count / 2;
             for index in 0..regular_count {
                 let entity = add_mahjong_tile_material(
                     commands,
@@ -470,7 +515,12 @@ pub(super) fn render_mahjong_player_tiles(
                         kind: None,
                         size: hidden_size,
                         index,
-                        highlight: MahjongTileHighlight::None,
+                        highlight: view.highlight(
+                            spectator_tiles
+                                .as_ref()
+                                .and_then(|hand| hand.regular.get(index))
+                                .map(|tile| tile.kind()),
+                        ),
                         deal: (dealing
                             && (index >= usize::from(observed_count)
                                 || (flower_replaced && index + 1 == concealed_count)))
@@ -511,18 +561,7 @@ pub(super) fn render_mahjong_player_tiles(
                     }
                 }
             }
-            let ghost = remote_discard;
-            if regular_count > 0 && (separate_last_concealed || ghost.is_some()) {
-                let from_drawn = ghost.is_none_or(|active| active.from_drawn);
-                let tile_left = if from_drawn {
-                    regular_count as f32 * advance + MAHJONG_REMOTE_DRAW_GAP
-                } else {
-                    discarded_index as f32 * advance
-                };
-                if let Some(active) = ghost {
-                    active.render_source(commands, concealed, tile_left);
-                    return;
-                }
+            if regular_count > 0 && separate_last_concealed && remote_discard.is_none() {
                 let entity = add_mahjong_tile_material(
                     commands,
                     concealed,
@@ -534,12 +573,12 @@ pub(super) fn render_mahjong_player_tiles(
                         } else {
                             standing_size
                         },
-                        index: if from_drawn {
-                            regular_count
-                        } else {
-                            discarded_index
-                        },
-                        highlight: MahjongTileHighlight::None,
+                        index: regular_count,
+                        highlight: view.highlight(
+                            robbing_tile
+                                .or_else(|| spectator_tiles.as_ref().and_then(|hand| hand.drawn))
+                                .map(|tile| tile.kind()),
+                        ),
                         deal: drawn_tile_falling.then(|| mahjong_draw_spec(relative)),
                         relative,
                     },
@@ -551,15 +590,7 @@ pub(super) fn render_mahjong_player_tiles(
                 } else {
                     0.0
                 };
-                commands
-                    .entity(entity)
-                    .entry::<Node>()
-                    .and_modify(move |mut node| {
-                        node.position_type = PositionType::Absolute;
-                        node.left = px(tile_left);
-                        node.bottom = px(tile_bottom);
-                        node.margin = UiRect::ZERO;
-                    });
+                position_drawn_tile(commands, entity, drawn_left, tile_bottom);
                 if robbing_tile.is_some() {
                     add_mahjong_response_indicator(
                         commands,
@@ -575,6 +606,18 @@ pub(super) fn render_mahjong_player_tiles(
     }
 }
 
+fn position_drawn_tile(commands: &mut UiComposer, entity: Entity, left: f32, bottom: f32) {
+    commands
+        .entity(entity)
+        .entry::<Node>()
+        .and_modify(move |mut node| {
+            node.position_type = PositionType::Absolute;
+            node.left = px(left);
+            node.bottom = px(bottom);
+            node.margin = UiRect::ZERO;
+        });
+}
+
 pub(super) struct MahjongDiscardRiverVisuals<'a> {
     pub ui_assets: &'a UiAssets,
     pub response_tile: Option<MahjongTile>,
@@ -585,12 +628,13 @@ pub(super) struct MahjongDiscardRiverVisuals<'a> {
 pub(super) fn render_discard_rivers(
     commands: &mut UiComposer,
     table: Entity,
-    game: &MahjongSnapshot,
+    view: &TableView<'_>,
     own_seat: u8,
     animations: MahjongDiscardRiverVisuals<'_>,
     assets: &MahjongAssets,
     materials: &mut Assets<MahjongTileMaterial>,
 ) {
+    let game = view.game;
     let MahjongDiscardRiverVisuals {
         ui_assets,
         response_tile,
@@ -658,7 +702,7 @@ pub(super) fn render_discard_rivers(
                     highlight: if cues.as_ref().is_some_and(|cues| !cues.is_empty()) {
                         MahjongTileHighlight::Red
                     } else {
-                        MahjongTileHighlight::None
+                        view.highlight(discard.tile.kind())
                     },
                     deal: None,
                     relative,

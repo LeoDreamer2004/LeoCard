@@ -344,6 +344,24 @@ fn game_snapshot(deliveries: Vec<Delivery>, connection: u64) -> GameSnapshot {
         .expect("recipient receives a game snapshot")
 }
 
+fn assert_spectator_view(mut view: GameSnapshot, target: GameSnapshot) {
+    if let GameSnapshot::Mahjong(game) = &mut view {
+        for player in &mut game.players {
+            let hand = player
+                .spectator_hand
+                .take()
+                .expect("spectator sees every hand");
+            assert_eq!(hand.tiles.len(), usize::from(player.concealed_count));
+            if player.player.id == game.you {
+                assert_eq!(hand.tiles, game.your_hand);
+                assert_eq!(hand.drawn_tile, game.your_drawn_tile);
+            }
+        }
+    }
+    // Removing spectator-only data must yield exactly the selected player's private view.
+    assert_eq!(view, target);
+}
+
 #[test]
 fn midgame_spectators_share_selected_player_views_but_cannot_play_in_all_games() {
     for rules in [
@@ -383,9 +401,17 @@ fn midgame_spectators_share_selected_player_views_but_cannot_play_in_all_games()
             })
             .unwrap();
         let snapshot = game_snapshot(joined, OBSERVER);
-        assert_eq!(snapshot, room.snapshot(1));
         assert_ne!(spectator, snapshot.you());
         assert!(!snapshot.match_complete());
+        let mahjong = matches!(snapshot, GameSnapshot::Mahjong(_));
+        assert_spectator_view(snapshot, room.snapshot(1));
+        if mahjong {
+            // Deal a pack to each seat so the comparison also covers non-empty private hands.
+            for _ in 0..4 {
+                let dealt = room.session.advance_time(Duration::from_secs(1));
+                assert_spectator_view(game_snapshot(dealt, OBSERVER), room.snapshot(1));
+            }
+        }
         for connection in 1..=4 {
             let target = room.snapshot(connection);
             let switched = room.send(
@@ -394,7 +420,7 @@ fn midgame_spectators_share_selected_player_views_but_cannot_play_in_all_games()
                     player: target.you(),
                 },
             );
-            assert_eq!(game_snapshot(switched, OBSERVER), target);
+            assert_spectator_view(game_snapshot(switched, OBSERVER), target);
         }
         let invalid = room.send(
             OBSERVER,
@@ -457,7 +483,7 @@ fn midgame_spectators_share_selected_player_views_but_cannot_play_in_all_games()
             .clone()
             .unwrap();
         assert_eq!(stats.eggs_received, 200);
-        assert_eq!(room.snapshot(OBSERVER), room.snapshot(4));
+        assert_spectator_view(room.snapshot(OBSERVER), room.snapshot(4));
         for command in [
             ClientCommand::Game(QiGui523Command::Pass.into()),
             ClientCommand::PlayAgain,

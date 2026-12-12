@@ -174,6 +174,11 @@ impl HostedGameLifecycle for MahjongSession {
         self.rules.into()
     }
 
+    fn viewing_player(&self, recipient: PlayerId) -> PlayerId {
+        // 麻将快照需要同时知道实际接收者和跟随的座位。
+        recipient
+    }
+
     fn start_game(&mut self, connection: ConnectionId, request_id: RequestId) -> Vec<Delivery> {
         if self.room.player_id(connection).is_none() {
             return self.room.reject(

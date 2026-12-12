@@ -1,12 +1,9 @@
 use super::section::add_settings_separator;
-use super::toggle::add_settings_toggle_scaled;
-use crate::app::presentation::{
-    MUTED, TEXT, add_text, add_title, game_side_control_scale, rule_help_style,
-};
+use super::toggle::add_settings_toggle;
+use crate::app::presentation::{MUTED, TEXT, add_text, add_title, rule_help_style};
 use crate::app::runtime::UiAssets;
 use crate::app::shell::{
-    CozyButtonVariant, SettingsUiAction, ShellOverlayLayer, UiAction,
-    add_cozy_button_variant_scaled,
+    CozyButtonVariant, SettingsUiAction, ShellOverlayLayer, UiAction, add_cozy_button_variant,
 };
 use bevy::prelude::*;
 use leocard_client::ClientModel;
@@ -32,31 +29,29 @@ pub(super) fn render_room_settings(
     let Some(room) = model.room_moderation() else {
         return;
     };
-    let scale = game_side_control_scale();
     let is_host = model.is_host();
-    add_title(commands, parent, "房间管理", 20.0 * scale, TEXT, assets);
+    add_title(commands, parent, "房间管理", 20.0, TEXT, assets);
     let restriction = spawn_node(
         commands,
         parent,
         Node {
             width: percent(100),
-            min_height: px(48.0 * scale),
+            min_height: px(48),
             flex_shrink: 0.0,
             align_items: AlignItems::Center,
-            column_gap: px(6.0 * scale),
+            column_gap: px(6),
             ..default()
         },
         None,
     );
     if is_host {
-        let toggle = add_settings_toggle_scaled(
+        let toggle = add_settings_toggle(
             commands,
             restriction,
             "禁止旁观玩家互动",
             room.spectator_interactions_blocked,
             SettingsUiAction::ToggleSpectatorInteractions,
             assets,
-            scale,
         );
         commands
             .entity(toggle)
@@ -71,7 +66,7 @@ pub(super) fn render_room_settings(
             } else {
                 "旁观玩家可以互动"
             },
-            16.0 * scale,
+            16.0,
             MUTED,
             assets,
         );
@@ -92,11 +87,11 @@ pub(super) fn render_room_settings(
             parent,
             Node {
                 width: percent(100),
-                min_height: px(48.0 * scale),
+                min_height: px(48),
                 flex_shrink: 0.0,
                 align_items: AlignItems::Center,
                 justify_content: JustifyContent::SpaceBetween,
-                column_gap: px(8.0 * scale),
+                column_gap: px(8),
                 ..default()
             },
             None,
@@ -116,7 +111,7 @@ pub(super) fn render_room_settings(
             commands,
             identity,
             &participant.player.name,
-            15.0 * scale,
+            15.0,
             TEXT,
             assets,
         );
@@ -138,21 +133,20 @@ pub(super) fn render_room_settings(
             commands,
             identity,
             format!("{role}{status}"),
-            11.0 * scale,
+            11.0,
             MUTED,
             assets,
         );
         if is_host && Some(participant.player.id) != room.host && !participant.is_bot {
-            add_cozy_button_variant_scaled(
+            add_cozy_button_variant(
                 commands,
                 row,
                 "踢出",
                 UiAction::Settings(SettingsUiAction::RequestKickPlayer(participant.player.id)),
                 assets,
-                px(64.0 * scale),
-                38.0 * scale,
+                px(64),
+                38.0,
                 CozyButtonVariant::Danger,
-                scale,
             );
         }
     }

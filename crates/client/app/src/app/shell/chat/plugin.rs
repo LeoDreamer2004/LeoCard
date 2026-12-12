@@ -2,8 +2,8 @@ use super::{
     ChatPanelState,
     actions::dispatch_chat_actions,
     input::{focus_chat_input, sync_chat_input},
-    retain_chat_drawer_motion, scroll_chat_menus, sync_chat_bubble_anchors, sync_chat_messages,
-    sync_chat_panel_controls, sync_chat_panel_text,
+    retain_chat_drawer_motion, scroll_chat_menus, sync_chat_bubble_anchors, sync_chat_history,
+    sync_chat_menu_visibility, sync_chat_messages, sync_chat_panel_controls,
 };
 use crate::app::runtime::ClientUpdateSet;
 use crate::app::shell::UiActionSet;
@@ -20,12 +20,17 @@ impl Plugin for ChatPlugin {
             .add_systems(Update, dispatch_chat_actions.in_set(UiActionSet))
             .add_systems(
                 Update,
-                (sync_chat_messages, sync_chat_panel_text, scroll_chat_menus)
+                (
+                    sync_chat_messages,
+                    sync_chat_menu_visibility,
+                    scroll_chat_menus,
+                )
                     .in_set(ClientUpdateSet::Sync),
             )
             .add_systems(
                 Update,
                 (
+                    sync_chat_history,
                     sync_chat_bubble_anchors.before(animate_bubbles),
                     sync_chat_panel_controls.before(animate_drawers),
                     retain_chat_drawer_motion.after(animate_drawers),

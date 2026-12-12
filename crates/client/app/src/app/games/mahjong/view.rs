@@ -1,6 +1,7 @@
 //! 麻将房间、牌桌、动作按钮和结算视图。
 use super::actions::MahjongUiAction;
 use super::layout::MahjongLayout as Layout;
+use super::spectator::TableView;
 use super::wall::render_mahjong_wall;
 use super::{
     MAHJONG_INK_SHOWCASE_DURATION, MAHJONG_MAJOR_SHOWCASE_DURATION, MAHJONG_WIN_PUSH_DURATION,
@@ -9,12 +10,11 @@ use super::{
     MahjongPlayerPanelVisuals, MahjongPlayerTileVisuals, MahjongSettlementVisuals,
     MahjongTableRoot, MahjongTileMaterial, MahjongTileVoicePlayback, MahjongUiState,
     MahjongWinArtMaterial, MahjongWinInkMaterial, MahjongWinVisuals, MahjongWinningHandVisual,
-    add_mahjong_ready_hint, observe_discard_animations, queue_mahjong_action_voice,
-    render_action_bar, render_discard_rivers, render_mahjong_auto_drawer,
-    render_mahjong_claim_presentation, render_mahjong_flower_presentations,
-    render_mahjong_player_panel, render_mahjong_player_tiles, render_mahjong_settlement,
-    render_mahjong_win_effects, render_own_discard_flight, render_own_hand, render_round_status,
-    sync_mahjong_tile_voice,
+    add_mahjong_ready_hint, drawer, observe_discard_animations, queue_mahjong_action_voice,
+    render_action_bar, render_discard_rivers, render_mahjong_claim_presentation,
+    render_mahjong_flower_presentations, render_mahjong_player_panel, render_mahjong_player_tiles,
+    render_mahjong_settlement, render_mahjong_win_effects, render_own_discard_flight,
+    render_own_hand, render_round_status, sync_mahjong_tile_voice,
 };
 use crate::app::presentation::{
     DESIGN_WIDTH, GameSummaryAnimation, Observed, SilentButton, StartGameSeatTransition,
@@ -621,12 +621,17 @@ pub(crate) fn render_mahjong_table(
             .map(|index| mahjong_win_stage_start(result, index) + 1.1)
     });
     render_mahjong_wall(commands, table, game, own_seat, game_assets, tile_materials);
-    let action_prompt = MahjongActionPrompt::from_snapshot(game, ui);
+    let view = TableView::new(game, client.0.model().is_spectating(), &ui.spectator);
+    let action_prompt = if view.spectating {
+        None
+    } else {
+        MahjongActionPrompt::from_snapshot(game, ui)
+    };
     let response_tile = action_prompt.and_then(MahjongActionPrompt::response_tile);
     render_discard_rivers(
         commands,
         table,
-        game,
+        &view,
         own_seat,
         MahjongDiscardRiverVisuals {
             ui_assets: assets,
@@ -667,6 +672,7 @@ pub(crate) fn render_mahjong_table(
             table,
             player,
             MahjongPlayerTileVisuals {
+                view: &view,
                 ui_assets: assets,
                 robbing_tile: action_prompt
                     .and_then(|prompt| prompt.robbing_tile_for(player.player.id)),
@@ -717,20 +723,8 @@ pub(crate) fn render_mahjong_table(
         assets,
         game_assets,
     );
-    if game
-        .players
-        .iter()
-        .any(|player| player.player.id == game.you)
-        && matches!(
-            game.phase,
-            MahjongPhaseView::RollingDice
-                | MahjongPhaseView::Dealing { .. }
-                | MahjongPhaseView::ReplacingFlower { .. }
-                | MahjongPhaseView::Playing
-                | MahjongPhaseView::WaitingForClaims
-        )
-    {
-        render_mahjong_auto_drawer(commands, content, ui, game, assets);
+    if finished_result.is_none() {
+        drawer::render(commands, content, ui, &view, assets);
     }
     let own_flower_replaced = game
         .players
@@ -766,7 +760,7 @@ pub(crate) fn render_mahjong_table(
     render_own_hand(
         commands,
         table,
-        game,
+        &view,
         MahjongOwnHandVisuals {
             declaring_ready: ui.declaring_ready,
             ui_assets: assets,
@@ -788,12 +782,13 @@ pub(crate) fn render_mahjong_table(
     render_own_discard_flight(
         commands,
         table,
+        &view,
         ui.discard_animation.as_ref(),
         game_assets,
         tile_materials,
     );
     #[cfg(feature = "developer")]
-    if matches!(game.phase, MahjongPhaseView::Playing) {
+    if !view.spectating && matches!(game.phase, MahjongPhaseView::Playing) {
         add_developer_hand_input(
             commands,
             table,
@@ -817,19 +812,21 @@ pub(crate) fn render_mahjong_table(
             .table_sounds
             .queue_opening(commands, game, received_tiles);
     }
-    render_action_bar(
-        commands,
-        table,
-        game,
-        ui,
-        assets,
-        game_assets,
-        tile_materials,
-    );
+    if action_prompt.is_some() {
+        render_action_bar(
+            commands,
+            table,
+            game,
+            ui,
+            assets,
+            game_assets,
+            tile_materials,
+        );
+    }
     render_mahjong_claim_presentation(
         commands,
         table,
-        game,
+        &view,
         own_seat,
         claim_presentation,
         game_assets,
@@ -859,15 +856,7 @@ pub(crate) fn render_mahjong_table(
             art_materials,
         },
     );
-    let local_auto_play = matches!(
-        game.phase,
-        MahjongPhaseView::RollingDice
-            | MahjongPhaseView::Dealing { .. }
-            | MahjongPhaseView::ReplacingFlower { .. }
-            | MahjongPhaseView::Playing
-            | MahjongPhaseView::WaitingForClaims
-    )
-    .then(|| {
+    let local_auto_play = (!view.spectating && finished_result.is_none()).then(|| {
         game.players
             .iter()
             .find(|player| player.player.id == game.you)

@@ -1,5 +1,6 @@
 //! 麻将客户端快照观察状态。
 
+use super::spectator::SpectatorOptions;
 use super::{MahjongOwnDiscardAnimation, MahjongRemoteDiscardAnimation};
 use crate::app::presentation::Observed;
 use bevy::prelude::*;
@@ -14,7 +15,8 @@ pub(crate) struct MahjongUiState {
     pub fan_guide_open: bool,
     pub fan_guide_progress: f32,
     pub fan_guide_tier: u16,
-    pub auto_drawer_open: bool,
+    pub drawer_open: bool,
+    pub(super) spectator: SpectatorOptions,
     pub auto_win: bool,
     pub no_claim: bool,
     pub auto_draw_discard: bool,
@@ -86,7 +88,7 @@ impl MahjongUiState {
             return;
         }
         self.auto_hand = Some(hand);
-        self.auto_drawer_open = false;
+        self.drawer_open = false;
         self.auto_win = false;
         self.no_claim = false;
         self.auto_draw_discard = false;

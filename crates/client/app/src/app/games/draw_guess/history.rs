@@ -115,7 +115,8 @@ fn render_message(
         } else {
             FontStyle::Normal
         },
-        ..TextFont::from_font_size(18.0 * scale).with_font(assets.font.clone())
+        font: assets.chat_font(),
+        ..TextFont::from_font_size(18.0 * scale)
     };
     let text = add_text(
         commands,

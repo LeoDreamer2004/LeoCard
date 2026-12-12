@@ -1,7 +1,7 @@
 //! 聊天抽屉、历史记录与气泡实体的状态类型。
 use bevy::prelude::*;
 use leocard_game_common::PlayerId;
-use leocard_protocol::QUICK_VOICE_COUNT;
+use leocard_protocol::{ChatEmoji, QUICK_VOICE_COUNT};
 use leocard_ui::DrawerSlide;
 use std::collections::VecDeque;
 
@@ -38,8 +38,8 @@ pub(crate) const QUICK_VOICES: [&str; QUICK_VOICE_COUNT as usize] = [
 
 #[derive(Clone, Debug)]
 pub(crate) struct ChatHistoryEntry {
-    pub sender_label: String,
-    pub message: String,
+    pub text: String,
+    pub emoji: Option<ChatEmoji>,
 }
 
 #[derive(Resource)]
@@ -69,26 +69,11 @@ impl Default for ChatPanelState {
     }
 }
 
-impl ChatPanelState {
-    pub(super) fn history_text(&self) -> String {
-        let start = self.history.len().saturating_sub(10);
-        self.history
-            .iter()
-            .skip(start)
-            .map(|entry| format!("{} {}", entry.sender_label, entry.message))
-            .collect::<Vec<_>>()
-            .join("\n")
-    }
-}
-
 #[derive(Component)]
 pub(crate) struct ChatPanel;
 
 #[derive(Component)]
 pub(crate) struct ChatToggleIcon;
-
-#[derive(Component)]
-pub(crate) struct ChatHistoryText;
 
 #[derive(Component)]
 pub(crate) struct ChatTextInput;

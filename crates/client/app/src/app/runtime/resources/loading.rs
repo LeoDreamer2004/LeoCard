@@ -239,6 +239,7 @@ pub(crate) fn load_ui_assets(
         social: SocialAssets {
             interaction_images,
             interaction_cooldown_masks,
+            emoji_font: asset_server.load("fonts/Twemoji.Mozilla.ttf"),
             chat_emojis: CHAT_EMOJI_ASSET_PATHS
                 .iter()
                 .map(|path| asset_server.load(*path))

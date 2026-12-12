@@ -1,8 +1,9 @@
 use super::super::*;
 use super::controls::{add_auto_play_toggle, add_auxiliary_actions, add_chat_toggle};
 use super::help::add_chat_help_button;
+use super::history::add_chat_history;
 use super::menus::{add_emoji_menu, add_quick_voice_menu};
-use crate::app::presentation::{TEXT, add_text, game_side_control_scale};
+use crate::app::presentation::{TEXT, game_side_control_scale};
 use crate::app::runtime::UiAssets;
 use crate::app::shell::{ChatUiAction, UiAction, add_cozy_panel};
 use bevy::prelude::*;
@@ -50,7 +51,7 @@ impl<'a> ChatPanelOptions<'a> {
         if let Some(action) = self.help {
             add_chat_help_button(commands, controls, action, assets);
         }
-        add_chat_history(commands, panel, chat, assets);
+        add_chat_history(commands, panel, assets);
         add_chat_input_row(commands, panel, chat, assets);
         add_quick_voice_menu(commands, panel, chat, assets);
         add_emoji_menu(commands, panel, chat, assets);
@@ -146,39 +147,6 @@ pub(super) fn spawn_chat_panel(
     panel
 }
 
-pub(super) fn add_chat_history(
-    commands: &mut UiComposer,
-    panel: Entity,
-    chat: &ChatPanelState,
-    assets: &UiAssets,
-) {
-    add_text(commands, panel, "聊天", 17.0, TEXT, assets);
-    let history_box = spawn_node(
-        commands,
-        panel,
-        Node {
-            width: percent(100),
-            min_width: percent(100),
-            max_width: percent(100),
-            height: px(0),
-            min_height: px(0),
-            max_height: px(1000),
-            flex_grow: 1.0,
-            flex_shrink: 1.0,
-            padding: UiRect::all(px(10)),
-            overflow: Overflow::clip(),
-            ..default()
-        },
-        None,
-    );
-    commands
-        .entity(history_box)
-        .insert(cozy_chat_history_image(assets));
-    let history = chat.history_text();
-    let history_text = add_text(commands, history_box, history, 12.5, TEXT, assets);
-    commands.entity(history_text).insert(ChatHistoryText);
-}
-
 pub(super) fn add_chat_input_row(
     commands: &mut UiComposer,
     panel: Entity,
@@ -243,7 +211,7 @@ fn add_text_input(
             padding: UiRect::axes(px(9), px(5)),
             ..default()
         },
-        assets.text_input_style(),
+        assets.chat_input_style(),
     );
     commands.entity(editor).insert(ChatTextInput);
 }
@@ -288,24 +256,13 @@ pub(super) fn cozy_chat_button_image(texture: Handle<Image>) -> ImageNode {
     sliced_image(texture, 32.0, 0.40)
 }
 
-pub(super) fn cozy_chat_history_image(assets: &UiAssets) -> ImageNode {
-    sliced_image(assets.home.input.clone(), 32.0, 0.45)
-}
-
-pub(crate) fn sync_chat_panel_text(
+pub(crate) fn sync_chat_menu_visibility(
     chat: Res<ChatPanelState>,
-    mut history_texts: Query<&mut Text, With<ChatHistoryText>>,
     mut quick_menus: Query<&mut Visibility, (With<QuickVoiceMenu>, Without<EmojiMenu>)>,
     mut emoji_menus: Query<&mut Visibility, (With<EmojiMenu>, Without<QuickVoiceMenu>)>,
 ) {
     if !chat.is_changed() {
         return;
-    }
-    let history = chat.history_text();
-    for mut text in &mut history_texts {
-        if text.0 != history {
-            text.0.clone_from(&history);
-        }
     }
     for mut visibility in &mut quick_menus {
         let expected = if chat.open && chat.quick_voice_open {

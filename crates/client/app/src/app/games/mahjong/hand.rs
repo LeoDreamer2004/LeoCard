@@ -1,11 +1,12 @@
 use super::layout::MahjongLayout as Layout;
+use super::spectator::TableView;
 use super::tiles::{
     MahjongHandTileInteraction, add_mahjong_hand_tile, mahjong_deal_spec, mahjong_draw_spec,
 };
 use super::{
     ActiveMahjongClaimPresentation, MahjongAssets, MahjongClaimHandShift, MahjongDiscardHandShift,
-    MahjongDisplayedHand, MahjongOwnDiscardAnimation, MahjongReadyHandRegion, MahjongTileHighlight,
-    MahjongTileMaterial, MahjongTileSize, MahjongTileVisual, MahjongUiAction, MahjongWinningHand,
+    MahjongDisplayedHand, MahjongOwnDiscardAnimation, MahjongReadyHandRegion, MahjongTileMaterial,
+    MahjongTileSize, MahjongTileVisual, MahjongUiAction, MahjongWinningHand,
     add_mahjong_ready_hand_tile, add_mahjong_response_indicator, add_mahjong_tile_material,
     add_mahjong_wait_popup, apply_mahjong_winning_hand_visual, mahjong_claim_hand_shift_x,
     mahjong_discard_waits, mahjong_own_meld_width, mahjong_own_row_left, mahjong_win_tile_cues,
@@ -21,7 +22,7 @@ use bevy::prelude::*;
 use bevy::ui_widgets::Button;
 use leocard_mahjong::MahjongTile;
 use leocard_platform::is_mobile;
-use leocard_protocol::{MahjongPhaseView, MahjongSnapshot};
+use leocard_protocol::MahjongPhaseView;
 use leocard_ui::{UiComposer, spawn_node};
 
 #[derive(Clone, Copy)]
@@ -49,9 +50,10 @@ pub(super) struct MahjongOwnHandVisuals<'a> {
 pub(super) fn render_own_hand(
     commands: &mut UiComposer,
     table: Entity,
-    game: &MahjongSnapshot,
+    view: &TableView<'_>,
     visuals: MahjongOwnHandVisuals<'_>,
 ) {
+    let game = view.game;
     let MahjongOwnHandVisuals {
         response_tile,
         show_wait_fans,
@@ -71,7 +73,8 @@ pub(super) fn render_own_hand(
         .map(|visual| (visual.start, visual.reveal_duration))
         .unwrap_or_default();
     let winning_hand = winning_hand.is_some();
-    let face_down = game.your_declared_ready() && !winning_hand;
+    let face_up = winning_hand || view.show_hands;
+    let face_down = game.your_declared_ready() && !face_up;
     let meld_count = game
         .players
         .iter()
@@ -91,8 +94,9 @@ pub(super) fn render_own_hand(
     let winning_drawn = displayed.drawn;
     let mut hand_tiles = displayed.regular;
     hand_tiles.extend(winning_drawn);
-    let can_discard =
+    let on_turn =
         matches!(game.phase, MahjongPhaseView::Playing) && game.current_player == game.you;
+    let can_discard = on_turn && !view.spectating;
     let discard_action = |tile| {
         if !can_discard {
             return None;
@@ -108,15 +112,16 @@ pub(super) fn render_own_hand(
         }
     };
     let discard_waits = can_discard.then(|| mahjong_discard_waits(game, show_wait_fans));
-    let tile_interaction = |tile| MahjongHandTileInteraction {
+    let tile_interaction = |tile: MahjongTile| MahjongHandTileInteraction {
         action: discard_action(tile),
         dimmed: declaring_ready && !game.ready_discards.contains(&tile),
+        highlight: view.highlight(tile.kind()),
     };
     let separated_tile = if winner.is_some() {
         winning_drawn
     } else if dealing {
         game.your_drawn_tile
-    } else if can_discard {
+    } else if on_turn {
         game.your_drawn_tile.or_else(|| {
             (hand_tiles.len() % 3 == 2)
                 .then(|| hand_tiles.last().copied())
@@ -148,7 +153,7 @@ pub(super) fn render_own_hand(
                 Layout::own_row_width()
             }),
             bottom: px(Layout::own_bottom()
-                + if winning_hand || face_down {
+                + if face_up || face_down {
                     0.0
                 } else {
                     Layout::OWN_HAND_LIFT
@@ -221,8 +226,16 @@ pub(super) fn render_own_hand(
             })
         });
         if face_down {
-            add_mahjong_ready_hand_tile(commands, hand, tile, index, assets, materials);
-        } else if winning_hand {
+            add_mahjong_ready_hand_tile(
+                commands,
+                hand,
+                tile,
+                index,
+                view.highlight(tile.kind()),
+                assets,
+                materials,
+            );
+        } else if face_up {
             let entity = add_mahjong_tile_material(
                 commands,
                 hand,
@@ -231,8 +244,9 @@ pub(super) fn render_own_hand(
                     kind: Some(tile.kind()),
                     size: MahjongTileSize::OwnMeld,
                     index,
-                    highlight: MahjongTileHighlight::None,
-                    deal: None,
+                    highlight: view.highlight(tile.kind()),
+                    deal: (dealing && !observed_hand.contains(&tile))
+                        .then(|| mahjong_deal_spec(0, index, hand_tiles.len(), Layout::own_step())),
                     relative: 0,
                 },
                 assets,
@@ -301,7 +315,7 @@ pub(super) fn render_own_hand(
         );
         commands.entity(gap).insert(Pickable::IGNORE);
         let tile = hand_tiles[index];
-        let entity = if winning_hand || face_down {
+        let entity = if face_up || face_down {
             add_mahjong_tile_material(
                 commands,
                 hand,
@@ -314,8 +328,8 @@ pub(super) fn render_own_hand(
                         MahjongTileSize::OwnMeld
                     },
                     index: hand_tiles.len(),
-                    highlight: MahjongTileHighlight::None,
-                    deal: (face_down && drawn_tile_falling).then(|| mahjong_draw_spec(0)),
+                    highlight: view.highlight(tile.kind()),
+                    deal: drawn_tile_falling.then(|| mahjong_draw_spec(0)),
                     relative: 0,
                 },
                 assets,

@@ -254,7 +254,7 @@ pub(crate) struct MahjongTableVisuals<'a> {
     pub start_game_transition: &'a StartGameSeatTransition,
     pub game_summary: &'a GameSummaryAnimation,
     pub claim_presentation: &'a MahjongClaimPresentationState,
-    pub show_wait_fans: bool,
+    pub fan_calculator_active: bool,
 }
 
 pub(super) fn sync_mahjong_claim_presentation(
@@ -499,7 +499,7 @@ pub(crate) fn render_mahjong_table(
         start_game_transition,
         game_summary,
         claim_presentation,
-        show_wait_fans,
+        fan_calculator_active,
     } = visuals;
     let content = commands.mount(
         root,
@@ -622,6 +622,7 @@ pub(crate) fn render_mahjong_table(
     });
     render_mahjong_wall(commands, table, game, own_seat, game_assets, tile_materials);
     let view = TableView::new(game, client.0.model().is_spectating(), &ui.spectator);
+    let show_wait_fans = view.spectating || fan_calculator_active;
     let action_prompt = if view.spectating {
         None
     } else {

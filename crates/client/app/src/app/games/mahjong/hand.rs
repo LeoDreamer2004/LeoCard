@@ -74,7 +74,8 @@ pub(super) fn render_own_hand(
         .unwrap_or_default();
     let winning_hand = winning_hand.is_some();
     let face_up = winning_hand || view.show_hands;
-    let face_down = game.your_declared_ready() && !face_up;
+    let declared_ready = game.your_declared_ready();
+    let face_down = declared_ready && !face_up;
     let meld_count = game
         .players
         .iter()
@@ -105,13 +106,13 @@ pub(super) fn render_own_hand(
             game.ready_discards
                 .contains(&tile)
                 .then_some(UiAction::Mahjong(MahjongUiAction::DeclareReady(tile)))
-        } else if !game.your_declared_ready() || game.your_drawn_tile == Some(tile) {
+        } else if !declared_ready || game.your_drawn_tile == Some(tile) {
             Some(UiAction::Mahjong(MahjongUiAction::Discard(tile)))
         } else {
             None
         }
     };
-    let discard_waits = can_discard.then(|| mahjong_discard_waits(game, show_wait_fans));
+    let discard_waits = on_turn.then(|| mahjong_discard_waits(game, show_wait_fans));
     let tile_interaction = |tile: MahjongTile| MahjongHandTileInteraction {
         action: discard_action(tile),
         dimmed: declaring_ready && !game.ready_discards.contains(&tile),
@@ -235,8 +236,10 @@ pub(super) fn render_own_hand(
                 assets,
                 materials,
             );
-        } else if face_up {
-            let entity = add_mahjong_tile_material(
+            continue;
+        }
+        let entity = if face_up {
+            add_mahjong_tile_material(
                 commands,
                 hand,
                 MahjongTileVisual {
@@ -251,10 +254,7 @@ pub(super) fn render_own_hand(
                 },
                 assets,
                 materials,
-            );
-            if let (Some(result), Some(cues)) = (result, cues) {
-                mark_mahjong_win_tile(commands, entity, result, cues, Some(winning_hand_start));
-            }
+            )
         } else {
             let entity = add_mahjong_hand_tile(
                 commands,
@@ -290,15 +290,23 @@ pub(super) fn render_own_hand(
                     animation.hand_shift_transform(start_x),
                 ));
             }
-            if let Some(waits) = discard_waits
+            entity
+        };
+        if !declared_ready
+            && let Some(waits) = discard_waits
                 .as_ref()
                 .and_then(|waits| waits.get(&tile.kind()))
-            {
-                add_mahjong_wait_popup(commands, entity, waits, assets, materials, ui_assets);
-            }
-            if let (Some(result), Some(cues)) = (result, cues) {
-                mark_mahjong_win_tile(commands, entity, result, cues, None);
-            }
+        {
+            add_mahjong_wait_popup(commands, entity, waits, assets, materials, ui_assets);
+        }
+        if let (Some(result), Some(cues)) = (result, cues) {
+            mark_mahjong_win_tile(
+                commands,
+                entity,
+                result,
+                cues,
+                winning_hand.then_some(winning_hand_start),
+            );
         }
     }
     if let Some(index) = separated_index {

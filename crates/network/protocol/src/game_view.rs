@@ -1,7 +1,7 @@
 use crate::players::PlayerRoster;
 use crate::{
     BlackjackCommand, DoudizhuCommand, GameCommand, GameRules, GameSnapshot, GuandanCommand,
-    MahjongCommand, MahjongLinkCommand, MahjongPhaseView, MatchId, PlayerPublicInfo,
+    HeiwuCommand, MahjongCommand, MahjongLinkCommand, MahjongPhaseView, MatchId, PlayerPublicInfo,
     PlayerReferenceChange, QiGui523Command, QiGui523PhaseView, ShengjiCommand, ShengjiPhaseView,
     TexasCommand, TexasPhaseView, UnoCommand, UnoPhaseView,
 };
@@ -21,6 +21,7 @@ macro_rules! snapshot_field {
             GameSnapshot::Guandan($game) => $body,
             GameSnapshot::MahjongLink($game) => $body,
             GameSnapshot::DrawGuess($game) => $body,
+            GameSnapshot::Heiwu($game) => $body,
         }
     };
 }
@@ -33,6 +34,7 @@ impl GameSnapshot {
             Self::Guandan(snapshot) => &snapshot.players,
             Self::MahjongLink(snapshot) => &snapshot.players,
             Self::DrawGuess(snapshot) => &snapshot.players,
+            Self::Heiwu(snapshot) => &snapshot.players,
             Self::Texas(snapshot) => &snapshot.players,
             Self::Shengji(snapshot) => &snapshot.players,
             Self::Uno(snapshot) => &snapshot.players,
@@ -58,6 +60,7 @@ impl GameSnapshot {
             Self::Guandan(snapshot) => snapshot.host,
             Self::MahjongLink(snapshot) => snapshot.host,
             Self::DrawGuess(snapshot) => snapshot.host,
+            Self::Heiwu(snapshot) => snapshot.host,
             Self::Texas(snapshot) => snapshot.host,
             Self::Shengji(snapshot) => snapshot.host,
             Self::Uno(snapshot) => snapshot.host,
@@ -93,6 +96,7 @@ impl GameSnapshot {
             Self::Mahjong(snapshot) => toggle!(snapshot, MahjongCommand),
             Self::Blackjack(snapshot) => toggle!(snapshot, BlackjackCommand),
             Self::MahjongLink(snapshot) => toggle!(snapshot, MahjongLinkCommand),
+            Self::Heiwu(snapshot) => toggle!(snapshot, HeiwuCommand),
             Self::McGuess(_) | Self::DrawGuess(_) => None,
         }
     }
@@ -113,6 +117,7 @@ impl GameSnapshot {
             Self::Guandan(game) => GameRules::Guandan(game.rules),
             Self::MahjongLink(game) => GameRules::MahjongLink(game.rules),
             Self::DrawGuess(game) => GameRules::DrawGuess(game.rules),
+            Self::Heiwu(game) => game.rules.into(),
         })
     }
 

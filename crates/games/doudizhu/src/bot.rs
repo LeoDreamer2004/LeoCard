@@ -1,6 +1,6 @@
 use crate::{
     DoudizhuAction, DoudizhuCard, DoudizhuGameState, DoudizhuPhase, DoudizhuPlay, DoudizhuPlayKind,
-    DoudizhuRuleSet, classify,
+    DoudizhuRuleSet, DoudizhuSequenceMinimums, classify_with_sequence_minimums,
 };
 use std::collections::HashSet;
 
@@ -63,13 +63,22 @@ pub fn hint_options(
     table: Option<&DoudizhuPlay>,
     rules: DoudizhuRuleSet,
 ) -> Vec<DoudizhuPlay> {
+    hint_options_with_sequence_minimums(hand, table, rules, DoudizhuSequenceMinimums::STANDARD)
+}
+
+pub fn hint_options_with_sequence_minimums(
+    hand: &[DoudizhuCard],
+    table: Option<&DoudizhuPlay>,
+    rules: DoudizhuRuleSet,
+    sequence_minimums: DoudizhuSequenceMinimums,
+) -> Vec<DoudizhuPlay> {
     let mut groups = vec![Vec::new(); 15];
     for &card in hand {
         groups[usize::from(card.rank())].push(card);
     }
     let mut candidates = Vec::new();
     let mut add = |cards: Vec<DoudizhuCard>| {
-        if let Some(play) = classify(&cards, rules)
+        if let Some(play) = classify_with_sequence_minimums(&cards, rules, sequence_minimums)
             && table.is_none_or(|previous| play.beats(previous))
         {
             candidates.push(play);
@@ -94,7 +103,8 @@ pub fn hint_options(
     let mut rocket = groups[13].clone();
     rocket.extend_from_slice(&groups[14]);
     add(rocket);
-    for (width, minimum) in [(1, 5), (2, 3), (3, 2)] {
+    for (_, width, minimum) in sequence_minimums.patterns() {
+        let width = usize::from(width);
         for start in 0..12 {
             for end in start + minimum..=12 {
                 if !groups[start..end].iter().all(|g| g.len() >= width) {

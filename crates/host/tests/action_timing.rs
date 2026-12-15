@@ -115,6 +115,7 @@ impl ProfileTiming for PlayerGameProfiles {
             GameKind::Doudizhu => self.doudizhu.as_ref().map(|stats| stats.action_time),
             GameKind::Guandan => self.guandan.as_ref().map(|stats| stats.action_time),
             GameKind::MahjongLink => self.mahjong_link.as_ref().map(|stats| stats.action_time),
+            GameKind::Heiwu => None,
         }
         .unwrap_or_default()
     }

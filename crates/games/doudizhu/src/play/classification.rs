@@ -1,8 +1,16 @@
-use super::{DoudizhuPlay, DoudizhuPlayKind};
+use super::{DoudizhuPlay, DoudizhuPlayKind, DoudizhuSequenceMinimums};
 use crate::{DoudizhuCard, DoudizhuRuleSet};
 use std::collections::HashSet;
 
 pub fn classify(cards: &[DoudizhuCard], rules: DoudizhuRuleSet) -> Option<DoudizhuPlay> {
+    classify_with_sequence_minimums(cards, rules, DoudizhuSequenceMinimums::STANDARD)
+}
+
+pub fn classify_with_sequence_minimums(
+    cards: &[DoudizhuCard],
+    rules: DoudizhuRuleSet,
+    sequence_minimums: DoudizhuSequenceMinimums,
+) -> Option<DoudizhuPlay> {
     let mode = rules.mode;
     if cards.is_empty()
         || cards.iter().any(|c| c.0 >= mode.deck_count() * 54)
@@ -33,11 +41,7 @@ pub fn classify(cards: &[DoudizhuCard], rules: DoudizhuRuleSet) -> Option<Doudiz
         };
     }
     if result.is_none() {
-        for (kind, width, minimum) in [
-            (DoudizhuPlayKind::Straight, 1, 5),
-            (DoudizhuPlayKind::Pairs, 2, 3),
-            (DoudizhuPlayKind::Airplane, 3, 2),
-        ] {
+        for (kind, width, minimum) in sequence_minimums.patterns() {
             if ranks.len() >= minimum
                 && counts.iter().all(|&v| v == 0 || v == width)
                 && ranks.last().copied()? < 12

@@ -3801,6 +3801,7 @@ dependencies = [
  "leocard-draw-guess",
  "leocard-game-common",
  "leocard-guandan",
+ "leocard-heiwu",
  "leocard-host",
  "leocard-mahjong",
  "leocard-mahjong-link",
@@ -3873,6 +3874,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "leocard-heiwu"
+version = "0.13.5"
+dependencies = [
+ "leocard-doudizhu",
+ "leocard-game-common",
+ "serde",
+]
+
+[[package]]
 name = "leocard-host"
 version = "0.13.5"
 dependencies = [
@@ -3886,6 +3896,7 @@ dependencies = [
  "leocard-draw-guess",
  "leocard-game-common",
  "leocard-guandan",
+ "leocard-heiwu",
  "leocard-mahjong",
  "leocard-mahjong-link",
  "leocard-mc-guess",
@@ -3948,6 +3959,7 @@ dependencies = [
  "leocard-draw-guess",
  "leocard-game-common",
  "leocard-guandan",
+ "leocard-heiwu",
  "leocard-mahjong",
  "leocard-mahjong-link",
  "leocard-mc-guess",

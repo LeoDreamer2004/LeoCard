@@ -10,6 +10,7 @@ use crate::app::games::blackjack::BlackjackUiAction;
 use crate::app::games::doudizhu::DoudizhuUiAction;
 use crate::app::games::draw_guess::DrawGuessUiAction;
 use crate::app::games::guandan::GuandanUiAction;
+use crate::app::games::heiwu::HeiwuUiAction;
 use crate::app::games::mahjong::actions::MahjongUiAction;
 use crate::app::games::mahjong_link::MahjongLinkUiAction;
 use crate::app::games::mc_guess::McGuessUiAction;
@@ -28,6 +29,7 @@ pub(crate) enum UiAction {
     Doudizhu(DoudizhuUiAction),
     DrawGuess(DrawGuessUiAction),
     Guandan(GuandanUiAction),
+    Heiwu(HeiwuUiAction),
     Mahjong(MahjongUiAction),
     MahjongLink(MahjongLinkUiAction),
     McGuess(McGuessUiAction),
@@ -73,6 +75,7 @@ impl UiAction {
             Self::Doudizhu(action) => action.rebuilds_ui(),
             Self::DrawGuess(action) => action.rebuilds_ui(),
             Self::Guandan(action) => action.rebuilds_ui(),
+            Self::Heiwu(action) => action.rebuilds_ui(),
             Self::Mahjong(action) => action.rebuilds_ui(),
             Self::MahjongLink(action) => action.rebuilds_ui(),
             Self::McGuess(action) => action.rebuilds_ui(),

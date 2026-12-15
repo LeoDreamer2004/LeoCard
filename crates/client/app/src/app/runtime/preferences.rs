@@ -16,6 +16,7 @@ pub(crate) use leocard_client::{
 use leocard_doudizhu::DoudizhuRuleSet;
 use leocard_draw_guess::DrawGuessRuleSet;
 use leocard_guandan::GuandanRuleSet;
+use leocard_heiwu::HeiwuRuleSet;
 use leocard_mahjong::MahjongRuleSet;
 use leocard_mc_guess::McGuessRuleSet;
 use leocard_protocol::{
@@ -333,6 +334,7 @@ impl HostRulePreferences {
         match kind {
             GameKind::Doudizhu => normalize_rules(self.doudizhu_rules).into(),
             GameKind::Guandan => normalize_rules(self.guandan_rules).into(),
+            GameKind::Heiwu => HeiwuRuleSet::default().into(),
             GameKind::MahjongLink => leocard_mahjong_link::MahjongLinkRuleSet::default().into(),
             GameKind::DrawGuess => DrawGuessRuleSet::default().into(),
             GameKind::Blackjack => BlackjackRuleSet::default().into(),
@@ -347,7 +349,10 @@ impl HostRulePreferences {
 
     pub(super) fn accept_game_rules(&mut self, rules: &GameRules) -> bool {
         match rules {
-            GameRules::Blackjack(_) | GameRules::MahjongLink(_) | GameRules::DrawGuess(_) => false,
+            GameRules::Blackjack(_)
+            | GameRules::MahjongLink(_)
+            | GameRules::DrawGuess(_)
+            | GameRules::Heiwu(_) => false,
             GameRules::Doudizhu(rules) => {
                 let rules = normalize_rules(*rules);
                 replace_if_changed(&mut self.doudizhu_rules, rules)

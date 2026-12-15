@@ -1,11 +1,13 @@
 use crate::{
-    BlackjackCommand, DoudizhuCommand, DrawGuessCommand, GuandanCommand, MahjongLinkCommand,
+    BlackjackCommand, DoudizhuCommand, DrawGuessCommand, GuandanCommand, HeiwuCommand,
+    MahjongLinkCommand,
 };
 use leocard_blackjack::BlackjackRuleSet;
 use leocard_doudizhu::DoudizhuRuleSet;
 use leocard_draw_guess::DrawGuessRuleSet;
 use leocard_game_common::PlayerId;
 use leocard_guandan::GuandanRuleSet;
+use leocard_heiwu::HeiwuRuleSet;
 use leocard_mahjong::{MahjongClaim, MahjongRuleSet, MahjongTile, MahjongTileKind};
 use leocard_mahjong_link::MahjongLinkRuleSet;
 use leocard_mc_guess::McGuessRuleSet;
@@ -30,6 +32,7 @@ pub enum GameKind {
     Guandan,
     MahjongLink,
     DrawGuess,
+    Heiwu,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -45,6 +48,7 @@ pub enum GameRules {
     Guandan(GuandanRuleSet),
     MahjongLink(MahjongLinkRuleSet),
     DrawGuess(DrawGuessRuleSet),
+    Heiwu(HeiwuRuleSet),
 }
 
 macro_rules! game_rule_projections {
@@ -74,6 +78,7 @@ impl GameRules {
             Self::Guandan(_) => GameKind::Guandan,
             Self::MahjongLink(_) => GameKind::MahjongLink,
             Self::DrawGuess(_) => GameKind::DrawGuess,
+            Self::Heiwu(_) => GameKind::Heiwu,
         }
     }
 
@@ -89,6 +94,7 @@ impl GameRules {
         guandan => Guandan(GuandanRuleSet),
         mahjong_link => MahjongLink(MahjongLinkRuleSet),
         draw_guess => DrawGuess(DrawGuessRuleSet),
+        heiwu => Heiwu(HeiwuRuleSet),
     }
 }
 
@@ -136,6 +142,7 @@ pub enum GameCommand {
     Guandan(GuandanCommand),
     MahjongLink(MahjongLinkCommand),
     DrawGuess(DrawGuessCommand),
+    Heiwu(HeiwuCommand),
 }
 
 macro_rules! impl_game_command_from {
@@ -159,6 +166,7 @@ impl_game_command_from!(DoudizhuCommand, Doudizhu);
 impl_game_command_from!(GuandanCommand, Guandan);
 impl_game_command_from!(MahjongLinkCommand, MahjongLink);
 impl_game_command_from!(DrawGuessCommand, DrawGuess);
+impl_game_command_from!(HeiwuCommand, Heiwu);
 
 impl GameCommand {
     pub const fn kind(&self) -> GameKind {
@@ -174,6 +182,7 @@ impl GameCommand {
             Self::Guandan(_) => GameKind::Guandan,
             Self::MahjongLink(_) => GameKind::MahjongLink,
             Self::DrawGuess(_) => GameKind::DrawGuess,
+            Self::Heiwu(_) => GameKind::Heiwu,
         }
     }
 }
@@ -332,6 +341,12 @@ impl From<DoudizhuRuleSet> for GameRules {
 impl From<MahjongLinkRuleSet> for GameRules {
     fn from(value: MahjongLinkRuleSet) -> Self {
         Self::MahjongLink(value)
+    }
+}
+
+impl From<HeiwuRuleSet> for GameRules {
+    fn from(value: HeiwuRuleSet) -> Self {
+        Self::Heiwu(value)
     }
 }
 

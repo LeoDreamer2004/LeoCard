@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="paper" x1="0" x2="0.76" y1="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fff9e8"/>
+      <stop offset="0.42" stop-color="#fff2d9"/>
+      <stop offset="0.78" stop-color="#f0d9b6"/>
+      <stop offset="1" stop-color="#cda58a"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" x2="0.55" y1="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fffbef"/>
+      <stop offset="0.31" stop-color="#fff0b7"/>
+      <stop offset="0.64" stop-color="#c28b48"/>
+      <stop offset="0.86" stop-color="#f0cf8f"/>
+      <stop offset="1" stop-color="#966372"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" x2="0.56" y1="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#625b71"/>
+      <stop offset="0.19" stop-color="#3a354b"/>
+      <stop offset="0.62" stop-color="#1c1928"/>
+      <stop offset="1" stop-color="#100e1a"/>
+    </linearGradient>
+    <linearGradient id="ruby" x1="0" x2="0.43" y1="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#f16d62"/>
+      <stop offset="0.36" stop-color="#c7353e"/>
+      <stop offset="1" stop-color="#760c2a"/>
+    </linearGradient>
+    <linearGradient id="navy" x1="0" x2="0.85" y1="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#585795"/>
+      <stop offset="0.34" stop-color="#38396c"/>
+      <stop offset="0.77" stop-color="#262544"/>
+      <stop offset="1" stop-color="#18182d"/>
+    </linearGradient>
+    <radialGradient id="light" cx="0.23" cy="0.13" r="0.85">
+      <stop stop-color="#fffefa" stop-opacity="0.82"/>
+      <stop offset="1" stop-color="#fffefa" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glint" cx="0.35" cy="0.15" r="0.86">
+      <stop stop-color="#b2a7d6" stop-opacity="0.76"/>
+      <stop offset="0.58" stop-color="#8976ac" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#5e5777" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="lattice" width="25" height="25" patternUnits="userSpaceOnUse">
+      <path d="M0 12.5 12.5 0 25 12.5 12.5 25Z M4.5 12.5 12.5 4.5 20.5 12.5 12.5 20.5Z" fill="none" stroke="#ae99d2" stroke-width="0.8" opacity="0.62"/>
+      <circle cx="12.5" cy="12.5" r="1.35" fill="#edd0a8" opacity="0.5"/>
+    </pattern>
+    <filter id="shadow" x="-40%" y="-22%" width="195%" height="160%">
+      <feDropShadow dx="1" dy="7" stdDeviation="5" flood-color="#100e20" flood-opacity="0.48"/>
+    </filter>
+    <path id="spade" d="M0-30C-6-23-27-11-29 2C-32 17-18 25-8 17C-9 23-13 28-19 30H19C13 28 9 23 8 17C18 25 32 17 29 2C27-11 6-23 0-30Z"/>
+    <path id="diamond" d="M0-25C3-16 15-7 24 0C15 7 3 16 0 25C-3 16-15 7-24 0C-15-7-3-16 0-25Z"/>
+    <g id="face">
+      <rect x="-1" y="1" width="202" height="315" rx="17" fill="#a16d6b"/>
+      <rect width="200" height="311" rx="16" fill="url(#paper)" stroke="url(#edge)" stroke-width="3"/>
+      <rect x="3" y="3" width="194" height="305" rx="13" fill="url(#light)" stroke="#fff9e6" stroke-width="1.4"/>
+      <rect x="8" y="8" width="184" height="295" rx="10" fill="none" stroke="#c59156" stroke-width="1.15" opacity="0.74"/>
+      <path d="M14 19Q14 14 19 14H99M186 293Q186 298 181 298H95" fill="none" stroke="#fffdf2" stroke-width="1.8" stroke-linecap="round" opacity="0.9"/>
+    </g>
+    <g id="pip">
+      <use href="#spade" transform="translate(0 1.1)" fill="#947a71" opacity="0.49"/>
+      <use href="#spade" fill="url(#ink)" stroke="#1f1829" stroke-width="1"/>
+      <use href="#spade" fill="url(#glint)"/>
+      <path d="M-25 0C-21-10-8-20-1-26M11 15C19 20 26 14 27 7" fill="none" stroke="#9689aa" stroke-width="0.85" stroke-linecap="round" opacity="0.58"/>
+    </g>
+    <g id="five-index">
+      <text x="24" y="58" text-anchor="middle" fill="#211b29" font-family="Georgia,serif" font-size="48" font-weight="bold">5</text>
+      <use href="#spade" transform="translate(24 76) scale(.36)" fill="#211b29"/>
+    </g>
+    <g id="three-index">
+      <text x="24" y="58" text-anchor="middle" fill="#a11e35" font-family="Georgia,serif" font-size="48" font-weight="bold">3</text>
+      <use href="#diamond" transform="translate(24 77) scale(.45)" fill="#a11e35"/>
+    </g>
+  </defs>
+  <g filter="url(#shadow)" transform="translate(59 96) rotate(-19 100 155)">
+    <use href="#face"/>
+    <use href="#three-index"/>
+    <use href="#three-index" transform="rotate(180 100 155.5)"/>
+    <g fill="url(#ruby)" stroke="#a8243d" stroke-width="1">
+      <use href="#diamond" transform="translate(100 71) scale(1.17)"/>
+      <use href="#diamond" transform="translate(100 155) scale(1.17)"/>
+      <use href="#diamond" transform="translate(100 239) scale(1.17)"/>
+    </g>
+    <path d="M79 70Q92 63 100 47M80 154Q93 146 100 131M79 238Q93 232 100 215" fill="none" stroke="#ffada0" stroke-width="1.4" opacity="0.75"/>
+  </g>
+  <g filter="url(#shadow)" transform="translate(250 101) rotate(19 100 155)">
+    <use href="#face"/>
+    <rect x="7" y="7" width="186" height="297" rx="12" fill="url(#navy)" stroke="#aa784e" stroke-width="2"/>
+    <rect x="15" y="15" width="170" height="281" rx="9" fill="url(#lattice)" stroke="#e9c497" stroke-width="1.4"/>
+    <rect x="20" y="20" width="160" height="271" rx="7" fill="none" stroke="#ad8fc0" opacity="0.8"/>
+    <path d="M100 54Q123 105 160 155Q123 205 100 256Q77 205 40 155Q77 105 100 54Z" fill="url(#navy)" stroke="#d7b188" stroke-width="1.8"/>
+    <path d="M100 75Q117 113 148 155Q117 197 100 235Q83 197 52 155Q83 113 100 75Z" fill="none" stroke="#a285b4" stroke-width="1.15"/>
+    <use href="#spade" transform="translate(100 155) scale(.93)" fill="none" stroke="#ddbb91" stroke-width="1.65"/>
+    <path d="M174 40Q160 35 158 25Q161 47 174 54M174 271Q160 276 158 286Q161 264 174 257" fill="none" stroke="#f4cc96" stroke-width="1.1" opacity="0.8"/>
+  </g>
+  <g filter="url(#shadow)" transform="translate(153 104) rotate(-1 100 155)">
+    <use href="#face"/>
+    <use href="#five-index"/>
+    <use href="#five-index" transform="rotate(180 100 155.5)"/>
+    <use href="#pip" transform="translate(68 70) scale(.79)"/>
+    <use href="#pip" transform="translate(132 70) scale(.79)"/>
+    <use href="#pip" transform="translate(100 154) scale(1.12)"/>
+    <use href="#pip" transform="translate(68 242) rotate(180) scale(.79)"/>
+    <use href="#pip" transform="translate(132 242) rotate(180) scale(.79)"/>
+  </g>
+</svg>

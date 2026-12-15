@@ -1,8 +1,8 @@
 //! 棋牌游戏客户端插件组合。
 
 use super::{
-    blackjack, doudizhu, draw_guess, guandan, mahjong, mahjong_link, mc_guess, qigui523, shengji,
-    sync_summary_playback, texas, uno,
+    blackjack, doudizhu, draw_guess, guandan, heiwu, mahjong, mahjong_link, mc_guess, qigui523,
+    shengji, sync_summary_playback, texas, uno,
 };
 use crate::app::presentation::update_summary_animation;
 use crate::app::runtime::ClientUpdateSet;
@@ -17,6 +17,7 @@ impl Plugin for GamesPlugin {
             doudizhu::DoudizhuPlugin,
             draw_guess::DrawGuessPlugin,
             guandan::GuandanPlugin,
+            heiwu::HeiwuPlugin,
             mc_guess::McGuessPlugin,
             qigui523::QiGui523Plugin,
             texas::TexasPlugin,

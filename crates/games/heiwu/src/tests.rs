@@ -20,6 +20,7 @@ fn fixture(hands: &[&[u8]], holder: usize) -> HeiwuGame {
         current: 0,
         leading: None,
         trick_actions: vec![None; hands.len()],
+        played: Vec::new(),
         passes: 0,
         finish_order: Vec::new(),
     }
@@ -137,6 +138,7 @@ fn three_player_deal_and_trick_display_follow_active_seats() {
     game.act(1, HeiwuAction::Pass).unwrap();
     assert_eq!(game.leading(), None);
     assert!((0..3).all(|seat| game.trick_action(seat).is_none()));
+    assert_eq!(game.played(), &cards([4, 12, 16]));
     assert_eq!(game.current(), Some(2));
 }
 

@@ -42,6 +42,7 @@ impl GameSnapshotView for HeiwuSession {
                 })
                 .collect(),
             hand,
+            played: game.played().to_vec(),
             current_player: game.current().map(|seat| self.order[seat]),
             leading: game
                 .leading()

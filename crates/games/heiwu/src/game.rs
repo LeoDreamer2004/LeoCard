@@ -1,10 +1,10 @@
 use crate::play::Play;
 use crate::{HeiwuCard, build_deck};
 use leocard_game_common::{DeckError, contains_unique_cards, validate_deck};
+use serde::{Deserialize, Serialize};
 use std::{error::Error, fmt};
 
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Deserialize, Serialize)]
 pub enum HeiwuRuleSet {
     Three,
     #[default]
@@ -31,15 +31,13 @@ impl HeiwuRuleSet {
 #[path = "tests.rs"]
 mod tests;
 
-#[derive(Clone, Debug, Eq, PartialEq)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize)]
 pub enum HeiwuAction {
     Play(Vec<HeiwuCard>),
     Pass,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Deserialize, Serialize)]
 pub enum HeiwuOutcome {
     RedDealer,
     BlackDealer,
@@ -48,8 +46,7 @@ pub enum HeiwuOutcome {
     Draw,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Deserialize, Serialize)]
 pub enum HeiwuError {
     NotYourTurn,
     RoundComplete,
@@ -82,6 +79,7 @@ pub struct HeiwuGame {
     current: usize,
     leading: Option<usize>,
     trick_actions: Vec<Option<HeiwuAction>>,
+    played: Vec<HeiwuCard>,
     passes: usize,
     finish_order: Vec<usize>,
 }
@@ -115,6 +113,7 @@ impl HeiwuGame {
             hands,
             leading: None,
             trick_actions: vec![None; seats],
+            played: Vec::with_capacity(54),
             passes: 0,
             finish_order: Vec::with_capacity(seats),
         })
@@ -148,6 +147,10 @@ impl HeiwuGame {
 
     pub fn trick_action(&self, seat: usize) -> Option<&HeiwuAction> {
         self.trick_actions[seat].as_ref()
+    }
+
+    pub fn played(&self) -> &[HeiwuCard] {
+        &self.played
     }
 
     pub fn finish_order(&self) -> &[usize] {
@@ -212,6 +215,7 @@ impl HeiwuGame {
                 if self.leading.is_none() {
                     self.trick_actions.fill(None);
                 }
+                self.played.extend_from_slice(&cards);
                 self.trick_actions[seat] = Some(HeiwuAction::Play(cards));
                 self.leading = Some(seat);
                 self.passes = 0;

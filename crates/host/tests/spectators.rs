@@ -2,7 +2,7 @@ use ed25519_dalek::{Signer, SigningKey};
 use leocard_blackjack::{BlackjackAction, BlackjackPhase, BlackjackRuleSet};
 use leocard_doudizhu::{DoudizhuMode, DoudizhuRuleSet};
 use leocard_game_common::PlayerId;
-use leocard_heiwu::{HeiwuAction, HeiwuError, HeiwuRuleSet, suggest_action};
+use leocard_heiwu::{HeiwuAction, HeiwuError, HeiwuRuleSet, build_deck, suggest_action};
 use leocard_host::{ConnectionId, Delivery, GameSetup, HostSession};
 use leocard_protocol::{
     BlackjackCommand, ChatContent, ChatEmoji, ClientCommand, ClientMessage, GameKind, GameRules,
@@ -245,6 +245,7 @@ fn heiwu_keeps_private_hands_and_carries_the_dealer_into_the_rematch() {
     let mut room = Room::started(HeiwuRuleSet::Four.into());
     let initial = room.snapshot(1).into_heiwu().unwrap();
     assert_eq!(initial.current_player, Some(initial.dealer));
+    assert!(initial.played.is_empty());
     for connection in 2..=4 {
         let other = room.snapshot(connection).into_heiwu().unwrap();
         assert!(other.hand.iter().all(|card| !initial.hand.contains(card)));
@@ -274,6 +275,7 @@ fn heiwu_keeps_private_hands_and_carries_the_dealer_into_the_rematch() {
     );
     let next_seat = room.snapshot(4).into_heiwu().unwrap();
     assert_eq!(next_seat.current_player, Some(next_seat.you));
+    assert_eq!(next_seat.played, [initial.hand[0]]);
     room.send(
         4,
         ClientCommand::Game(HeiwuCommand::SetAutoPlay { enabled: true }.into()),
@@ -315,11 +317,15 @@ fn heiwu_keeps_private_hands_and_carries_the_dealer_into_the_rematch() {
     let result = complete.result.unwrap();
     assert_eq!(result.finish_order.len(), 4);
     assert!(complete.players.iter().all(|view| view.remaining == 0));
+    let mut public_cards = complete.played;
+    public_cards.sort_unstable();
+    assert_eq!(public_cards, build_deck());
     for connection in 1..=4 {
         room.send(connection, ClientCommand::PlayAgain);
     }
     let next = room.snapshot(1).into_heiwu().unwrap();
     assert_ne!(next.match_id, initial.match_id);
+    assert!(next.played.is_empty());
     assert_eq!(next.dealer, result.next_dealer);
     assert_eq!(next.current_player, Some(result.next_dealer));
 }

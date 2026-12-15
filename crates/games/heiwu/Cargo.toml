@@ -3,14 +3,9 @@ name = "leocard-heiwu"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-rust-version.workspace = true
-description = "Four-player Heiwu rules"
-
-[features]
-default = []
-serde = ["dep:serde"]
+description = "Three- and four-player Heiwu rules"
 
 [dependencies]
 leocard-doudizhu = { path = "../doudizhu" }
 leocard-game-common = { path = "../common" }
-serde = { workspace = true, optional = true }
+serde.workspace = true

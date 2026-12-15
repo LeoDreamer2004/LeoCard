@@ -1,14 +1,15 @@
 use super::actions::HeiwuUiAction;
 use super::screen::{HeiwuUiState, can_act, can_select};
-use super::{cards, players, summary};
+use super::{cards, counter, players, summary};
 use crate::app::games::GameTableContext;
 use crate::app::presentation::{
-    ACCENT, CardTableSurface, GAME_SIDE_CONTROL_SCALE, GameButtonSpec, GameButtonTone,
-    add_auto_play_overlay, add_text, add_textured_game_button,
+    ACCENT, CardTableSurface, PaperCardButtonTone, TableActionButton, TableButtonSkin,
+    add_auto_play_overlay, add_text, game_side_control_scale,
 };
 use crate::app::shell::{ChatPanelOptions, UiAction, add_reconnecting_overlay};
 use bevy::prelude::*;
 use leocard_heiwu::can_play;
+use leocard_platform::is_mobile;
 use leocard_protocol::HeiwuSnapshot;
 use leocard_ui::{UiComposer, spawn_node};
 
@@ -22,7 +23,7 @@ pub(super) fn render(
     let model = context.client.0.model();
     let can_control = !model.is_spectating() && model.you() == Some(game.you);
     let intro = context.transition.is_active_for(game.match_id);
-    let scale = GAME_SIDE_CONTROL_SCALE;
+    let scale = game_side_control_scale();
     let content = commands.keyed_child(
         root,
         format!("heiwu:{:?}", game.match_id),
@@ -37,19 +38,21 @@ pub(super) fn render(
     );
     CardTableSurface {
         brightness: context.form.table_brightness,
+        default_felt: &context.assets.tables.felts.paper_card,
         custom_felt: context.appearance.cards.custom_felt.as_ref(),
     }
-    .apply(commands, content, context.assets, context.table_materials);
+    .apply(
+        commands,
+        content,
+        &context.assets.tables,
+        context.table_materials,
+    );
     let table = spawn_node(
         commands,
         content,
         Node {
             flex_grow: 1.0,
-            min_height: px(if cfg!(target_os = "android") {
-                275
-            } else {
-                330
-            }),
+            min_height: px(if is_mobile() { 275 } else { 330 }),
             align_items: AlignItems::Center,
             justify_content: JustifyContent::Center,
             ..default()
@@ -75,6 +78,9 @@ pub(super) fn render(
         return;
     }
     if game.result.is_none() {
+        if can_control {
+            counter::render(commands, content, game, state, context.assets);
+        }
         render_turn_status(commands, table, game, can_control, &context);
         let buttons = spawn_node(
             commands,
@@ -100,28 +106,31 @@ pub(super) fn render(
                     "不出",
                     HeiwuUiAction::Pass,
                     can_act && leading.is_some(),
-                    GameButtonTone::Pass,
+                    PaperCardButtonTone::Stone,
                 ),
-                ("提示", HeiwuUiAction::Hint, can_act, GameButtonTone::Hint),
+                (
+                    "提示",
+                    HeiwuUiAction::Hint,
+                    can_act,
+                    PaperCardButtonTone::Jade,
+                ),
                 (
                     "出牌",
                     HeiwuUiAction::Play,
                     can_act && can_play(&selected, leading),
-                    GameButtonTone::Play,
+                    PaperCardButtonTone::Rust,
                 ),
             ] {
-                add_textured_game_button(
-                    commands,
-                    buttons,
-                    context.assets,
-                    GameButtonSpec::compact(
-                        context.assets,
+                TableActionButton {
+                    size: Vec2::new(142.0, 48.0),
+                    ..TableActionButton::new(
                         label,
                         enabled.then_some(UiAction::Heiwu(button)),
-                        tone,
+                        TableButtonSkin::PaperCard(tone),
                     )
-                    .scaled(scale),
-                );
+                }
+                .scaled(scale)
+                .mount(commands, buttons, context.assets);
             }
         }
         let row = spawn_node(
@@ -169,7 +178,7 @@ fn render_turn_status(
     can_control: bool,
     context: &GameTableContext<'_>,
 ) {
-    let scale = GAME_SIDE_CONTROL_SCALE;
+    let scale = game_side_control_scale();
     let center = spawn_node(
         commands,
         table,

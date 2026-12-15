@@ -1,7 +1,7 @@
 use super::actions::HeiwuUiAction;
 use super::screen::{HeiwuUiState, can_select};
 use crate::app::presentation::{
-    GAME_SIDE_CONTROL_SCALE, HandCardHighlight, TrickCardLayout, advance_towards,
+    HandCardHighlight, TrickCardLayout, advance_towards, game_side_control_scale,
     update_drag_selection,
 };
 use crate::app::runtime::{ClientResource, UiAssets};
@@ -39,7 +39,7 @@ pub(super) fn render_hand(
     assets: &UiAssets,
 ) {
     let layout = TrickCardLayout::default();
-    let reveal = 29.0 * GAME_SIDE_CONTROL_SCALE;
+    let reveal = 29.0 * game_side_control_scale();
     for (index, &card) in game.hand.iter().rev().enumerate() {
         let slot = commands.keyed_child(
             row,
@@ -50,7 +50,7 @@ pub(super) fn render_hand(
                 } else {
                     reveal
                 }),
-                height: px(layout.height + 20.0 * GAME_SIDE_CONTROL_SCALE),
+                height: px(layout.height + 20.0 * game_side_control_scale()),
                 flex_shrink: 0.0,
                 ..default()
             },),
@@ -209,7 +209,7 @@ pub(super) fn animate_selection(
             -5.0
         } else {
             0.0
-        } * GAME_SIDE_CONTROL_SCALE;
+        } * game_side_control_scale();
         let current = match style.transform.translation.y {
             Val::Px(current) => current,
             _ => 0.0,

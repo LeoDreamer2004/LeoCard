@@ -1,8 +1,9 @@
-use super::{HeiwuUiAction, actions, cards, table};
+use super::{HeiwuUiAction, actions, cards, counter, table};
 use crate::app::games::{
     GameActionPrompt, GameDescriptor, GameLobbyContext, GameLobbyRules, GameMetadata, GameScreen,
     GameTableContext, GameUiLifecycle, HandSelection,
 };
+use crate::app::presentation::CardCounterWindowState;
 use crate::app::runtime::{ClientResource, ClientUpdateSet};
 use crate::app::shell::{
     CozyDropdown, CozyDropdownOption, LobbyPage, LobbyPageConfig, SocialUiState, UiAction,
@@ -11,8 +12,9 @@ use crate::app::shell::{
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use leocard_heiwu::{HeiwuCard, HeiwuRuleSet};
+use leocard_platform::is_mobile;
 use leocard_protocol::{GameKind, GameSnapshot, HeiwuSnapshot, LobbySnapshot, MatchId};
-use leocard_ui::UiComposer;
+use leocard_ui::{DraggableWindowOwner, DraggableWindowState, UiComposer, drag_draggable_window};
 use std::collections::HashSet;
 
 impl GameMetadata for HeiwuRuleSet {
@@ -41,11 +43,27 @@ impl GameLobbyRules for HeiwuRuleSet {
     }
 }
 
-#[derive(Default, Resource)]
+#[derive(Resource)]
 pub(super) struct HeiwuUiState {
     match_id: Option<MatchId>,
     pub(super) selected: HashSet<HeiwuCard>,
     pub(super) mode_menu_open: bool,
+    pub(super) counter: CardCounterWindowState,
+}
+
+impl Default for HeiwuUiState {
+    fn default() -> Self {
+        let mut counter = CardCounterWindowState::default();
+        if is_mobile() {
+            counter.drag.position.y = 34.0;
+        }
+        Self {
+            match_id: None,
+            selected: HashSet::new(),
+            mode_menu_open: false,
+            counter,
+        }
+    }
 }
 
 impl HandSelection for HeiwuUiState {
@@ -57,6 +75,12 @@ impl HandSelection for HeiwuUiState {
 
     fn selected_cards_mut(&mut self) -> &mut HashSet<HeiwuCard> {
         &mut self.selected
+    }
+}
+
+impl DraggableWindowOwner for HeiwuUiState {
+    fn window_state(&mut self) -> &mut DraggableWindowState {
+        &mut self.counter.drag
     }
 }
 
@@ -79,10 +103,12 @@ impl Plugin for HeiwuPlugin {
         app.init_resource::<HeiwuUiState>()
             .add_systems(
                 Update,
-                cards::drag_selection
+                (drag_draggable_window::<HeiwuUiState>, cards::drag_selection)
+                    .chain()
                     .in_set(ClientUpdateSet::Input)
                     .before(UiActionSet),
             )
+            .add_systems(Update, counter::sync_counter.in_set(ClientUpdateSet::Sync))
             .add_systems(Update, actions::dispatch_actions.in_set(UiActionSet))
             .add_systems(Update, cards::animate_selection);
     }
@@ -136,7 +162,7 @@ fn mode_dropdown(selected: HeiwuRuleSet) -> CozyDropdown {
             .map(|rules| CozyDropdownOption {
                 label: rules.label(),
                 selected: rules == selected,
-                action: UiAction::Heiwu(HeiwuUiAction::SelectMode(rules)),
+                action: Some(UiAction::Heiwu(HeiwuUiAction::SelectMode(rules))),
             })
             .collect(),
     }

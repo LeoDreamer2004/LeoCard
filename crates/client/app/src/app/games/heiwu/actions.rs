@@ -15,6 +15,8 @@ pub(crate) enum HeiwuUiAction {
     ToggleModeMenu,
     CloseModeMenu,
     SelectMode(HeiwuRuleSet),
+    ToggleCounterDrawer,
+    ToggleCounter,
     Card,
     Play,
     Pass,
@@ -33,7 +35,12 @@ impl DomainUiAction for HeiwuUiAction {
     fn rebuilds_ui(&self) -> bool {
         matches!(
             self,
-            Self::Hint | Self::ToggleModeMenu | Self::CloseModeMenu | Self::SelectMode(_)
+            Self::Hint
+                | Self::ToggleModeMenu
+                | Self::CloseModeMenu
+                | Self::SelectMode(_)
+                | Self::ToggleCounterDrawer
+                | Self::ToggleCounter
         )
     }
 }
@@ -54,6 +61,18 @@ pub(super) fn dispatch_actions(
 impl UiActionHandler<ActionContext<'_>> for HeiwuUiAction {
     fn handle(&self, context: &mut ActionContext<'_>) {
         match self {
+            Self::ToggleCounterDrawer => {
+                if context.ui.counter.active {
+                    context.ui.counter.drawer_open = !context.ui.counter.drawer_open;
+                }
+                return;
+            }
+            Self::ToggleCounter => {
+                if context.ui.counter.active {
+                    context.ui.counter.enabled = !context.ui.counter.enabled;
+                }
+                return;
+            }
             Self::ToggleModeMenu => {
                 context.ui.mode_menu_open = !context.ui.mode_menu_open;
                 return;
@@ -83,7 +102,12 @@ impl UiActionHandler<ActionContext<'_>> for HeiwuUiAction {
         }
         let leading = game.leading.as_ref().map(|(_, cards)| cards.as_slice());
         let action = match self {
-            Self::Card | Self::ToggleModeMenu | Self::CloseModeMenu | Self::SelectMode(_) => return,
+            Self::Card
+            | Self::ToggleModeMenu
+            | Self::CloseModeMenu
+            | Self::SelectMode(_)
+            | Self::ToggleCounterDrawer
+            | Self::ToggleCounter => return,
             Self::Pass => {
                 if leading.is_none() {
                     return;

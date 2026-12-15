@@ -45,8 +45,8 @@ leocard-doudizhu = { path = "../../games/doudizhu" }
 leocard-draw-guess = { path = "../../games/draw-guess" }
 leocard-game-common = { path = "../../games/common" }
 leocard-guandan = { path = "../../games/guandan" }
+leocard-heiwu = { path = "../../games/heiwu" }
 leocard-mahjong = { path = "../../games/mahjong" }
-leocard-heiwu = { path = "../../games/heiwu", features = ["serde"] }
 leocard-mahjong-link = { path = "../../games/mahjong-link" }
 leocard-platform = { path = "../platform" }
 leocard-mc-guess = { path = "../../games/mc-guess" }

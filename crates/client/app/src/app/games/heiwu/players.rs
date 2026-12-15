@@ -1,13 +1,14 @@
 use super::cards;
 use crate::app::games::GameTableContext;
 use crate::app::presentation::{
-    ACCENT, GAME_SIDE_CONTROL_SCALE, MUTED, PlayerMenuProfile, PlayerPortraitSpec, SeatSide, TEXT,
-    TRICK_AVATAR_SIZE, TRICK_PORTRAIT_WIDTH, TrickSeatLayout, TurnBorderAnimationKey,
-    add_hand_count, add_player_portrait, add_player_role_badge, add_player_role_badge_row,
-    add_text, add_turn_border_trace_with_radius, attach_start_game_seat_transition,
+    ACCENT, MUTED, PlayerMenuProfile, PlayerPortraitSpec, SeatSide, TEXT, TRICK_AVATAR_SIZE,
+    TRICK_PORTRAIT_WIDTH, TrickSeatLayout, TurnBorderAnimationKey, add_hand_count,
+    add_player_portrait, add_player_role_badge, add_player_role_badge_row, add_text,
+    add_turn_border_trace_with_radius, attach_start_game_seat_transition, game_side_control_scale,
 };
 use bevy::prelude::*;
 use leocard_heiwu::HeiwuAction;
+use leocard_platform::is_mobile;
 use leocard_protocol::{GameKind, HeiwuPlayerView, HeiwuSnapshot};
 use leocard_ui::{UiComposer, spawn_node};
 
@@ -26,8 +27,8 @@ pub(super) fn render(
         .iter()
         .find(|view| view.player.id == game.you)
         .map_or(0, |view| view.seat.0);
-    let avatar_size = TRICK_AVATAR_SIZE * GAME_SIDE_CONTROL_SCALE;
-    let portrait_width = TRICK_PORTRAIT_WIDTH * GAME_SIDE_CONTROL_SCALE;
+    let avatar_size = TRICK_AVATAR_SIZE * game_side_control_scale();
+    let portrait_width = TRICK_PORTRAIT_WIDTH * game_side_control_scale();
     let intro = context.transition.is_active_for(game.match_id);
     for view in &game.players {
         let player = &view.player;
@@ -57,7 +58,7 @@ pub(super) fn render(
         if show_play && matches!(side, SeatSide::Right) {
             render_action(commands, slot, side, view, context);
         }
-        if cfg!(target_os = "android") && relative != 0 && matches!(side, SeatSide::Top) {
+        if is_mobile() && relative != 0 && matches!(side, SeatSide::Top) {
             commands
                 .entity(slot)
                 .entry::<Node>()
@@ -133,7 +134,7 @@ pub(super) fn render(
                     commands,
                     status,
                     "已出完",
-                    14.0 * GAME_SIDE_CONTROL_SCALE,
+                    14.0 * game_side_control_scale(),
                     MUTED,
                     context.assets,
                 );
@@ -143,7 +144,7 @@ pub(super) fn render(
                     commands,
                     status,
                     "报单",
-                    15.0 * GAME_SIDE_CONTROL_SCALE,
+                    15.0 * game_side_control_scale(),
                     ACCENT,
                     context.assets,
                 );
@@ -205,7 +206,7 @@ fn render_action(
                 commands,
                 row,
                 "不出",
-                16.0 * GAME_SIDE_CONTROL_SCALE,
+                16.0 * game_side_control_scale(),
                 MUTED,
                 context.assets,
             );

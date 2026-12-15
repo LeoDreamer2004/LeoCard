@@ -46,6 +46,7 @@ pub struct HeiwuSnapshot {
     pub rules: HeiwuRuleSet,
     pub players: Vec<HeiwuPlayerView>,
     pub hand: Vec<HeiwuCard>,
+    pub played: Vec<HeiwuCard>,
     pub current_player: Option<PlayerId>,
     pub leading: Option<(PlayerId, Vec<HeiwuCard>)>,
     pub result: Option<HeiwuResultView>,

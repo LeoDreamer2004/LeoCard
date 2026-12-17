@@ -5,6 +5,7 @@ mod economy;
 mod entrance;
 mod joining;
 mod kicking;
+pub(crate) mod leave;
 mod moderation;
 mod profiles;
 mod readiness;

@@ -1,7 +1,7 @@
 use super::prelude::*;
 use leocard_client::PlayerIdentity;
 use leocard_game_common::PlayerId;
-use leocard_protocol::{MatchId, PlayerGameProfiles, PlayerReferenceChange};
+use leocard_protocol::{EscapeSettlement, MatchId, PlayerGameProfiles, PlayerReferenceChange};
 use std::collections::HashSet;
 
 #[test]
@@ -30,6 +30,26 @@ fn local_profile_applies_each_finished_match_once() {
     assert_eq!(profile.rating.reference_points, 13);
     assert_eq!(profile.rating.completed_games, 5);
     assert_eq!(profile.rating.last_change, Some((match_id, 3)));
+
+    let mut receipt = EscapeSettlement {
+        id: MatchId([4; 16]),
+        escaped: PlayerId(1),
+        changes: changes.to_vec(),
+    };
+    assert!(profile.apply_escape_settlement(&receipt));
+    assert!(!profile.apply_escape_settlement(&receipt));
+    assert_eq!(
+        (profile.reference_points(), profile.completed_games()),
+        (16, 5)
+    );
+    receipt.id = MatchId([5; 16]);
+    receipt.escaped = PlayerId(0);
+    receipt.changes[0].delta = -5;
+    assert!(profile.apply_escape_settlement(&receipt));
+    assert_eq!(
+        (profile.reference_points(), profile.completed_games()),
+        (11, 6)
+    );
 }
 
 #[test]

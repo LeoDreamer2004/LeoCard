@@ -12,6 +12,7 @@ mod support;
 mod tests;
 mod timing;
 
+use leocard_shengji::finished_reference_point_magnitude;
 pub use state::*;
 use statistics::SessionStatistics;
 use support::*;

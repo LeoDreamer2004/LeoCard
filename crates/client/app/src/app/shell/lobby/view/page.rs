@@ -190,7 +190,7 @@ impl LobbyPage {
             commands,
             actions,
             "退出房间",
-            UiAction::Lobby(LobbyUiAction::LeaveRoom),
+            UiAction::Lobby(LobbyUiAction::RequestLeaveRoom),
             assets,
             px(150),
             48.0,

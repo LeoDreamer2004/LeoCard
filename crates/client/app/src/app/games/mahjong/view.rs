@@ -17,8 +17,8 @@ use super::{
     render_own_hand, render_round_status, sync_mahjong_tile_voice,
 };
 use crate::app::presentation::{
-    DESIGN_WIDTH, GameSummaryAnimation, Observed, SilentButton, StartGameSeatTransition,
-    TableBackground, TableBackgroundMaterial, TableSurfaceKind, add_auto_play_overlay,
+    DESIGN_WIDTH, GameSummaryAnimation, Observed, StartGameSeatTransition, TableBackground,
+    TableBackgroundMaterial, TableSurfaceKind, add_auto_play_overlay,
 };
 use crate::app::runtime::{
     AppearancePreferences, AvatarImages, ClientResource, GameEvents, TableAppearance, UiAssets,
@@ -37,7 +37,7 @@ use leocard_platform::is_mobile;
 use leocard_protocol::{
     GameSnapshot, MahjongEvent, MahjongHandResultView, MahjongPhaseView, MahjongSnapshot, MatchId,
 };
-use leocard_ui::{CustomButtonMotion, UiComposer, spawn_node, ui_component};
+use leocard_ui::{UiComposer, spawn_node, ui_component};
 use std::collections::VecDeque;
 
 pub(super) const MAHJONG_CLAIM_FLIGHT_DELAY: f32 = 0.18;
@@ -73,15 +73,6 @@ pub(super) const fn mahjong_remote_tile_advance(relative: u8, revealed: bool) ->
 
 pub(super) const fn mahjong_claim_landing_time() -> f32 {
     MAHJONG_CLAIM_FLIGHT_DELAY + MAHJONG_CLAIM_FLIGHT_DURATION
-}
-
-#[derive(Component)]
-#[require(CustomButtonMotion, SilentButton)]
-pub(crate) struct MahjongHandTile {
-    pub tile: MahjongTile,
-    pub lift: f32,
-    pub base_rotation: f32,
-    pub index: i32,
 }
 
 #[derive(Component)]

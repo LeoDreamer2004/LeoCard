@@ -1,15 +1,18 @@
 use crate::UnoRuleSet;
-use leocard_game_common::PlayerId;
+use leocard_game_common::{PlayerId, ReferenceAwards};
 
-const TIERS: [&[i16]; 7] = [
-    &[2, -2],
-    &[3, -1, -2],
-    &[3, 0, -1, -2],
-    &[4, 1, 0, -2, -3],
-    &[5, 1, 0, -1, -2, -3],
-    &[6, 2, 1, 0, -2, -3, -4],
-    &[7, 2, 1, 0, -1, -2, -3, -4],
-];
+pub const fn reference_awards(player_count: usize) -> Option<ReferenceAwards> {
+    Some(match player_count {
+        2 => ReferenceAwards::new(&[2, -2], 1),
+        3 => ReferenceAwards::new(&[3, -1, -2], 1),
+        4 => ReferenceAwards::new(&[3, 0, -1, -2], 1),
+        5 => ReferenceAwards::new(&[4, 1, 0, -2, -3], 1),
+        6 => ReferenceAwards::new(&[5, 1, 0, -1, -2, -3], 1),
+        7 => ReferenceAwards::new(&[6, 2, 1, 0, -2, -3, -4], 1),
+        8 => ReferenceAwards::new(&[7, 2, 1, 0, -1, -2, -3, -4], 1),
+        _ => return None,
+    })
+}
 
 /// 胜者固定第一，其余玩家按剩余手牌分数从低到高排名。
 ///
@@ -66,11 +69,7 @@ pub(crate) fn placements_with_eliminations(
 }
 
 pub(crate) fn reference_point_deltas_for_placements(placements: &[u8]) -> Option<Vec<i16>> {
-    let tiers = TIERS.get(
-        placements
-            .len()
-            .checked_sub(usize::from(UnoRuleSet::MIN_PLAYERS))?,
-    )?;
+    let tiers = reference_awards(placements.len())?.placements;
     placements
         .iter()
         .copied()

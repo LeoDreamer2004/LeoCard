@@ -11,7 +11,7 @@ use leocard_host::{GameSetup, HostSession};
 use leocard_platform::time::{Duration, Instant};
 use leocard_protocol::{
     ChatMessage, ClientCommand, GameCommand, GameRules, PlayerInteraction, ReconnectToken,
-    Revision, ServerEvent, ServerMessage,
+    RequestId, Revision, ServerEvent, ServerMessage,
 };
 #[cfg(not(feature = "web"))]
 use leocard_tcp::ServerTls;
@@ -209,11 +209,12 @@ impl GameClient {
     }
 
     pub fn send(&mut self, command: ClientCommand) -> bool {
-        if matches!(command, ClientCommand::LeaveRoom) {
-            forget_session();
-        }
+        self.send_tracked(command).is_some()
+    }
+
+    pub(crate) fn send_tracked(&mut self, command: ClientCommand) -> Option<RequestId> {
         if !matches!(self.state, NetworkState::Connected(_)) {
-            return false;
+            return None;
         }
         if matches!(command, ClientCommand::Game(_))
             && self
@@ -221,7 +222,7 @@ impl GameClient {
                 .game_snapshot()
                 .is_some_and(|game| self.model.you() != Some(game.you()))
         {
-            return false;
+            return None;
         }
         if self.model.is_spectating()
             && !matches!(
@@ -235,7 +236,7 @@ impl GameClient {
                     | ClientCommand::Chat { .. }
             )
         {
-            return false;
+            return None;
         }
         let now = Instant::now();
         let game_command = match &command {
@@ -247,18 +248,19 @@ impl GameClient {
                 .as_ref()
                 .is_some_and(|recent| recent.repeats(game, *revision, now))
         }) {
-            return false;
+            return None;
         }
         let message = self.model.command(command);
-        let sent = self.commands.try_send(message).is_ok();
-        if sent && let Some((command, revision)) = game_command {
+        let request = message.request_id;
+        self.commands.try_send(message).ok()?;
+        if let Some((command, revision)) = game_command {
             self.recent_game_command = Some(RecentGameCommand {
                 command,
                 revision,
                 sent_at: now,
             });
         }
-        sent
+        Some(request)
     }
 
     pub fn take_player_interactions(&mut self) -> Vec<PlayerInteraction> {
@@ -324,6 +326,9 @@ impl GameClient {
                     self.state = state;
                 }
             }
+        }
+        if self.model.left_room() || self.model.room_closed() {
+            forget_session();
         }
         let notice = matches!(self.state, NetworkState::Reconnecting(_))
             && self

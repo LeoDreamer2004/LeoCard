@@ -38,17 +38,20 @@ fn dispatch_confirmation(
         if !dialog.open {
             continue;
         }
-        if matches!(action, ConfirmationUiAction::Accept) {
-            accepted = dialog
-                .request
-                .as_ref()
-                .and_then(|request| request.accept.clone());
-        } else {
-            accepted = dialog
-                .request
-                .as_ref()
-                .and_then(|request| request.cancel.clone());
+        if matches!(action, ConfirmationUiAction::Alternative) {
+            if let Some(next) = dialog.request.as_mut().and_then(|r| r.alternative.take()) {
+                dialog.request = Some(*next);
+                ui.dirty = true;
+            }
+            break;
         }
+        accepted = dialog.request.as_ref().and_then(|request| {
+            if matches!(action, ConfirmationUiAction::Accept) {
+                request.accept.clone()
+            } else {
+                request.cancel.clone()
+            }
+        });
         dialog.open = false;
     }
     if let Some(action) = accepted {

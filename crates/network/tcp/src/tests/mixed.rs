@@ -65,7 +65,21 @@ async fn tcp_ws_and_verified_wss_share_lobby_chat_game_and_exit() {
     host.until(chat).await;
     web.until(chat).await;
     secure.until(chat).await;
-    secure.send(command(4, ClientCommand::LeaveRoom)).await;
+    secure
+        .send(command(4, ClientCommand::RequestLeaveVote))
+        .await;
+    let poll = web.until(|event| matches!(event, ServerEvent::RoomModerationSnapshot(room) if room.leave_vote.is_some())).await;
+    let ServerEvent::RoomModerationSnapshot(room) = poll.event else {
+        unreachable!()
+    };
+    web.send(command(
+        3,
+        ClientCommand::VoteLeave {
+            vote: room.leave_vote.unwrap().id,
+            agree: true,
+        },
+    ))
+    .await;
     secure
         .until(|event| matches!(event, ServerEvent::LeftRoom))
         .await;

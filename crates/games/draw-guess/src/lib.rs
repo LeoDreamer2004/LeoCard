@@ -3,6 +3,7 @@
 mod drawing;
 mod game;
 mod library;
+mod rating;
 mod rules;
 mod words;
 

@@ -1,7 +1,8 @@
 use super::layout::MahjongLayout as Layout;
 use super::spectator::TableView;
 use super::tiles::{
-    MahjongHandTileInteraction, add_mahjong_hand_tile, mahjong_deal_spec, mahjong_draw_spec,
+    MahjongHandTile, MahjongHandTileInteraction, add_mahjong_hand_tile, mahjong_deal_spec,
+    mahjong_draw_spec,
 };
 use super::{
     ActiveMahjongClaimPresentation, MahjongAssets, MahjongClaimHandShift, MahjongDiscardHandShift,
@@ -292,6 +293,9 @@ pub(super) fn render_own_hand(
             }
             entity
         };
+        if !winning_hand {
+            MahjongHandTile::attach(commands, entity, view, tile, index);
+        }
         if !declared_ready
             && let Some(waits) = discard_waits
                 .as_ref()
@@ -388,10 +392,18 @@ pub(super) fn render_own_hand(
                 ui_assets,
             );
         }
+        if !winning_hand && !face_down {
+            MahjongHandTile::attach(commands, entity, view, tile, hand_tiles.len());
+        }
         if let Some(waits) = discard_waits
             .as_ref()
             .and_then(|waits| waits.get(&tile.kind()))
+            .filter(|waits| !waits.is_empty())
         {
+            // 报听后单独摸进的牌没有出牌按钮，仍保留它的听牌提示。
+            if face_down {
+                commands.entity(entity).insert(Pickable::default());
+            }
             add_mahjong_wait_popup(commands, entity, waits, assets, materials, ui_assets);
         }
     }

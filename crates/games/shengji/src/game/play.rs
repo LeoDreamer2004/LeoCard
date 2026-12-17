@@ -160,37 +160,15 @@ impl ShengjiGameState {
         };
         self.collecting_score = self.collecting_score.saturating_add(kitty_award);
 
-        let step = self.rules.score_step();
-        let takeover = self.rules.takeover_score();
-        let (promoted_team, promoted_steps, next_dealer) = if self.collecting_score == 0 {
+        let promoted_steps = self.rules.promotion_steps(self.collecting_score);
+        let (promoted_team, next_dealer) = if self.collecting_score < self.rules.takeover_score() {
             (
                 dealer_team,
-                3,
                 PlayerId((dealer.0 + 2) % self.rules.player_count()),
-            )
-        } else if self.collecting_score < step {
-            (
-                dealer_team,
-                2,
-                PlayerId((dealer.0 + 2) % self.rules.player_count()),
-            )
-        } else if self.collecting_score < takeover {
-            (
-                dealer_team,
-                1,
-                PlayerId((dealer.0 + 2) % self.rules.player_count()),
-            )
-        } else if self.collecting_score < takeover + step {
-            (
-                collecting_team,
-                0,
-                next_player(dealer, self.rules.player_count()),
             )
         } else {
-            let steps = ((self.collecting_score - takeover) / step) as u8;
             (
                 collecting_team,
-                steps,
                 next_player(dealer, self.rules.player_count()),
             )
         };

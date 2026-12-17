@@ -142,6 +142,18 @@ impl ShengjiRuleSet {
         }
     }
 
+    pub(crate) const fn promotion_steps(self, collecting_score: u32) -> u8 {
+        if collecting_score == 0 {
+            3
+        } else if collecting_score < self.score_step() {
+            2
+        } else if collecting_score < self.takeover_score() {
+            1
+        } else {
+            ((collecting_score - self.takeover_score()) / self.score_step()) as u8
+        }
+    }
+
     pub const fn takeover_score(self) -> u32 {
         match self.deck_count {
             4 => 160,

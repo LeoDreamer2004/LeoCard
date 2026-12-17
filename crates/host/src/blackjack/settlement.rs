@@ -1,6 +1,6 @@
 use super::BlackjackSession;
 use crate::features::MatchSettlement;
-use leocard_game_common::ranked_awards;
+use leocard_blackjack::reference_point_deltas;
 
 impl MatchSettlement for BlackjackSession {
     type Outcome = ();
@@ -11,16 +11,7 @@ impl MatchSettlement for BlackjackSession {
             return;
         }
         let scores: Vec<_> = game.players().iter().map(|player| player.stack).collect();
-        let awards: &[i16] = match scores.len() {
-            1 => &[0],
-            2 => &[2, -2],
-            3 => &[3, 0, -3],
-            4 => &[4, 2, -2, -4],
-            5 => &[4, 2, 0, -2, -4],
-            6 => &[6, 4, 2, -2, -4, -6],
-            _ => unreachable!("validated player count"),
-        };
-        let deltas = ranked_awards(&scores, awards).expect("matching score and award counts");
+        let deltas = reference_point_deltas(&scores).expect("validated player count");
         let settlements = self.order.iter().copied().zip(deltas);
         let order = &self.order;
         self.room.settle_completed_match_profiles_once(

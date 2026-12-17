@@ -9,6 +9,7 @@ impl RoomSession {
     pub(crate) fn moderation_snapshot(&self) -> RoomModerationSnapshot {
         RoomModerationSnapshot {
             host: self.host_player_id(),
+            leave_vote: self.leave_vote.as_ref().map(|vote| vote.snapshot.clone()),
             spectator_interactions_blocked: self.spectator_interactions_blocked,
             participants: self
                 .participants()

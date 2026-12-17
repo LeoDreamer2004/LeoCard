@@ -208,6 +208,21 @@ impl RoomSession {
             Some(request_id),
             ServerEvent::Joined { you: player },
         )];
+        if let Some(participant) = self.participants().find(|p| p.id == player) {
+            for receipt in &self.escape_settlements {
+                if receipt
+                    .changes
+                    .iter()
+                    .any(|change| change.profile_id == participant.profile_id)
+                {
+                    deliveries.push(self.delivery(
+                        connection,
+                        None,
+                        ServerEvent::EscapeSettlement(receipt.clone()),
+                    ));
+                }
+            }
+        }
         deliveries.extend(
             self.participants()
                 .filter(|player| !player.left)

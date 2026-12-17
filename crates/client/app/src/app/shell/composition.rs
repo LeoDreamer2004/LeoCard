@@ -7,6 +7,7 @@ use crate::app::runtime::AiModels;
 use super::{UpdateManager, render_update_dialog};
 
 use super::connection::{JoinRoomAssets, LanDiscovery, RoomDirectory};
+use super::lobby::render_leave_vote;
 use super::{
     AchievementPageViewport, AchievementsPage, ChatPanelState, ConfirmationDialog,
     ConnectionScreen, DeveloperHandInput, Header, LobbyGameMotion, PageMotion, PlayErrorToast,
@@ -302,6 +303,7 @@ impl ScreenRenderer<'_, '_, '_> {
                         turn_border_materials: &mut self.visuals.turn_border_materials,
                     },
                 );
+                render_leave_vote(self.commands, content, client.0.model(), &self.visuals.ui);
                 add_spectator_avatars(
                     self.commands,
                     content,

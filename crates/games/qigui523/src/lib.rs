@@ -25,7 +25,7 @@ pub use play::{
     QiGuiBombKind, QiGuiClassifiedPlay, QiGuiPlayComparison, QiGuiPlayError, QiGuiPlayKind,
     can_beat, classify, compare_plays,
 };
-pub use rating::reference_point_deltas;
+pub use rating::{reference_awards, reference_point_deltas};
 pub use rules::{
     QiGuiRuleError, QiGuiRuleSet, QiGuiSameCardPolicy, QiGuiSuitComparison, QiGuiTimeControl,
 };

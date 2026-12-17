@@ -1,19 +1,50 @@
 use super::layout::MahjongLayout as Layout;
+use super::spectator::TableView;
 use super::{
-    MahjongAssets, MahjongDealSpec, MahjongDealTile, MahjongDiscardHandShift, MahjongHandTile,
-    MahjongHoverHandKind, MahjongTileHighlight, MahjongTileMaterial, MahjongTileSurface,
-    MahjongUiState, attach_mahjong_tile_surface, mahjong_local_light,
+    MahjongAssets, MahjongDealSpec, MahjongDealTile, MahjongDiscardHandShift, MahjongTileHighlight,
+    MahjongTileMaterial, MahjongTileSurface, MahjongUiState, attach_mahjong_tile_surface,
+    mahjong_local_light,
 };
-use crate::app::presentation::ease_out_cubic;
+use crate::app::presentation::{SilentButton, ease_out_cubic};
 use crate::app::shell::UiAction;
+use bevy::picking::Pickable;
 use bevy::picking::hover::PickingInteraction;
 use bevy::prelude::*;
 use bevy::ui::InteractionDisabled;
 use bevy::ui_widgets::Button;
 use leocard_mahjong::MahjongTile;
 use leocard_platform::is_mobile;
-use leocard_ui::UiComposer;
+use leocard_ui::{CustomButtonMotion, UiComposer};
 use std::f32::consts;
+
+#[derive(Component)]
+#[require(CustomButtonMotion, SilentButton)]
+pub(super) struct MahjongHandTile {
+    pub tile: MahjongTile,
+    pub index: i32,
+    spectating: bool,
+}
+
+impl MahjongHandTile {
+    pub(super) fn attach(
+        commands: &mut UiComposer,
+        entity: Entity,
+        view: &TableView<'_>,
+        tile: MahjongTile,
+        index: usize,
+    ) {
+        let mut node = commands.entity(entity);
+        if view.show_hands {
+            // 摊开的手牌按投影拾取，避免原始布局位置也响应悬停。
+            node.remove::<Pickable>();
+        }
+        node.insert(Self {
+            tile,
+            index: index as i32,
+            spectating: view.spectating,
+        });
+    }
+}
 
 pub(super) struct MahjongHandTileInteraction {
     pub action: Option<UiAction>,
@@ -86,13 +117,11 @@ pub(super) fn add_mahjong_hand_tile(
         .get(&kind)
         .cloned()
         .expect("所有麻将凹刻高度图都应预加载");
-    let base_rotation = 0.0;
     let entity = commands.keyed_child(
         parent,
         format!("tile:{tile:?}"),
         (
             Button,
-            MahjongHoverHandKind(kind),
             Node {
                 width: px(Layout::own_width()),
                 height: px(Layout::own_height()),
@@ -102,7 +131,7 @@ pub(super) fn add_mahjong_hand_tile(
                 ..default()
             },
             ZIndex(index as i32),
-            UiTransform::from_rotation(Rot2::radians(base_rotation)),
+            UiTransform::default(),
         ),
     );
 
@@ -126,22 +155,6 @@ pub(super) fn add_mahjong_hand_tile(
         },
     );
     attach_mahjong_tile_surface(commands, entity, material, false);
-    commands
-        .entity(entity)
-        .entry::<MahjongHandTile>()
-        .or_insert(MahjongHandTile {
-            tile,
-            lift: 0.0,
-            base_rotation,
-            index: index as i32,
-        });
-    commands
-        .entity(entity)
-        .entry::<MahjongHandTile>()
-        .and_modify(move |mut visual| {
-            visual.index = index as i32;
-            visual.base_rotation = base_rotation;
-        });
     if let Some(action) = interaction.action {
         commands.entity(entity).insert(action);
     } else {
@@ -160,7 +173,7 @@ pub(super) fn add_mahjong_hand_tile(
             start_offset: deal.start_offset,
             start_rotation: deal.start_rotation,
             final_offset: Vec2::ZERO,
-            final_rotation: base_rotation,
+            final_rotation: 0.0,
         });
     }
     entity
@@ -176,7 +189,7 @@ pub(super) fn sync_mahjong_hand_tile_materials(
     mut materials: ResMut<Assets<MahjongTileMaterial>>,
     mut tiles: Query<
         (
-            &mut MahjongHandTile,
+            &MahjongHandTile,
             Option<&PickingInteraction>,
             &MahjongTileSurface,
             &mut UiTransform,
@@ -186,11 +199,12 @@ pub(super) fn sync_mahjong_hand_tile_materials(
         (Without<MahjongDealTile>, Without<MahjongDiscardHandShift>),
     >,
 ) {
+    const LIFT_HEIGHT: f32 = 8.0;
     let smoothing = 1.0 - (-18.0 * time.delta_secs()).exp();
-    for (mut tile, interaction, material_node, mut transform, mut z_index, disabled) in &mut tiles {
+    for (tile, interaction, material_node, mut transform, mut z_index, disabled) in &mut tiles {
         let interaction = if disabled {
             PickingInteraction::None
-        } else if is_mobile() {
+        } else if is_mobile() && !tile.spectating {
             if ui.selected_discard == Some(tile.tile) {
                 PickingInteraction::Hovered
             } else {
@@ -199,29 +213,38 @@ pub(super) fn sync_mahjong_hand_tile_materials(
         } else {
             interaction.copied().unwrap_or(PickingInteraction::None)
         };
-        let target = match interaction {
-            PickingInteraction::None => 0.0,
-            PickingInteraction::Hovered => 1.0,
-            PickingInteraction::Pressed => 0.62,
+        let (target, state) = match interaction {
+            PickingInteraction::None => (0.0, 0.0),
+            PickingInteraction::Hovered => (1.0, 1.0),
+            PickingInteraction::Pressed => (0.62, 2.0),
         };
-        tile.lift += (target - tile.lift) * smoothing;
-        transform.translation = Val2::px(0.0, -11.0 * tile.lift);
-        transform.scale = Vec2::splat(1.0 + 0.025 * tile.lift);
-        transform.rotation = Rot2::radians(tile.base_rotation * (1.0 - tile.lift));
-        *z_index = ZIndex(if tile.lift > 0.05 {
-            100 + tile.index
-        } else {
-            tile.index
-        });
-        let Some(mut material) = materials.get_mut(&material_node.0) else {
+        let Some(material) = materials.get(&material_node.0) else {
             continue;
         };
-        material.elevation = tile.lift * 8.0;
-        material.params.x = match interaction {
-            PickingInteraction::None => 0.0,
-            PickingInteraction::Hovered => 1.0,
-            PickingInteraction::Pressed => 2.0,
+        let current = material.elevation / LIFT_HEIGHT;
+        let lift = if (target - current).abs() < 0.001 {
+            target
+        } else {
+            current + (target - current) * smoothing
         };
+        // 摊牌直接由桌面投影表现离桌高度和前后遮挡，立牌在 UI 上向上移动。
+        if !material.table_projection {
+            let offset = Val2::px(0.0, -11.0 * lift);
+            if transform.translation != offset {
+                transform.translation = offset;
+            }
+            z_index.set_if_neq(ZIndex(tile.index + if lift > 0.05 { 100 } else { 0 }));
+        }
+        let scale = Vec2::splat(1.0 + 0.025 * lift);
+        if transform.scale != scale {
+            transform.scale = scale;
+        }
+        if (current != lift || material.params.x != state)
+            && let Some(mut material) = materials.get_mut(&material_node.0)
+        {
+            material.elevation = lift * LIFT_HEIGHT;
+            material.params.x = state;
+        }
     }
 }
 

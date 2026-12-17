@@ -1,4 +1,4 @@
-use super::MahjongTileHighlight;
+use super::{MahjongTileHighlight, WaitScoreCalculator};
 use leocard_mahjong::{MahjongTileKind, waiting_tile_kinds};
 use leocard_protocol::{
     MahjongPhaseView, MahjongPlayerView, MahjongSnapshot, MahjongSpectatorHand,
@@ -22,7 +22,7 @@ pub(super) struct TableView<'a> {
     pub game: &'a MahjongSnapshot,
     pub spectating: bool,
     pub show_hands: bool,
-    waits: [bool; 34],
+    waits: [MahjongTileHighlight; 34],
 }
 
 impl<'a> TableView<'a> {
@@ -32,7 +32,7 @@ impl<'a> TableView<'a> {
             game,
             spectating,
             show_hands: active && options.show_hands,
-            waits: [false; 34],
+            waits: [MahjongTileHighlight::None; 34],
         };
         if active
             && options.highlight_waits
@@ -43,19 +43,22 @@ impl<'a> TableView<'a> {
                     | MahjongPhaseView::WaitingForClaims
             )
         {
-            for hand in game
-                .players
-                .iter()
-                .filter(|player| !player.dead_hand)
-                .filter_map(|player| player.spectator_hand.as_ref())
-            {
-                view.add_waits(hand);
+            let scores = WaitScoreCalculator::new(game);
+            for player in game.players.iter().filter(|player| !player.dead_hand) {
+                if let Some(hand) = &player.spectator_hand {
+                    view.add_waits(player, hand, &scores);
+                }
             }
         }
         view
     }
 
-    fn add_waits(&mut self, hand: &MahjongSpectatorHand) {
+    fn add_waits(
+        &mut self,
+        player: &MahjongPlayerView,
+        hand: &MahjongSpectatorHand,
+        scores: &WaitScoreCalculator<'_>,
+    ) {
         // 摸牌后保留摸牌前的听口。吃碰后尚未舍牌时不猜测玩家会打哪张。
         let concealed = hand
             .tiles
@@ -68,28 +71,34 @@ impl<'a> TableView<'a> {
             return;
         }
         for kind in waiting_tile_kinds(&concealed, &hand.melds) {
-            if let Some(index) = kind.index34() {
-                self.waits[index] = true;
+            let index = kind.index34().expect("听牌候选不包含花牌");
+            // 多家同听时，只要一家点和够八番就保持红色。
+            if matches!(self.waits[index], MahjongTileHighlight::Red) {
+                continue;
             }
+            let score = scores.discard_score(player, &concealed, &hand.melds, kind);
+            self.waits[index] = if score.points_without_flowers >= 8 {
+                MahjongTileHighlight::Red
+            } else {
+                MahjongTileHighlight::Yellow
+            };
         }
     }
 
     pub fn hand<'p>(&self, player: &'p MahjongPlayerView) -> Option<&'p MahjongSpectatorHand> {
-        player
-            .spectator_hand
-            .as_ref()
-            .filter(|_| self.show_hands || self.waits.contains(&true))
+        player.spectator_hand.as_ref().filter(|_| {
+            self.show_hands
+                || self
+                    .waits
+                    .iter()
+                    .any(|wait| !matches!(wait, MahjongTileHighlight::None))
+        })
     }
 
     pub fn highlight(&self, kind: impl Into<Option<MahjongTileKind>>) -> MahjongTileHighlight {
-        if kind
-            .into()
+        kind.into()
             .and_then(|kind| kind.index34())
-            .is_some_and(|index| self.waits[index])
-        {
-            MahjongTileHighlight::Red
-        } else {
-            MahjongTileHighlight::None
-        }
+            .map(|index| self.waits[index])
+            .unwrap_or_default()
     }
 }

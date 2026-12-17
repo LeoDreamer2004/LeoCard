@@ -3,6 +3,7 @@
 use super::connection::{HomeUiState, JoinRoomUiState};
 use super::{AchievementsUiState, ProfileUiState, SettingsUiState, ShopUiState, SocialUiState};
 use bevy::prelude::*;
+use leocard_protocol::RequestId;
 
 #[derive(Resource, Default)]
 pub(crate) struct UiState {
@@ -14,5 +15,6 @@ pub(crate) struct UiState {
     pub settings: SettingsUiState,
     pub social: SocialUiState,
     pub leaving_room: bool,
+    pub quit_request: Option<RequestId>,
     pub dirty: bool,
 }

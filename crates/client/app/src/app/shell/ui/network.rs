@@ -1,7 +1,8 @@
 //! 网络会话变化驱动的页面、弹窗和开局演出协调。
 
 use super::super::{
-    ConnectionEndFeedback, LobbyGameMotion, PageMotion, ProfileMotion, SettingsMotion, UiState,
+    ConfirmationDialog, ConnectionEndFeedback, LobbyGameMotion, LobbyUiAction, PageMotion,
+    ProfileMotion, SettingsMotion, UiAction, UiState,
 };
 use crate::app::games::ScreenChangeCapture;
 use crate::app::presentation::{
@@ -11,7 +12,7 @@ use crate::app::runtime::{ClientResource, PageErrorState};
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use leocard_client::{ClientModel, ClientPhaseRef, GameClient, NetworkState};
-use leocard_protocol::{LobbySnapshot, RoomModerationSnapshot};
+use leocard_protocol::{LobbySnapshot, RequestId, RoomModerationSnapshot};
 
 pub(crate) struct NetworkUiSnapshot {
     previous_state: NetworkState,
@@ -27,6 +28,7 @@ pub(crate) struct NetworkUiSnapshot {
 #[derive(SystemParam)]
 pub(crate) struct NetworkUiContext<'w, 's> {
     ui: ResMut<'w, UiState>,
+    confirmation: ResMut<'w, ConfirmationDialog>,
     page_motion: ResMut<'w, PageMotion>,
     lobby_game_motion: ResMut<'w, LobbyGameMotion>,
     settings_motion: ResMut<'w, SettingsMotion>,
@@ -66,6 +68,7 @@ impl NetworkUiContext<'_, '_> {
         client: &GameClient,
         before: NetworkUiSnapshot,
         page_error: &mut PageErrorState,
+        exit_reply: Option<RequestId>,
     ) {
         let NetworkUiSnapshot {
             previous_state,
@@ -117,6 +120,12 @@ impl NetworkUiContext<'_, '_> {
         );
 
         if let Some(error) = connection_end {
+            // 只有这次关闭窗口发起的离场得到确认才退出，断线和他人解散均不触发。
+            if let Some(request) = self.ui.quit_request.take()
+                && exit_reply == Some(request)
+            {
+                self.commands.write_message(AppExit::Success);
+            }
             if !was_home {
                 self.ui.rooms.set_open(!was_host);
                 self.ui.achievements.open = false;
@@ -139,6 +148,14 @@ impl NetworkUiContext<'_, '_> {
     }
 
     fn close_modals(&mut self) {
+        self.confirmation.dismiss_if(|action| {
+            matches!(
+                action,
+                UiAction::Lobby(
+                    LobbyUiAction::RequestLeaveVote { .. } | LobbyUiAction::LeaveRoom { .. }
+                )
+            )
+        });
         self.ui.settings.open = false;
         self.ui.profile.open = false;
         self.ui.profile.player = None;

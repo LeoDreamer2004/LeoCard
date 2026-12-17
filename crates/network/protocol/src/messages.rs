@@ -1,11 +1,12 @@
 use crate::{
     AchievementAnnouncement, ActionTimingSnapshot, AvatarFrameId, AvatarId, BlackjackSnapshot,
-    ChatContent, ChatMessage, DoudizhuSnapshot, DrawGuessSnapshot, GameCommand, GameEvent,
-    GameKind, GameRules, GuandanSnapshot, MahjongLinkSnapshot, MahjongPhaseView, MahjongSnapshot,
-    MatchId, McGuessSnapshot, PROTOCOL_VERSION, PlayerGameProfiles, PlayerInteraction,
-    PlayerInteractionKind, PlayerPublicInfo, ProfileId, QiGui523PhaseView, QiGui523Snapshot,
-    ReconnectToken, RejectReason, RequestId, Revision, RoomId, RoomInfo, RoomModerationSnapshot,
-    SeatId, ShengjiSnapshot, TexasPhaseView, TexasSnapshot, UnoPhaseView, UnoSnapshot,
+    ChatContent, ChatMessage, DoudizhuSnapshot, DrawGuessSnapshot, EscapeSettlement, GameCommand,
+    GameEvent, GameKind, GameRules, GuandanSnapshot, MahjongLinkSnapshot, MahjongPhaseView,
+    MahjongSnapshot, MatchId, McGuessSnapshot, PROTOCOL_VERSION, PlayerGameProfiles,
+    PlayerInteraction, PlayerInteractionKind, PlayerPublicInfo, ProfileId, QiGui523PhaseView,
+    QiGui523Snapshot, ReconnectToken, RejectReason, RequestId, Revision, RoomId, RoomInfo,
+    RoomModerationSnapshot, SeatId, ShengjiSnapshot, TexasPhaseView, TexasSnapshot, UnoPhaseView,
+    UnoSnapshot,
 };
 use leocard_achievements::TrophyCounts;
 use leocard_game_common::{DevicePreference, ModelId, PlayerId};
@@ -118,6 +119,11 @@ pub enum ClientCommand {
     ReturnToLobby,
     PlayAgain,
     LeaveRoom,
+    RequestLeaveVote,
+    VoteLeave {
+        vote: Revision,
+        agree: bool,
+    },
     CloseRoom,
     Interact {
         target: PlayerId,
@@ -216,6 +222,7 @@ pub enum ServerEvent {
     /// 仅发给被踢出的客户端，收到后停止重连并退出房间。
     KickedFromRoom,
     RoomModerationSnapshot(RoomModerationSnapshot),
+    EscapeSettlement(EscapeSettlement),
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]

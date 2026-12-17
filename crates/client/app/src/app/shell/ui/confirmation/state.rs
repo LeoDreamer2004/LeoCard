@@ -4,6 +4,7 @@ use bevy::prelude::Resource;
 #[derive(Clone)]
 pub(crate) enum ConfirmationUiAction {
     Accept,
+    Alternative,
     Cancel,
 }
 
@@ -14,6 +15,8 @@ pub(super) struct ConfirmationRequest {
     pub cancel: Option<UiAction>,
     pub accept_label: &'static str,
     pub accept_variant: CozyButtonVariant,
+    pub accept_first: bool,
+    pub alternative: Option<Box<ConfirmationRequest>>,
 }
 
 #[derive(Default, Resource)]
@@ -47,6 +50,40 @@ impl ConfirmationDialog {
             cancel: None,
             accept_label,
             accept_variant,
+            accept_first: false,
+            alternative: None,
+        });
+    }
+
+    /// 优先展示主操作，可选的危险操作需要在同一弹窗内再次确认。
+    pub fn show_actions(
+        &mut self,
+        title: &str,
+        message: &str,
+        primary: (&'static str, CozyButtonVariant, UiAction),
+        danger: Option<(&'static str, &str, UiAction)>,
+    ) {
+        let alternative = danger.map(|(label, prompt, action)| {
+            Box::new(ConfirmationRequest {
+                title: title.to_owned(),
+                message: prompt.to_owned(),
+                accept: Some(action),
+                cancel: None,
+                accept_label: label,
+                accept_variant: CozyButtonVariant::Danger,
+                accept_first: true,
+                alternative: None,
+            })
+        });
+        self.open_request(ConfirmationRequest {
+            title: title.to_owned(),
+            message: message.to_owned(),
+            accept: Some(primary.2),
+            cancel: None,
+            accept_label: primary.0,
+            accept_variant: primary.1,
+            accept_first: true,
+            alternative,
         });
     }
 
@@ -84,6 +121,8 @@ impl ConfirmationDialog {
             cancel: Some(cancel),
             accept_label,
             accept_variant: CozyButtonVariant::Cool,
+            accept_first: false,
+            alternative: None,
         });
     }
 
@@ -95,6 +134,8 @@ impl ConfirmationDialog {
             cancel: None,
             accept_label: "知道了",
             accept_variant: CozyButtonVariant::Neutral,
+            accept_first: false,
+            alternative: None,
         });
     }
 

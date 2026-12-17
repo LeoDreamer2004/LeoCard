@@ -1,5 +1,5 @@
 use crate::{DoudizhuGameError, DoudizhuMode, DoudizhuResultView, DoudizhuRuleSet};
-use leocard_game_common::{PlayerId, ranked_awards};
+use leocard_game_common::{PlayerId, ReferenceAwards};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -95,12 +95,18 @@ impl DoudizhuMatchState {
         if !self.complete() {
             return None;
         }
-        let awards: &[i16] = match (mode, self.progress.rounds >= 3) {
-            (DoudizhuMode::Three, false) => &[3, 0, -3],
-            (DoudizhuMode::Four, false) => &[4, 2, -2, -4],
-            (DoudizhuMode::Three, true) => &[5, 0, -5],
-            (DoudizhuMode::Four, true) => &[6, 3, -3, -6],
-        };
-        ranked_awards(&self.scores, awards)
+        mode.reference_awards(self.progress.rounds)
+            .ranked(&self.scores)
+    }
+}
+
+impl DoudizhuMode {
+    pub const fn reference_awards(self, rounds: u8) -> ReferenceAwards {
+        match (self, rounds >= 3) {
+            (Self::Three, false) => ReferenceAwards::new(&[3, 0, -3], 1),
+            (Self::Four, false) => ReferenceAwards::new(&[4, 2, -2, -4], 1),
+            (Self::Three, true) => ReferenceAwards::new(&[5, 0, -5], 2),
+            (Self::Four, true) => ReferenceAwards::new(&[6, 3, -3, -6], 1),
+        }
     }
 }

@@ -4,8 +4,7 @@ use leocard_mahjong::{
     MahjongKongKind, MahjongMeld, MahjongMeldKind, MahjongPublicMeld, MahjongTileKind,
     waiting_tile_kinds,
 };
-
-use leocard_protocol::{MahjongPhaseView, MahjongSnapshot};
+use leocard_protocol::{MahjongPhaseView, MahjongPlayerView, MahjongSnapshot};
 use std::collections::HashMap;
 
 pub(in super::super) fn mahjong_discard_waits(
@@ -58,14 +57,15 @@ pub(in super::super) struct MahjongWait {
     pub(super) scores: Option<WaitScores>,
 }
 
-struct WaitCalculator {
+struct WaitCalculator<'a> {
+    player: &'a MahjongPlayerView,
     melds: Vec<MahjongMeld>,
     visible: [u8; 34],
-    scores: Option<WaitScoreCalculator>,
+    scores: Option<WaitScoreCalculator<'a>>,
 }
 
-impl WaitCalculator {
-    fn new(game: &MahjongSnapshot, show_fans: bool) -> Option<Self> {
+impl<'a> WaitCalculator<'a> {
+    fn new(game: &'a MahjongSnapshot, show_fans: bool) -> Option<Self> {
         let own = game
             .players
             .iter()
@@ -76,6 +76,7 @@ impl WaitCalculator {
             .map(core_meld)
             .collect::<Option<Vec<_>>>()?;
         Some(Self {
+            player: own,
             melds,
             visible: visible_kind_counts(game),
             scores: show_fans.then(|| WaitScoreCalculator::new(game)),
@@ -94,10 +95,9 @@ impl WaitCalculator {
                 MahjongWait {
                     kind,
                     remaining: 4_u8.saturating_sub(self.visible[index]),
-                    scores: self
-                        .scores
-                        .as_ref()
-                        .map(|scores| scores.calculate(concealed, &self.melds, kind, discarded)),
+                    scores: self.scores.as_ref().map(|scores| {
+                        scores.calculate(self.player, concealed, &self.melds, kind, discarded)
+                    }),
                 }
             })
             .collect()

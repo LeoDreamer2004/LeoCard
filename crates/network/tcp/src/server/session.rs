@@ -106,12 +106,13 @@ pub(super) async fn run_server(
                         session.disconnect(connection)
                     }
                 };
-                let kicked: HashSet<_> = deliveries.iter().filter(|delivery| matches!(delivery.message.event, ServerEvent::KickedFromRoom)).map(|delivery| delivery.recipient).collect();
+                // 协商通过时发指令的是投票人，必须先将离场通知交给申请人再结束连接。
+                let leaving: HashSet<_> = deliveries.iter().filter(|delivery| matches!(delivery.message.event, ServerEvent::KickedFromRoom | ServerEvent::LeftRoom)).map(|delivery| delivery.recipient).collect();
                 let replaced = authenticated
                     .iter()
                     .copied()
                     .filter(|candidate| {
-                        *candidate != connection && !kicked.contains(candidate) && !session.is_current_connection(*candidate)
+                        *candidate != connection && !leaving.contains(candidate) && !session.is_current_connection(*candidate)
                     })
                     .collect::<Vec<_>>();
                 for replaced in replaced {
@@ -131,7 +132,7 @@ pub(super) async fn run_server(
                     &mut authenticated,
                     deliveries,
                 );
-                for connection in kicked {
+                for connection in leaving {
                     finish_connection(connection, &mut writers, &mut last_seen, &mut tasks, &mut authenticated);
                 }
                 if session.is_closed() {

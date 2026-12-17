@@ -665,3 +665,123 @@ fn an_observer_does_not_interrupt_a_match_between_hands() {
     assert_eq!(next.you, room.snapshot(1).you());
     assert_eq!(next.players.len(), 4);
 }
+
+#[test]
+fn negotiated_exit_needs_a_strict_majority_and_only_removes_the_requester() {
+    for rules in moderation_rules() {
+        let mut room = Room::started(rules);
+        room.send(OBSERVER, join(99, OBSERVER));
+        let start = room.send(2, ClientCommand::RequestLeaveVote);
+        let poll = moderation(&start).leave_vote.as_ref().unwrap();
+        assert_eq!(
+            (poll.approvals(), poll.required(), poll.votes.len()),
+            (1, 3, 4)
+        );
+        let yes = ClientCommand::VoteLeave {
+            vote: poll.id,
+            agree: true,
+        };
+        for connection in [OBSERVER, 2] {
+            assert!(matches!(
+                room.send(connection, yes.clone())[0].message.event,
+                ServerEvent::Rejected { .. }
+            ));
+        }
+        let half = room.send(1, yes.clone());
+        assert_eq!(
+            moderation(&half).leave_vote.as_ref().unwrap().approvals(),
+            2
+        );
+        assert!(room.session.is_current_connection(ConnectionId(2)));
+        assert!(matches!(
+            room.send(1, yes.clone())[0].message.event,
+            ServerEvent::Rejected { .. }
+        ));
+        let passed = room.send(3, yes);
+        assert!(
+            passed.iter().any(|d| d.recipient == ConnectionId(2)
+                && matches!(d.message.event, ServerEvent::LeftRoom))
+        );
+        assert!(!room.session.is_current_connection(ConnectionId(2)));
+        assert!(room.session.is_current_connection(ConnectionId(3)));
+        assert!(moderation(&passed).leave_vote.is_none());
+        assert!(
+            moderation(&passed)
+                .participants
+                .iter()
+                .all(|p| p.player.reference_points == 0)
+        );
+        assert!(!room.session.is_closed());
+    }
+}
+
+#[test]
+fn failed_expired_and_stale_votes_never_remove_a_player() {
+    let mut room = Room::started(GameRules::Uno(Default::default()));
+    let start = room.send(2, ClientCommand::RequestLeaveVote);
+    let id = moderation(&start).leave_vote.as_ref().unwrap().id;
+    let no = ClientCommand::VoteLeave {
+        vote: id,
+        agree: false,
+    };
+    room.send(1, no.clone());
+    let rejected = room.send(3, no.clone());
+    assert!(moderation(&rejected).leave_vote.is_none());
+    let retry = room.send(2, ClientCommand::RequestLeaveVote);
+    let second = moderation(&retry).leave_vote.as_ref().unwrap();
+    assert_ne!(second.id, id);
+    assert!(matches!(
+        room.send(4, no)[0].message.event,
+        ServerEvent::Rejected { .. }
+    ));
+    room.session
+        .advance_time(Duration::from_secs(u64::from(second.seconds_left)));
+    let expired = room.send(2, ClientCommand::RequestSnapshot);
+    assert!(moderation(&expired).leave_vote.is_none());
+    assert!(room.session.is_current_connection(ConnectionId(2)));
+    room.send(2, ClientCommand::RequestLeaveVote);
+    let closed = room.send(1, ClientCommand::LeaveRoom);
+    assert!(room.session.is_closed());
+    assert!(
+        closed
+            .iter()
+            .all(|d| matches!(d.message.event, ServerEvent::RoomClosed))
+    );
+}
+
+#[test]
+fn forced_exit_charges_last_place_once_and_only_shares_the_extra() {
+    let mut room = Room::started(GameRules::Uno(Default::default()));
+    room.session.disconnect(ConnectionId(3));
+    let left = room.send(2, ClientCommand::LeaveRoom);
+    let mut messages = left.iter().filter(|d| d.recipient == ConnectionId(2));
+    let ServerEvent::EscapeSettlement(receipt) = &messages.next().unwrap().message.event else {
+        panic!("missing escape settlement")
+    };
+    assert!(matches!(
+        messages.next().unwrap().message.event,
+        ServerEvent::LeftRoom
+    ));
+    assert_eq!(receipt.changes.len(), 4);
+    for change in &receipt.changes {
+        assert_eq!(
+            change.delta,
+            if change.player == receipt.escaped {
+                -5
+            } else {
+                1
+            }
+        );
+    }
+    let reconnect = room.send(5, join(3, 3));
+    assert!(reconnect.iter().any(|d| d.recipient == ConnectionId(5)
+        && matches!(&d.message.event, ServerEvent::EscapeSettlement(saved) if saved == receipt)));
+    let second = room.send(4, ClientCommand::LeaveRoom);
+    assert!(second.iter().any(|d| matches!(&d.message.event, ServerEvent::EscapeSettlement(next)
+        if next.changes.len() == 3 && next.changes.iter().any(|c| c.player == next.escaped && c.delta == -4))));
+    assert!(
+        room.send(4, ClientCommand::LeaveRoom)
+            .iter()
+            .all(|d| !matches!(d.message.event, ServerEvent::EscapeSettlement(_)))
+    );
+}

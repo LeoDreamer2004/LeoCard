@@ -4,7 +4,7 @@ struct MahjongTileMaterial {
     params: vec4<f32>,
     // xy: local light direction; z: matching-tile overlay; w: actual screen rotation.
     lighting: vec4<f32>,
-    // rgb: state overlay color; w: strength. State overlays take precedence over matching tiles.
+    // rgb: state overlay color; w: strength.
     highlight: vec4<f32>,
     elevation: f32,
     shadow_only: f32,

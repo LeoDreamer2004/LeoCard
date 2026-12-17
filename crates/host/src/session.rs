@@ -252,7 +252,9 @@ macro_rules! impl_host_backend {
             }
 
             fn advance_time(&mut self, elapsed: Duration) -> Vec<Delivery> {
-                <$session>::advance_time(self, elapsed)
+                let mut deliveries = <$session>::advance_time(self, elapsed);
+                self.room_mut().advance_leave_vote(elapsed, &mut deliveries);
+                deliveries
             }
 
             fn handle(

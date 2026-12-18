@@ -2,7 +2,7 @@ use crate::app::games::GameFeedback;
 use crate::app::presentation::{CardVoice, CardVoices};
 use crate::app::runtime::{ClientResource, ServerNotification};
 use bevy::prelude::*;
-use leocard_doudizhu::{DoudizhuAction, DoudizhuMode, DoudizhuPlay, DoudizhuPlayKind, classify};
+use leocard_doudizhu::{DoudizhuAction, classify};
 use leocard_protocol::{DoudizhuEvent, GameEvent, GameSnapshot, ServerEvent};
 
 pub(super) fn sync_doudizhu_voices(
@@ -33,7 +33,7 @@ pub(super) fn sync_doudizhu_voices(
         };
         let voice = match action {
             DoudizhuAction::Play(cards) => {
-                classify(cards, game.rules).and_then(|play| play.feedback(game.rules.mode))
+                classify(cards, game.rules).and_then(|play| play.feedback(()))
             }
             DoudizhuAction::Pass => Some(CardVoice::Pass),
             DoudizhuAction::Bid(score) => match score {
@@ -51,36 +51,6 @@ pub(super) fn sync_doudizhu_voices(
                 .find(|profile| profile.player.id == *player)
         {
             voices.announce(context, profile.player.game_profiles.gender, pattern);
-        }
-    }
-}
-
-impl GameFeedback<DoudizhuMode> for DoudizhuPlay {
-    type Cue = Option<CardVoice>;
-
-    fn feedback(&self, mode: DoudizhuMode) -> Self::Cue {
-        match self.kind {
-            DoudizhuPlayKind::Single => self
-                .cards
-                .first()
-                .map(|card| CardVoice::Single((*card).into())),
-            DoudizhuPlayKind::Pair => self
-                .cards
-                .first()
-                .map(|card| CardVoice::Pair((*card).into())),
-            DoudizhuPlayKind::Triple => Some(CardVoice::Triple),
-            DoudizhuPlayKind::TripleSingle => Some(CardVoice::TripleSingle),
-            DoudizhuPlayKind::TriplePair => Some(CardVoice::TriplePair),
-            DoudizhuPlayKind::FourSingles | DoudizhuPlayKind::FourPairs => Some(CardVoice::FourTwo),
-            DoudizhuPlayKind::Straight => Some(CardVoice::Straight),
-            DoudizhuPlayKind::Pairs => Some(CardVoice::ConsecutivePairs),
-            DoudizhuPlayKind::Airplane => Some(CardVoice::TripleSequence),
-            DoudizhuPlayKind::AirplaneSingles | DoudizhuPlayKind::AirplanePairs => {
-                Some(CardVoice::Airplane)
-            }
-            DoudizhuPlayKind::Bomb => Some(CardVoice::Bomb),
-            DoudizhuPlayKind::Rocket if mode == DoudizhuMode::Four => Some(CardVoice::HeavenBomb),
-            DoudizhuPlayKind::Rocket => Some(CardVoice::Rocket),
         }
     }
 }

@@ -3,6 +3,7 @@
 use leocard_blackjack::BlackjackGameError;
 use leocard_doudizhu::DoudizhuGameError;
 use leocard_draw_guess::DrawGuessError;
+use leocard_game_common::DeckError;
 use leocard_guandan::GuandanGameError;
 use leocard_mahjong::{MahjongGameError, MahjongRuleError};
 use leocard_mahjong_link::MahjongLinkError;
@@ -19,6 +20,7 @@ pub enum HostError {
     Doudizhu(DoudizhuGameError),
     DrawGuess(DrawGuessError),
     Guandan(GuandanGameError),
+    Heiwu(DeckError),
     Blackjack(BlackjackGameError),
     Mahjong(MahjongGameError),
     MahjongLink(MahjongLinkError),
@@ -35,6 +37,7 @@ impl fmt::Display for HostError {
             Self::Doudizhu(error) => error.fmt(f),
             Self::DrawGuess(error) => error.fmt(f),
             Self::Guandan(error) => error.fmt(f),
+            Self::Heiwu(error) => error.fmt(f),
             Self::Blackjack(error) => error.fmt(f),
             Self::Mahjong(error) => error.fmt(f),
             Self::MahjongLink(error) => error.fmt(f),
@@ -53,6 +56,7 @@ impl Error for HostError {
             Self::Doudizhu(error) => Some(error),
             Self::DrawGuess(error) => Some(error),
             Self::Guandan(error) => Some(error),
+            Self::Heiwu(error) => Some(error),
             Self::Blackjack(error) => Some(error),
             Self::Mahjong(error) => Some(error),
             Self::MahjongLink(error) => Some(error),

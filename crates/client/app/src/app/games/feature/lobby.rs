@@ -25,6 +25,7 @@ impl GameLobbyRules for GameRules {
             Self::Blackjack(rules) => rules.seat_count(),
             Self::Doudizhu(rules) => rules.seat_count(),
             Self::Guandan(rules) => rules.seat_count(),
+            Self::Heiwu(rules) => rules.seat_count(),
             Self::MahjongLink(rules) => rules.seat_count(),
             Self::DrawGuess(rules) => rules.seat_count(),
         }
@@ -41,6 +42,7 @@ impl GameLobbyRules for GameRules {
             Self::Blackjack(rules) => rules.accepts_player_count(count),
             Self::Doudizhu(rules) => rules.accepts_player_count(count),
             Self::Guandan(rules) => rules.accepts_player_count(count),
+            Self::Heiwu(rules) => rules.accepts_player_count(count),
             Self::MahjongLink(rules) => rules.accepts_player_count(count),
             Self::DrawGuess(rules) => rules.accepts_player_count(count),
         }
@@ -57,6 +59,7 @@ impl GameLobbyRules for GameRules {
             Self::Blackjack(rules) => rules.lobby_rule_labels(),
             Self::Doudizhu(rules) => rules.lobby_rule_labels(),
             Self::Guandan(rules) => rules.lobby_rule_labels(),
+            Self::Heiwu(rules) => rules.lobby_rule_labels(),
             Self::MahjongLink(rules) => rules.lobby_rule_labels(),
             Self::DrawGuess(rules) => rules.lobby_rule_labels(),
         }

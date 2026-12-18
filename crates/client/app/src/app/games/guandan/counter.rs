@@ -52,7 +52,7 @@ pub(super) fn render(
         commands,
         viewport,
         ui.counter_window(),
-        ui.counter_rows(game, assets),
+        ui.counter_rows(game),
         assets,
     );
 }
@@ -64,7 +64,7 @@ impl CardCounter for GuandanUiState {
         &self.counter
     }
 
-    fn counter_rows(&self, game: &Self::Context, assets: &UiAssets) -> CounterRows {
+    fn counter_rows(&self, game: &Self::Context) -> CounterRows {
         let known: HashSet<_> = game
             .your_hand
             .iter()
@@ -105,7 +105,7 @@ impl CardCounter for GuandanUiState {
                     .filter(|known| known.suit == card.suit && known.rank == card.rank)
                     .count() as u8;
                 Some(CardCounterCell {
-                    image: assets.playing_cards.face(card),
+                    face: card.into(),
                     remaining: 2_u8.saturating_sub(count),
                     color: if card.rank == game.level {
                         ACCENT

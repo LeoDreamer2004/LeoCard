@@ -19,6 +19,30 @@ pub enum DoudizhuPlayKind {
     Rocket,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct DoudizhuSequenceMinimums {
+    straight: usize,
+    pairs: usize,
+}
+
+impl DoudizhuSequenceMinimums {
+    pub const STANDARD: Self = Self::new(5, 3);
+
+    pub const fn new(straight: usize, pairs: usize) -> Self {
+        assert!(straight >= 3 && straight <= 12);
+        assert!(pairs >= 2 && pairs <= 12);
+        Self { straight, pairs }
+    }
+
+    pub(crate) const fn patterns(self) -> [(DoudizhuPlayKind, u8, usize); 3] {
+        [
+            (DoudizhuPlayKind::Straight, 1, self.straight),
+            (DoudizhuPlayKind::Pairs, 2, self.pairs),
+            (DoudizhuPlayKind::Airplane, 3, 2),
+        ]
+    }
+}
+
 impl DoudizhuPlayKind {
     pub const fn label(self) -> &'static str {
         match self {

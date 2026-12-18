@@ -7,6 +7,7 @@ pub(super) mod doudizhu;
 pub(super) mod draw_guess;
 mod feature;
 pub(super) mod guandan;
+pub(super) mod heiwu;
 pub(super) mod mahjong;
 pub(super) mod mahjong_link;
 pub(super) mod mc_guess;

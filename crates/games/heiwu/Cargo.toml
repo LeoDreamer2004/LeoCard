@@ -1,0 +1,11 @@
+[package]
+name = "leocard-heiwu"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Three- and four-player Heiwu rules"
+
+[dependencies]
+leocard-doudizhu = { path = "../doudizhu" }
+leocard-game-common = { path = "../common" }
+serde.workspace = true

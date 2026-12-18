@@ -2,12 +2,13 @@ use ed25519_dalek::{Signer, SigningKey};
 use leocard_blackjack::{BlackjackAction, BlackjackPhase, BlackjackRuleSet};
 use leocard_doudizhu::{DoudizhuMode, DoudizhuRuleSet};
 use leocard_game_common::PlayerId;
+use leocard_heiwu::{HeiwuAction, HeiwuError, HeiwuRuleSet, build_deck, suggest_action};
 use leocard_host::{ConnectionId, Delivery, GameSetup, HostSession};
 use leocard_protocol::{
     BlackjackCommand, ChatContent, ChatEmoji, ClientCommand, ClientMessage, GameKind, GameRules,
-    GameSnapshot, JoinRequest, MahjongCommand, PlayerGameProfiles, PlayerInteractionKind,
-    ProfileId, QiGui523Command, ReconnectToken, RejectReason, RequestId, RoomId,
-    RoomModerationSnapshot, RoomViolation, SeatId, ServerEvent, UnoCommand,
+    GameSnapshot, GameViolation, HeiwuCommand, JoinRequest, MahjongCommand, PlayerGameProfiles,
+    PlayerInteractionKind, ProfileId, QiGui523Command, ReconnectToken, RejectReason, RequestId,
+    RoomId, RoomModerationSnapshot, RoomViolation, SeatId, ServerEvent, UnoCommand,
 };
 use leocard_qigui523::QiGuiRuleSet;
 use std::collections::HashMap;
@@ -16,7 +17,7 @@ use std::time::Duration;
 const ROOM: RoomId = RoomId(91);
 const OBSERVER: u64 = 99;
 
-fn moderation_rules() -> [GameRules; 11] {
+fn moderation_rules() -> [GameRules; 12] {
     [
         GameRules::QiGui523(QiGuiRuleSet {
             player_count: 4,
@@ -35,6 +36,7 @@ fn moderation_rules() -> [GameRules; 11] {
         GameRules::Guandan(Default::default()),
         GameRules::MahjongLink(Default::default()),
         GameRules::DrawGuess(Default::default()),
+        GameRules::Heiwu(HeiwuRuleSet::Four),
     ]
 }
 
@@ -236,6 +238,151 @@ fn uno_and_mahjong_finish_with_kicked_seats_under_automatic_control() {
             "{kind:?} stalled after a kick"
         );
     }
+}
+
+#[test]
+fn heiwu_keeps_private_hands_and_carries_the_dealer_into_the_rematch() {
+    let mut room = Room::started(HeiwuRuleSet::Four.into());
+    let initial = room.snapshot(1);
+    assert!(initial.escape_points().is_none());
+    assert!(initial.settlement().is_none());
+    let initial = initial.into_heiwu().unwrap();
+    assert_eq!(initial.current_player, Some(initial.dealer));
+    assert!(initial.played.is_empty());
+    for connection in 2..=4 {
+        let other = room.snapshot(connection).into_heiwu().unwrap();
+        assert!(other.hand.iter().all(|card| !initial.hand.contains(card)));
+    }
+    room.send(OBSERVER, join(99, OBSERVER));
+    let rejected = room.send(
+        OBSERVER,
+        ClientCommand::Game(HeiwuCommand::Act(HeiwuAction::Pass).into()),
+    );
+    assert!(matches!(
+        rejected[0].message.event,
+        ServerEvent::Rejected { .. }
+    ));
+    let rejected = room.send(
+        1,
+        ClientCommand::Game(HeiwuCommand::Act(HeiwuAction::Pass).into()),
+    );
+    assert!(matches!(
+        rejected[0].message.event,
+        ServerEvent::Rejected {
+            reason: RejectReason::Game(GameViolation::Heiwu(HeiwuError::CannotPass))
+        }
+    ));
+    room.send(
+        1,
+        ClientCommand::Game(HeiwuCommand::Act(HeiwuAction::Play(vec![initial.hand[0]])).into()),
+    );
+    let next_seat = room.snapshot(4).into_heiwu().unwrap();
+    assert_eq!(next_seat.current_player, Some(next_seat.you));
+    assert_eq!(next_seat.played, [initial.hand[0]]);
+    room.send(
+        4,
+        ClientCommand::Game(HeiwuCommand::SetAutoPlay { enabled: true }.into()),
+    );
+    room.session.advance_time(Duration::from_secs(1));
+    let automatic = room.snapshot(1).into_heiwu().unwrap();
+    assert!(
+        automatic
+            .players
+            .iter()
+            .any(|view| view.player.id == next_seat.you && view.trick_action.is_some())
+    );
+    room.send(
+        4,
+        ClientCommand::Game(HeiwuCommand::SetAutoPlay { enabled: false }.into()),
+    );
+    for _ in 0..256 {
+        let game = room.snapshot(1).into_heiwu().unwrap();
+        let Some(current) = game.current_player else {
+            break;
+        };
+        let connection = u64::from(current.0) + 1;
+        let own = room.snapshot(connection).into_heiwu().unwrap();
+        let action = suggest_action(
+            &own.hand,
+            own.leading.as_ref().map(|(_, cards)| cards.as_slice()),
+        );
+        let deliveries = room.send(
+            connection,
+            ClientCommand::Game(HeiwuCommand::Act(action).into()),
+        );
+        assert!(
+            deliveries
+                .iter()
+                .all(|delivery| !matches!(delivery.message.event, ServerEvent::Rejected { .. }))
+        );
+    }
+    let complete = room.snapshot(1);
+    assert_eq!(
+        complete.settlement(),
+        Some((initial.match_id, [].as_slice()))
+    );
+    let complete = complete.into_heiwu().unwrap();
+    let result = complete.result.unwrap();
+    assert_eq!(result.finish_order.len(), 4);
+    assert!(complete.players.iter().all(|view| view.remaining == 0));
+    let mut public_cards = complete.played;
+    public_cards.sort_unstable();
+    assert_eq!(public_cards, build_deck());
+    for connection in 1..=4 {
+        room.send(connection, ClientCommand::PlayAgain);
+    }
+    let next = room.snapshot(1).into_heiwu().unwrap();
+    assert_ne!(next.match_id, initial.match_id);
+    assert!(next.played.is_empty());
+    assert_eq!(next.dealer, result.next_dealer);
+    assert_eq!(next.current_player, Some(result.next_dealer));
+}
+
+#[test]
+fn heiwu_host_can_switch_to_three_in_the_lobby_but_not_during_play() {
+    let mut room = Room {
+        session: HostSession::new(ROOM, GameSetup::shuffled(52300, HeiwuRuleSet::Four.into()))
+            .unwrap(),
+        requests: HashMap::new(),
+    };
+    for connection in 1..=3 {
+        room.send(connection, join(connection as u8, connection));
+    }
+    let set_rules = |rules| ClientCommand::Game(HeiwuCommand::UpdateRules(rules).into());
+    let rejected = room.send(2, set_rules(HeiwuRuleSet::Three));
+    assert!(matches!(
+        rejected[0].message.event,
+        ServerEvent::Rejected {
+            reason: RejectReason::Room(RoomViolation::OnlyHostCanConfigure)
+        }
+    ));
+    let updated = room.send(1, set_rules(HeiwuRuleSet::Three));
+    assert!(
+        updated
+            .iter()
+            .any(|delivery| matches!(&delivery.message.event,
+        ServerEvent::LobbySnapshot(lobby) if lobby.rules.heiwu() == Some(&HeiwuRuleSet::Three)))
+    );
+    for connection in 1..=3 {
+        room.send(connection, ClientCommand::SetReady { ready: true });
+    }
+    room.send(1, ClientCommand::StartGame);
+    let game = room.snapshot(1).into_heiwu().unwrap();
+    assert_eq!(game.rules, HeiwuRuleSet::Three);
+    assert_eq!(game.players.len(), 3);
+    assert_eq!(game.hand.len(), 18);
+    assert!(
+        game.players
+            .iter()
+            .all(|view| view.seat.0 < 3 && view.remaining == 18)
+    );
+    let rejected = room.send(1, set_rules(HeiwuRuleSet::Four));
+    assert!(matches!(
+        rejected[0].message.event,
+        ServerEvent::Rejected {
+            reason: RejectReason::Game(GameViolation::GameAlreadyStarted)
+        }
+    ));
 }
 
 struct Room {

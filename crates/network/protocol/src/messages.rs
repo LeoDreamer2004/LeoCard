@@ -1,12 +1,12 @@
 use crate::{
     AchievementAnnouncement, ActionTimingSnapshot, AvatarFrameId, AvatarId, BlackjackSnapshot,
     ChatContent, ChatMessage, DoudizhuSnapshot, DrawGuessSnapshot, EscapeSettlement, GameCommand,
-    GameEvent, GameKind, GameRules, GuandanSnapshot, MahjongLinkSnapshot, MahjongPhaseView,
-    MahjongSnapshot, MatchId, McGuessSnapshot, PROTOCOL_VERSION, PlayerGameProfiles,
-    PlayerInteraction, PlayerInteractionKind, PlayerPublicInfo, ProfileId, QiGui523PhaseView,
-    QiGui523Snapshot, ReconnectToken, RejectReason, RequestId, Revision, RoomId, RoomInfo,
-    RoomModerationSnapshot, SeatId, ShengjiSnapshot, TexasPhaseView, TexasSnapshot, UnoPhaseView,
-    UnoSnapshot,
+    GameEvent, GameKind, GameRules, GuandanSnapshot, HeiwuSnapshot, MahjongLinkSnapshot,
+    MahjongPhaseView, MahjongSnapshot, MatchId, McGuessSnapshot, PROTOCOL_VERSION,
+    PlayerGameProfiles, PlayerInteraction, PlayerInteractionKind, PlayerPublicInfo, ProfileId,
+    QiGui523PhaseView, QiGui523Snapshot, ReconnectToken, RejectReason, RequestId, Revision, RoomId,
+    RoomInfo, RoomModerationSnapshot, SeatId, ShengjiSnapshot, TexasPhaseView, TexasSnapshot,
+    UnoPhaseView, UnoSnapshot,
 };
 use leocard_achievements::TrophyCounts;
 use leocard_game_common::{DevicePreference, ModelId, PlayerId};
@@ -270,6 +270,7 @@ pub enum GameSnapshot {
     Guandan(GuandanSnapshot),
     MahjongLink(MahjongLinkSnapshot),
     DrawGuess(DrawGuessSnapshot),
+    Heiwu(HeiwuSnapshot),
 }
 
 macro_rules! game_snapshot_projections {
@@ -313,6 +314,7 @@ impl_game_snapshot_from!(DoudizhuSnapshot, Doudizhu);
 impl_game_snapshot_from!(GuandanSnapshot, Guandan);
 impl_game_snapshot_from!(MahjongLinkSnapshot, MahjongLink);
 impl_game_snapshot_from!(DrawGuessSnapshot, DrawGuess);
+impl_game_snapshot_from!(HeiwuSnapshot, Heiwu);
 
 impl GameSnapshot {
     /// A rematch can change the roster only after the whole match, never between hands.
@@ -342,6 +344,7 @@ impl GameSnapshot {
             Self::Guandan(snapshot) => snapshot.match_complete,
             Self::MahjongLink(snapshot) => snapshot.match_complete,
             Self::DrawGuess(snapshot) => snapshot.match_complete,
+            Self::Heiwu(snapshot) => snapshot.result.is_some(),
         }
     }
 
@@ -359,6 +362,7 @@ impl GameSnapshot {
             Self::Guandan(snapshot) => snapshot.you,
             Self::MahjongLink(snapshot) => snapshot.you,
             Self::DrawGuess(snapshot) => snapshot.you,
+            Self::Heiwu(snapshot) => snapshot.you,
         }
     }
 
@@ -375,6 +379,7 @@ impl GameSnapshot {
             Self::Guandan(snapshot) => snapshot.match_id,
             Self::MahjongLink(snapshot) => snapshot.match_id,
             Self::DrawGuess(snapshot) => snapshot.match_id,
+            Self::Heiwu(snapshot) => snapshot.match_id,
         }
     }
 
@@ -391,6 +396,7 @@ impl GameSnapshot {
             Self::Guandan(_) => GameKind::Guandan,
             Self::MahjongLink(_) => GameKind::MahjongLink,
             Self::DrawGuess(_) => GameKind::DrawGuess,
+            Self::Heiwu(_) => GameKind::Heiwu,
         }
     }
 
@@ -406,5 +412,6 @@ impl GameSnapshot {
         guandan, into_guandan => Guandan(GuandanSnapshot),
         mahjong_link, into_mahjong_link => MahjongLink(MahjongLinkSnapshot),
         draw_guess, into_draw_guess => DrawGuess(DrawGuessSnapshot),
+        heiwu, into_heiwu => Heiwu(HeiwuSnapshot),
     }
 }

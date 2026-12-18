@@ -76,30 +76,9 @@ impl GuandanTable<'_> {
                             && effect.kind.is_sequence()
                     })
                     .map(|effect| effect.kind);
-                let column = commands.child(
-                    area,
-                    (
-                        Node {
-                            position_type: PositionType::Absolute,
-                            left: px(0),
-                            top: percent(50),
-                            width: percent(100),
-                            flex_direction: FlexDirection::Column,
-                            align_items: match side {
-                                SeatSide::Left => AlignItems::FlexStart,
-                                SeatSide::Top => AlignItems::Center,
-                                SeatSide::Right => AlignItems::FlexEnd,
-                            },
-                            row_gap: px(3),
-                            ..default()
-                        },
-                        UiTransform::from_translation(Val2::new(px(0), percent(-50))),
-                        Pickable::IGNORE,
-                    ),
-                );
                 render_card_row(
                     commands,
-                    column,
+                    area,
                     cards,
                     self.game.level,
                     side,

@@ -1,8 +1,7 @@
 use super::{HandCardSlot, HandCardVisual, QiGui523UiState};
 use crate::app::presentation::{
-    CardAnimationState, CardSize, HandCardHighlight, HandCardSelectionOverlay, advance_towards,
-    drag_preview_color, game_side_control_scale, hand_card_pose, qigui_hand_card_reveal,
-    slot_hover_target, update_drag_selection,
+    CardAnimationState, CardSize, HandCardHighlight, advance_towards, game_side_control_scale,
+    hand_card_pose, qigui_hand_card_reveal, slot_hover_target, update_drag_selection,
 };
 use bevy::picking::hover::PickingInteraction;
 use bevy::prelude::*;
@@ -89,21 +88,6 @@ pub(super) fn handle_card_drag_selection(
         hovered,
         cards.iter().map(|(_, _, slot)| (slot.index, slot.card)),
     );
-}
-
-pub(super) fn sync_card_drag_preview(
-    drag: Res<CardDragSelection>,
-    mut overlays: Query<(&HandCardSelectionOverlay, &mut BackgroundColor)>,
-) {
-    if !drag.is_changed() {
-        return;
-    }
-    for (overlay, mut color) in &mut overlays {
-        let expected = drag_preview_color(&drag, overlay.index);
-        if color.0 != expected {
-            color.0 = expected;
-        }
-    }
 }
 
 pub(super) fn animate_hand_cards(

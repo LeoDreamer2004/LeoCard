@@ -1,7 +1,7 @@
 use crate::players::PlayerRoster;
 use crate::{
     BlackjackCommand, DoudizhuCommand, GameCommand, GameRules, GameSnapshot, GuandanCommand,
-    MahjongCommand, MahjongLinkCommand, MahjongPhaseView, MatchId, PlayerPublicInfo,
+    HeiwuCommand, MahjongCommand, MahjongLinkCommand, MahjongPhaseView, MatchId, PlayerPublicInfo,
     PlayerReferenceChange, QiGui523Command, QiGui523PhaseView, ShengjiCommand, ShengjiPhaseView,
     TexasCommand, TexasPhaseView, UnoCommand, UnoPhaseView,
 };
@@ -25,6 +25,7 @@ macro_rules! snapshot_field {
             GameSnapshot::Guandan($game) => $body,
             GameSnapshot::MahjongLink($game) => $body,
             GameSnapshot::DrawGuess($game) => $body,
+            GameSnapshot::Heiwu($game) => $body,
         }
     };
 }
@@ -37,6 +38,7 @@ impl GameSnapshot {
             Self::Guandan(snapshot) => &snapshot.players,
             Self::MahjongLink(snapshot) => &snapshot.players,
             Self::DrawGuess(snapshot) => &snapshot.players,
+            Self::Heiwu(snapshot) => &snapshot.players,
             Self::Texas(snapshot) => &snapshot.players,
             Self::Shengji(snapshot) => &snapshot.players,
             Self::Uno(snapshot) => &snapshot.players,
@@ -62,6 +64,7 @@ impl GameSnapshot {
             Self::Guandan(snapshot) => snapshot.host,
             Self::MahjongLink(snapshot) => snapshot.host,
             Self::DrawGuess(snapshot) => snapshot.host,
+            Self::Heiwu(snapshot) => snapshot.host,
             Self::Texas(snapshot) => snapshot.host,
             Self::Shengji(snapshot) => snapshot.host,
             Self::Uno(snapshot) => snapshot.host,
@@ -97,6 +100,7 @@ impl GameSnapshot {
             Self::Mahjong(snapshot) => toggle!(snapshot, MahjongCommand),
             Self::Blackjack(snapshot) => toggle!(snapshot, BlackjackCommand),
             Self::MahjongLink(snapshot) => toggle!(snapshot, MahjongLinkCommand),
+            Self::Heiwu(snapshot) => toggle!(snapshot, HeiwuCommand),
             Self::McGuess(_) | Self::DrawGuess(_) => None,
         }
     }
@@ -117,6 +121,7 @@ impl GameSnapshot {
             Self::Guandan(game) => GameRules::Guandan(game.rules),
             Self::MahjongLink(game) => GameRules::MahjongLink(game.rules),
             Self::DrawGuess(game) => GameRules::DrawGuess(game.rules),
+            Self::Heiwu(game) => game.rules.into(),
         })
     }
 
@@ -138,7 +143,7 @@ impl GameSnapshot {
             Self::Blackjack(_) => blackjack_awards(count)?,
             Self::Doudizhu(game) => game.rules.mode.reference_awards(game.rules.rounds),
             Self::DrawGuess(game) => return game.rules.escape_points(count),
-            Self::Guandan(_) | Self::MahjongLink(_) => return None,
+            Self::Guandan(_) | Self::Heiwu(_) | Self::MahjongLink(_) => return None,
         };
         if awards.placements.len() != count {
             return None;
@@ -171,7 +176,7 @@ impl GameSnapshot {
     }
 
     pub fn settlement(&self) -> Option<(MatchId, &[PlayerReferenceChange])> {
-        let (id, changes) = match self {
+        let (id, changes): (MatchId, &[PlayerReferenceChange]) = match self {
             Self::QiGui523(game) => match &game.phase {
                 QiGui523PhaseView::Finished {
                     match_id,
@@ -224,6 +229,8 @@ impl GameSnapshot {
             Self::Guandan(game) if self.match_complete() => {
                 (game.match_id, &game.reference_changes)
             }
+            // 黑五只结算名次，空的分数变动仍标记本局结束，停止退出投票。
+            Self::Heiwu(game) if self.match_complete() => (game.match_id, &[]),
             _ => return None,
         };
         Some((id, changes))

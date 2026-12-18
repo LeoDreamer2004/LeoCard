@@ -2,9 +2,9 @@
 
 use crate::{
     AvatarId, BlackjackPlayerView, DoudizhuPlayerView, DrawGuessPlayerView, GuandanPlayerView,
-    LobbyPlayerView, MahjongLinkPlayerView, MahjongPlayerView, MatchId, McGuessPlayerView,
-    PlayerGameProfiles, ProfileId, QiGui523PlayerView, ShengjiPlayerView, TexasPlayerView,
-    UnoPlayerView,
+    HeiwuPlayerView, LobbyPlayerView, MahjongLinkPlayerView, MahjongPlayerView, MatchId,
+    McGuessPlayerView, PlayerGameProfiles, ProfileId, QiGui523PlayerView, ShengjiPlayerView,
+    TexasPlayerView, UnoPlayerView,
 };
 use leocard_game_common::PlayerId;
 use serde::{Deserialize, Serialize};
@@ -65,6 +65,7 @@ player_views!(
     MahjongPlayerView,
     MahjongLinkPlayerView,
     DrawGuessPlayerView,
+    HeiwuPlayerView,
     McGuessPlayerView,
     BlackjackPlayerView,
 );

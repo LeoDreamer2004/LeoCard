@@ -10,6 +10,7 @@ mod play_effects;
 mod scatter;
 mod status;
 mod surface;
+mod trick_rows;
 mod voices;
 
 pub(crate) use audio::*;
@@ -24,4 +25,5 @@ pub(crate) use play_effects::*;
 pub(crate) use scatter::*;
 pub(crate) use status::*;
 pub(crate) use surface::CardTableSurface;
+pub(crate) use trick_rows::TrickCardRows;
 pub(crate) use voices::{CardVoice, CardVoices, play_card_voices, sync_card_voices};

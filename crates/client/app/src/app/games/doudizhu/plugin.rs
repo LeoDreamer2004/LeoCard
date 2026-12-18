@@ -2,9 +2,7 @@ use super::DoudizhuUiState;
 use super::actions::dispatch_actions;
 use super::dealing::queue_deal_animations;
 use super::feedback::{DoudizhuFeedback, play_feedback};
-use super::hand_interaction::{
-    animate_hand_cards, handle_card_drag_selection, sync_card_drag_preview,
-};
+use super::hand_interaction::{animate_hand_cards, handle_card_drag_selection};
 use super::history::advance_previous_trick;
 use super::voices::sync_doudizhu_voices;
 use crate::app::presentation::{start_game_intro_finished, sync_card_voices};
@@ -53,7 +51,7 @@ impl Plugin for DoudizhuPlugin {
             )
             .add_systems(
                 Update,
-                (sync_card_drag_preview, animate_hand_cards)
+                animate_hand_cards
                     .run_if(start_game_intro_finished)
                     .in_set(ClientUpdateSet::Animate),
             );

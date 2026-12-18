@@ -99,6 +99,10 @@ pub(super) trait HostedGameLifecycle: Sized + GameCommandHandler + GameSnapshotV
 
     fn play_again(&mut self, connection: ConnectionId, request_id: RequestId) -> Vec<Delivery>;
 
+    fn rematches_keep_roster_with_spectators(&self) -> bool {
+        false
+    }
+
     fn leave_room(&mut self, connection: ConnectionId, request_id: RequestId) -> Vec<Delivery>;
 
     fn close_room(&mut self, connection: ConnectionId, request_id: RequestId) -> Vec<Delivery> {
@@ -528,7 +532,8 @@ fn dispatch_joined_command<S: HostedGameLifecycle>(
         ClientCommand::StartGame => session.start_game_and_announce(connection, request_id),
         ClientCommand::ReturnToLobby => session.return_to_lobby(connection, request_id),
         ClientCommand::PlayAgain => {
-            if session.room().has_spectators()
+            if !session.rematches_keep_roster_with_spectators()
+                && session.room().has_spectators()
                 && session.room().host_connection == Some(connection)
                 && session.game_started()
                 && session

@@ -4,6 +4,7 @@ use super::blackjack::BlackjackScreen;
 use super::doudizhu::DoudizhuScreen;
 use super::draw_guess::DrawGuessScreen;
 use super::guandan::GuandanScreen;
+use super::heiwu::HeiwuScreen;
 use super::mahjong::MahjongScreen;
 use super::mahjong_link::MahjongLinkScreen;
 use super::mc_guess::McGuessScreen;
@@ -28,6 +29,7 @@ pub(crate) struct GameScreens<'w> {
     doudizhu: DoudizhuScreen<'w>,
     draw_guess: DrawGuessScreen<'w>,
     guandan: GuandanScreen<'w>,
+    heiwu: HeiwuScreen<'w>,
     mc_guess: McGuessScreen<'w>,
     qigui523: QiGui523Screen<'w>,
     texas: TexasScreen<'w>,
@@ -52,6 +54,7 @@ impl GameScreens<'_> {
             GameSnapshot::Doudizhu(game) => project!(doudizhu, game),
             GameSnapshot::DrawGuess(game) => project!(draw_guess, game),
             GameSnapshot::Guandan(game) => project!(guandan, game),
+            GameSnapshot::Heiwu(game) => project!(heiwu, game),
             GameSnapshot::Mahjong(game) => project!(mahjong, game),
             GameSnapshot::MahjongLink(game) => project!(mahjong_link, game),
             GameSnapshot::McGuess(game) => project!(mc_guess, game),
@@ -68,6 +71,7 @@ impl GameScreens<'_> {
             GameSnapshot::Doudizhu(game) => self.doudizhu.requires_action(game),
             GameSnapshot::DrawGuess(game) => self.draw_guess.requires_action(game),
             GameSnapshot::Guandan(game) => self.guandan.requires_action(game),
+            GameSnapshot::Heiwu(game) => self.heiwu.requires_action(game),
             GameSnapshot::McGuess(game) => self.mc_guess.requires_action(game),
             GameSnapshot::QiGui523(game) => self.qigui523.requires_action(game),
             GameSnapshot::Texas(game) => self.texas.requires_action(game),
@@ -87,6 +91,7 @@ impl GameScreens<'_> {
         self.doudizhu.reconcile(client, &mut shell.social);
         self.draw_guess.reconcile(client, &mut shell.social);
         self.guandan.reconcile(client, &mut shell.social);
+        self.heiwu.reconcile(client, &mut shell.social);
         self.mc_guess.reconcile(client, &mut shell.social);
         self.qigui523.reconcile(client, &mut shell.social);
         self.texas.reconcile(client, &mut shell.social);
@@ -115,6 +120,7 @@ impl GameScreens<'_> {
             GameKind::Doudizhu => self.doudizhu.render_lobby(commands, root, lobby, context),
             GameKind::DrawGuess => self.draw_guess.render_lobby(commands, root, lobby, context),
             GameKind::Guandan => self.guandan.render_lobby(commands, root, lobby, context),
+            GameKind::Heiwu => self.heiwu.render_lobby(commands, root, lobby, context),
             GameKind::Blackjack => self.blackjack.render_lobby(commands, root, lobby, context),
             GameKind::McGuess => self.mc_guess.render_lobby(commands, root, lobby, context),
             GameKind::QiGui523 => self.qigui523.render_lobby(commands, root, lobby, context),
@@ -143,6 +149,7 @@ impl GameScreens<'_> {
             GameSnapshot::DrawGuess(game) => {
                 self.draw_guess.render_table(commands, root, game, context)
             }
+            GameSnapshot::Heiwu(game) => self.heiwu.render_table(commands, root, game, context),
             GameSnapshot::Blackjack(game) => {
                 self.blackjack.render_table(commands, root, game, context)
             }

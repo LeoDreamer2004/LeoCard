@@ -27,6 +27,7 @@ fn rules(name: &str) -> Result<GameRules, io::Error> {
         "qigui523" => GameRules::QiGui523(Default::default()),
         "doudizhu" => GameRules::Doudizhu(Default::default()),
         "guandan" => GameRules::Guandan(Default::default()),
+        "heiwu" => GameRules::Heiwu(Default::default()),
         "blackjack" => GameRules::Blackjack(Default::default()),
         "mahjong-link" => GameRules::MahjongLink(Default::default()),
         "mc-guess" => GameRules::McGuess(Default::default()),
@@ -41,6 +42,7 @@ fn player_count(rules: &GameRules) -> u8 {
         GameRules::Texas(rules) => rules.player_count,
         GameRules::Shengji(rules) => rules.player_count(),
         GameRules::Doudizhu(rules) => rules.mode.players(),
+        GameRules::Heiwu(rules) => rules.players(),
         GameRules::Mahjong(_) | GameRules::Guandan(_) => 4,
         _ => 2,
     }

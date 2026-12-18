@@ -40,7 +40,7 @@ pub(super) fn render(
     if !ui.counter.enabled {
         return;
     }
-    let rows = ui.counter_rows(game, assets);
+    let rows = ui.counter_rows(game);
     add_card_counter_window::<DoudizhuUiState>(commands, parent, ui.counter_window(), rows, assets);
 }
 
@@ -51,7 +51,7 @@ impl CardCounter for DoudizhuUiState {
         &self.counter
     }
 
-    fn counter_rows(&self, game: &Self::Context, assets: &UiAssets) -> CounterRows {
+    fn counter_rows(&self, game: &Self::Context) -> CounterRows {
         let excluded: HashSet<_> = game.your_hand.iter().chain(&game.played).copied().collect();
         [3, 2, 1, 0].map(|suit| {
             array::from_fn(|column| {
@@ -69,7 +69,7 @@ impl CardCounter for DoudizhuUiState {
                     .filter(|c| c.rank() == card.rank() && (card.rank() >= 13 || c.suit() == suit))
                     .count() as u8;
                 Some(CardCounterCell {
-                    image: assets.playing_cards.face(card),
+                    face: card.into(),
                     remaining: game.rules.mode.deck_count().saturating_sub(known),
                     color: TEXT,
                 })

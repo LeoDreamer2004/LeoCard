@@ -17,7 +17,7 @@ pub(super) struct EntryDesign {
     pub surface: CardSurface,
 }
 
-pub(super) const ENTRY_DESIGNS: [EntryDesign; 11] = [
+pub(super) const ENTRY_DESIGNS: [EntryDesign; 12] = [
     EntryDesign {
         game: SUPPORTED_GAMES[4],
         image: "ui/home/entries/mahjong.png",
@@ -83,5 +83,11 @@ pub(super) const ENTRY_DESIGNS: [EntryDesign; 11] = [
         image: "ui/home/entries/draw-guess.png",
         surface: CardSurface::Ribbons,
         accent: Color::srgb(0.40, 0.85, 0.92),
+    },
+    EntryDesign {
+        game: SUPPORTED_GAMES[11],
+        image: "ui/home/entries/heiwu.png",
+        surface: CardSurface::Suits,
+        accent: Color::srgb(0.56, 0.74, 1.0),
     },
 ];

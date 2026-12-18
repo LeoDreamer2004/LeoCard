@@ -1,6 +1,6 @@
 use crate::{
     BlackjackEvent, DoudizhuEvent, DrawGuessEvent, DrawGuessLibraryEvent, GameKind, GuandanEvent,
-    MahjongHandResultView, MahjongLinkEvent, McGuessEvent, QiGui523PublicPlay,
+    HeiwuEvent, MahjongHandResultView, MahjongLinkEvent, McGuessEvent, QiGui523PublicPlay,
     ShengjiDeclarationView, ShengjiHandResultView, ShengjiPublicPlay,
 };
 use leocard_game_common::PlayerId;
@@ -34,6 +34,7 @@ pub enum GameEvent {
     MahjongLink(MahjongLinkEvent),
     DrawGuess(DrawGuessEvent),
     DrawGuessLibrary(DrawGuessLibraryEvent),
+    Heiwu(HeiwuEvent),
 }
 
 macro_rules! impl_game_event_from {
@@ -58,6 +59,7 @@ impl_game_event_from!(GuandanEvent, Guandan);
 impl_game_event_from!(MahjongLinkEvent, MahjongLink);
 impl_game_event_from!(DrawGuessEvent, DrawGuess);
 impl_game_event_from!(DrawGuessLibraryEvent, DrawGuessLibrary);
+impl_game_event_from!(HeiwuEvent, Heiwu);
 
 impl GameEvent {
     pub const fn kind(&self) -> GameKind {
@@ -74,6 +76,7 @@ impl GameEvent {
             Self::MahjongLink(_) => GameKind::MahjongLink,
             Self::DrawGuessLibrary(_) => GameKind::DrawGuess,
             Self::DrawGuess(_) => GameKind::DrawGuess,
+            Self::Heiwu(_) => GameKind::Heiwu,
         }
     }
 }

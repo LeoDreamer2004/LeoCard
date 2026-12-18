@@ -51,7 +51,7 @@ pub(in super::super) fn render_counter(
     let Some(trump) = game.trump else {
         return;
     };
-    let rows = ui.counter_rows(&trump, assets);
+    let rows = ui.counter_rows(&trump);
     add_card_counter_window::<ShengjiUiState>(commands, table, ui.counter_window(), rows, assets);
 }
 
@@ -62,13 +62,13 @@ impl CardCounter for ShengjiUiState {
         &self.counter.window
     }
 
-    fn counter_rows(&self, trump: &Self::Context, assets: &UiAssets) -> CounterRows {
+    fn counter_rows(&self, trump: &Self::Context) -> CounterRows {
         let state = &self.counter;
         let trump = *trump;
         state.counts.rows(trump).map(|row| {
             row.map(|cell| {
                 cell.map(|cell| CardCounterCell {
-                    image: assets.playing_cards.face(cell.card),
+                    face: cell.card.into(),
                     remaining: cell.remaining,
                     color: if trump.is_trump(cell.card) {
                         ACCENT

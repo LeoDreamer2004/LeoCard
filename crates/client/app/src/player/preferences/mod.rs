@@ -14,7 +14,7 @@ pub use ai::AiPreferences;
 pub use appearance::GameAppearancePreferences;
 pub use controls::ControlPreferences;
 pub use games::{
-    DoudizhuPreferences, GamePreferences, GuandanPreferences, MahjongPreferences,
+    DoudizhuPreferences, GamePreferences, GuandanPreferences, HeiwuPreferences, MahjongPreferences,
     McGuessPreferences, QiGui523Preferences, ShengjiPreferences, TexasPreferences, UnoPreferences,
 };
 pub use global::GlobalPreferences;

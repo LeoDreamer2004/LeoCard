@@ -1,5 +1,6 @@
 use leocard_doudizhu::{DoudizhuMode, DoudizhuRuleSet};
 use leocard_guandan::GuandanRuleSet;
+use leocard_heiwu::HeiwuRuleSet;
 use leocard_mahjong::MahjongRuleSet;
 use leocard_mc_guess::McGuessRuleSet;
 use leocard_protocol::TABLE_SEAT_COUNT;
@@ -20,6 +21,8 @@ pub struct GamePreferences {
     pub doudizhu: DoudizhuPreferences,
     #[serde(default)]
     pub guandan: GuandanPreferences,
+    #[serde(default)]
+    pub heiwu: HeiwuPreferences,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -89,6 +92,11 @@ pub struct GuandanPreferences {
     pub host_rules: GuandanRuleSet,
 }
 
+#[derive(Default, Deserialize, Serialize)]
+pub struct HeiwuPreferences {
+    pub host_rules: HeiwuRuleSet,
+}
+
 impl DoudizhuPreferences {
     pub fn remembered_modes(&self) -> [DoudizhuRuleSet; 2] {
         let mut modes = self.mode_rules;
@@ -130,6 +138,7 @@ impl Default for GamePreferences {
             mc_guess: McGuessPreferences::default(),
             doudizhu: DoudizhuPreferences::default(),
             guandan: GuandanPreferences::default(),
+            heiwu: HeiwuPreferences::default(),
         }
     }
 }

@@ -64,6 +64,7 @@ impl PreferenceFiles {
         mc_guess => "games/mc_guess.json",
         doudizhu => "games/doudizhu.json",
         guandan => "games/guandan.json",
+        heiwu => "games/heiwu.json",
     }
 
     fn read<T: DeserializeOwned>(&self, name: &str) -> Result<Option<T>, String> {

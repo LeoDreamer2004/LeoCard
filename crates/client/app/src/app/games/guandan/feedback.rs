@@ -58,21 +58,14 @@ pub(super) fn sync_play_feedback(
                 let kind = classify(cards, game.level)
                     .ok()
                     .and_then(|play| pattern_effect(play.kind));
-                effects.active = None;
-                if let Some(kind) = kind {
-                    effects.start(game.match_id, *player, kind, cards.len());
-                }
-                let sounds = if kind.is_some_and(PlayEffectKind::is_sequence) {
-                    &assets.audio.shove_sounds
-                } else {
-                    &assets.audio.place_sounds
-                };
-                if !sounds.is_empty() {
-                    commands.spawn((
-                        AudioPlayer::new(sounds[fastrand::usize(..sounds.len())].clone()),
-                        PlaybackSettings::DESPAWN,
-                    ));
-                }
+                effects.play_cards(
+                    &mut commands,
+                    &assets,
+                    game.match_id,
+                    *player,
+                    kind,
+                    cards.len(),
+                );
             }
             GuandanEvent::TributeSubmitted { player } => {
                 if let Some(target) = game.tribute_pairs.iter().find_map(|&(giver, receiver)| {

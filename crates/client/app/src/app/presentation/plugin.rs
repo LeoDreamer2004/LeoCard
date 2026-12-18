@@ -10,9 +10,9 @@ use super::{
     animate_game_summary_visuals, animate_heaven_bomb_play_effect, animate_no_legal_response_hint,
     animate_playing_card_flips, animate_sequence_play_effect, animate_start_game_seat_transition,
     animate_summary_scores, animate_table_card_flips, animate_table_piece_deals,
-    animate_table_statuses, animate_turn_border_traces, play_card_voices, play_ui_click_sounds,
-    resolve_table_piece_origins, start_game_intro_finished, sync_card_voices,
-    update_summary_animation,
+    animate_table_statuses, animate_turn_border_traces, play_card_voices, play_pending_deal_sounds,
+    play_ui_click_sounds, resolve_table_piece_origins, start_game_intro_finished,
+    sync_card_drag_preview, sync_card_voices, update_summary_animation,
 };
 use crate::app::runtime::ClientUpdateSet;
 use bevy::prelude::*;
@@ -98,6 +98,8 @@ impl Plugin for PresentationPlugin {
         .add_systems(
             Update,
             (
+                play_pending_deal_sounds,
+                sync_card_drag_preview,
                 animate_table_piece_deals,
                 animate_playing_card_flips,
                 animate_table_card_flips,

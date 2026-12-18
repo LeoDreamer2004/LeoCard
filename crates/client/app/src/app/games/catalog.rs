@@ -5,6 +5,7 @@ use leocard_blackjack::BlackjackRuleSet;
 use leocard_doudizhu::DoudizhuRuleSet;
 use leocard_draw_guess::DrawGuessRuleSet;
 use leocard_guandan::GuandanRuleSet;
+use leocard_heiwu::HeiwuRuleSet;
 use leocard_mahjong::MahjongRuleSet;
 use leocard_mahjong_link::MahjongLinkRuleSet;
 use leocard_mc_guess::McGuessRuleSet;
@@ -13,7 +14,7 @@ use leocard_shengji::ShengjiRuleSet;
 use leocard_texas_holdem::TexasRuleSet;
 use leocard_uno::UnoRuleSet;
 
-pub(crate) const SUPPORTED_GAMES: [GameDescriptor; 11] = [
+pub(crate) const SUPPORTED_GAMES: [GameDescriptor; 12] = [
     QiGuiRuleSet::DESCRIPTOR,
     TexasRuleSet::DESCRIPTOR,
     ShengjiRuleSet::DESCRIPTOR,
@@ -25,4 +26,5 @@ pub(crate) const SUPPORTED_GAMES: [GameDescriptor; 11] = [
     GuandanRuleSet::DESCRIPTOR,
     MahjongLinkRuleSet::DESCRIPTOR,
     DrawGuessRuleSet::DESCRIPTOR,
+    HeiwuRuleSet::DESCRIPTOR,
 ];

@@ -1,9 +1,10 @@
 use super::*;
 use leocard_doudizhu::{DoudizhuAction, DoudizhuMode, DoudizhuRuleSet};
 use leocard_guandan::GuandanAction;
+use leocard_heiwu::HeiwuAction;
 use leocard_mahjong_link::MahjongLinkAction;
 use leocard_protocol::{
-    DoudizhuCommand, DrawGuessCommand, GameCommand, GuandanCommand, MahjongCommand,
+    DoudizhuCommand, DrawGuessCommand, GameCommand, GuandanCommand, HeiwuCommand, MahjongCommand,
     MahjongLinkCommand, McGuessCommand, QiGui523Command, ShengjiCommand, ShengjiPhaseView,
     TexasCommand, UnoCommand,
 };
@@ -78,6 +79,7 @@ fn decision(snapshot: &GameSnapshot) -> GameCommand {
         GameSnapshot::Guandan(s) => {
             GuandanCommand::Act(GuandanAction::Play(vec![s.your_hand[0]])).into()
         }
+        GameSnapshot::Heiwu(s) => HeiwuCommand::Act(HeiwuAction::Play(vec![s.hand[0]])).into(),
         GameSnapshot::MahjongLink(_) => MahjongLinkCommand::Act {
             action: MahjongLinkAction::Pass,
         }

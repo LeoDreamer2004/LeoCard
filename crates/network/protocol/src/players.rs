@@ -2,7 +2,7 @@
 
 use crate::{
     AvatarId, BlackjackPlayerView, DoudizhuPlayerView, DrawGuessPlayerView, GuandanPlayerView,
-    LobbyPlayerView, MahjongLinkPlayerView, MahjongPlayerView, McGuessPlayerView,
+    HeiwuPlayerView, LobbyPlayerView, MahjongLinkPlayerView, MahjongPlayerView, McGuessPlayerView,
     PlayerGameProfiles, ProfileId, QiGui523PlayerView, ShengjiPlayerView, TexasPlayerView,
     UnoPlayerView,
 };
@@ -57,6 +57,7 @@ player_views!(
     MahjongPlayerView,
     MahjongLinkPlayerView,
     DrawGuessPlayerView,
+    HeiwuPlayerView,
     McGuessPlayerView,
     BlackjackPlayerView,
 );

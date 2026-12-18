@@ -1,13 +1,14 @@
 use crate::lifecycle::HostedGameLifecycle;
 use crate::{
     BlackjackSession, ConnectionId, Delivery, DoudizhuSession, DrawGuessSession, GuandanSession,
-    HostError, MahjongLinkSession, MahjongSession, McGuessSession, QiGui523Session, ShengjiSession,
-    TexasSession, UnoSession,
+    HeiwuSession, HostError, MahjongLinkSession, MahjongSession, McGuessSession, QiGui523Session,
+    ShengjiSession, TexasSession, UnoSession,
 };
 use leocard_blackjack::{BlackjackCard, BlackjackRuleSet, build_shoe};
 use leocard_doudizhu::{DoudizhuCard, DoudizhuRuleSet};
 use leocard_draw_guess::DrawGuessRuleSet;
 use leocard_guandan::{GuandanCard, GuandanRuleSet};
+use leocard_heiwu::{HeiwuCard, HeiwuRuleSet};
 use leocard_mahjong::{MahjongRuleSet, MahjongTile};
 use leocard_mahjong_link::MahjongLinkRuleSet;
 use leocard_mc_guess::McGuessRuleSet;
@@ -27,6 +28,11 @@ pub enum GameSetup {
     DrawGuess {
         host_port: u16,
         rules: DrawGuessRuleSet,
+    },
+    Heiwu {
+        host_port: u16,
+        rules: HeiwuRuleSet,
+        shuffled_deck: Vec<HeiwuCard>,
     },
     Doudizhu {
         host_port: u16,
@@ -82,6 +88,15 @@ impl GameSetup {
     pub fn shuffled(host_port: u16, rules: GameRules) -> Self {
         match rules {
             GameRules::DrawGuess(rules) => Self::DrawGuess { host_port, rules },
+            GameRules::Heiwu(rules) => {
+                let mut shuffled_deck = leocard_heiwu::build_deck();
+                fastrand::shuffle(&mut shuffled_deck);
+                Self::Heiwu {
+                    host_port,
+                    rules,
+                    shuffled_deck,
+                }
+            }
             GameRules::Doudizhu(rules) => {
                 let mut shuffled_deck = leocard_doudizhu::build_deck(rules.mode);
                 fastrand::shuffle(&mut shuffled_deck);
@@ -172,6 +187,7 @@ impl GameSetup {
             Self::Doudizhu { .. } => GameKind::Doudizhu,
             Self::Guandan { .. } => GameKind::Guandan,
             Self::MahjongLink { .. } => GameKind::MahjongLink,
+            Self::Heiwu { .. } => GameKind::Heiwu,
         }
     }
 }
@@ -190,6 +206,7 @@ pub enum HostSession {
     Mahjong(Box<MahjongSession>),
     McGuess(Box<McGuessSession>),
     MahjongLink(Box<MahjongLinkSession>),
+    Heiwu(Box<HeiwuSession>),
 }
 
 trait HostBackend {
@@ -281,6 +298,7 @@ impl_host_backend!(DoudizhuSession, Doudizhu);
 impl_host_backend!(GuandanSession, Guandan);
 impl_host_backend!(MahjongLinkSession, MahjongLink);
 impl_host_backend!(DrawGuessSession, DrawGuess);
+impl_host_backend!(HeiwuSession, Heiwu);
 
 impl HostSession {
     pub fn new(room_id: RoomId, setup: GameSetup) -> Result<Self, HostError> {
@@ -290,6 +308,13 @@ impl HostSession {
                     .map(Box::new)
                     .map(Self::DrawGuess)
             }
+            GameSetup::Heiwu {
+                host_port,
+                rules,
+                shuffled_deck,
+            } => HeiwuSession::new(room_id, host_port, rules, shuffled_deck)
+                .map(Box::new)
+                .map(Self::Heiwu),
             GameSetup::Doudizhu {
                 host_port,
                 rules,
@@ -372,6 +397,7 @@ impl HostSession {
             Self::Doudizhu(session) => session.as_ref(),
             Self::Guandan(session) => session.as_ref(),
             Self::MahjongLink(session) => session.as_ref(),
+            Self::Heiwu(session) => session.as_ref(),
         }
     }
 
@@ -388,6 +414,7 @@ impl HostSession {
             Self::Doudizhu(session) => session.as_mut(),
             Self::Guandan(session) => session.as_mut(),
             Self::MahjongLink(session) => session.as_mut(),
+            Self::Heiwu(session) => session.as_mut(),
         }
     }
 

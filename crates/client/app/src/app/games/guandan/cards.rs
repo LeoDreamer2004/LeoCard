@@ -1,12 +1,10 @@
 use crate::app::presentation::{
-    PlayEffectKind, SeatSide, SequenceEffectCard, TrickCardLayout, add_card_stars,
-    add_sequence_play_decoration,
+    PlayEffectKind, SeatSide, TrickCardLayout, TrickCardRows, add_card_stars,
 };
 use crate::app::runtime::{CardFace, CardRank, CardSuit, UiAssets};
-use bevy::picking::Pickable;
 use bevy::prelude::*;
 use leocard_guandan::{GuandanCard, GuandanSuit};
-use leocard_ui::{UiComposer, spawn_node};
+use leocard_ui::UiComposer;
 use std::cmp::Reverse;
 
 impl From<GuandanCard> for CardFace {
@@ -58,62 +56,23 @@ pub(super) fn render_card_row(
 ) {
     let mut sorted = cards.to_vec();
     sorted.sort_by_key(|card| Reverse((card.rank, card.suit, card.deck)));
-    let layout = TrickCardLayout::default();
-    let (width, height, reveal) = (layout.width, layout.height, layout.reveal);
-    let per_row = cards_per_row(side);
-    for (row_index, chunk) in sorted.chunks(per_row).enumerate() {
-        let row_width = layout.row_width(chunk.len());
-        let row = spawn_node(
-            commands,
-            parent,
-            Node {
-                width: px(row_width),
-                height: px(height),
-                flex_shrink: 0.0,
-                ..default()
-            },
-            None,
-        );
-        for (index, card) in chunk.iter().copied().enumerate() {
-            let image = commands.child(
-                row,
-                (
-                    Node {
-                        position_type: PositionType::Absolute,
-                        left: px(index as f32 * reveal),
-                        width: px(width),
-                        height: px(height),
-                        border_radius: BorderRadius::all(px(4)),
-                        ..default()
-                    },
-                    ImageNode::new(assets.playing_cards.face(card)).with_color(
-                        if effect.is_some() {
-                            Color::NONE
-                        } else {
-                            Color::WHITE
-                        },
-                    ),
-                    ZIndex(index as i32),
-                    Pickable::IGNORE,
-                ),
-            );
-            if effect.is_some() {
-                commands.entity(image).insert((
-                    SequenceEffectCard {
-                        index: row_index * per_row + index,
-                    },
-                    UiTransform::IDENTITY,
-                    Visibility::Hidden,
-                ));
-            }
-            add_level_marker(commands, image, card, level, assets);
-        }
-        if let Some(kind) = effect
-            && (row_index + 1) * per_row >= cards.len()
-        {
-            add_sequence_play_decoration(commands, row, row_width, kind, assets);
-        }
+    TrickCardRows {
+        layout: TrickCardLayout::default(),
+        per_row: cards_per_row(side),
+        row_gap: 3.0,
+        tint: Color::WHITE,
+        effect,
     }
+    .render(
+        commands,
+        parent,
+        side,
+        &sorted,
+        assets,
+        |commands, image, card| {
+            add_level_marker(commands, image, card, level, assets);
+        },
+    );
 }
 
 pub(super) fn add_level_marker(

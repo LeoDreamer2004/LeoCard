@@ -10,6 +10,7 @@ use leocard_doudizhu::DoudizhuGameError;
 use leocard_draw_guess::DrawGuessError;
 use leocard_game_common::PlayerId;
 use leocard_guandan::GuandanGameError;
+use leocard_heiwu::HeiwuError;
 use leocard_mc_guess::McGuessGameError;
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -151,6 +152,7 @@ pub enum GameViolation {
     Guandan(GuandanViolation),
     MahjongLink(MahjongLinkViolation),
     DrawGuess(DrawGuessError),
+    Heiwu(HeiwuError),
 }
 
 impl fmt::Display for GameViolation {
@@ -173,6 +175,7 @@ impl fmt::Display for GameViolation {
             Self::Guandan(reason) => reason.fmt(f),
             Self::MahjongLink(reason) => reason.fmt(f),
             Self::DrawGuess(reason) => reason.fmt(f),
+            Self::Heiwu(reason) => reason.fmt(f),
         }
     }
 }

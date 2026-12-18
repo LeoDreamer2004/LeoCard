@@ -9,13 +9,15 @@ pub(crate) use leocard_client::AiPreferences;
 use leocard_client::PlayerEconomy;
 pub(crate) use leocard_client::{
     ControlPreferences, DoudizhuPreferences, GameAppearancePreferences, GamePreferences,
-    GlobalPreferences, GuandanPreferences, MahjongPreferences, McGuessPreferences,
-    QiGui523Preferences, SavedPreferences, ShengjiPreferences, TexasPreferences, UnoPreferences,
-    load_player_preferences, save_game_preferences, save_global_preferences,
+    GlobalPreferences, GuandanPreferences, HeiwuPreferences, MahjongPreferences,
+    McGuessPreferences, QiGui523Preferences, SavedPreferences, ShengjiPreferences,
+    TexasPreferences, UnoPreferences, load_player_preferences, save_game_preferences,
+    save_global_preferences,
 };
 use leocard_doudizhu::DoudizhuRuleSet;
 use leocard_draw_guess::DrawGuessRuleSet;
 use leocard_guandan::GuandanRuleSet;
+use leocard_heiwu::HeiwuRuleSet;
 use leocard_mahjong::MahjongRuleSet;
 use leocard_mc_guess::McGuessRuleSet;
 use leocard_protocol::{
@@ -62,6 +64,7 @@ pub(crate) struct AppearancePreferences {
     pub qigui_action_voices: bool,
     pub doudizhu_action_voices: bool,
     pub guandan_action_voices: bool,
+    pub heiwu_action_voices: bool,
 }
 
 impl AppearancePreferences {
@@ -106,6 +109,7 @@ pub(crate) struct HostRulePreferences {
     pub doudizhu_rules: DoudizhuRuleSet,
     pub doudizhu_modes: [DoudizhuRuleSet; 2],
     pub guandan_rules: GuandanRuleSet,
+    pub heiwu_rules: HeiwuRuleSet,
 }
 
 #[derive(Resource, Default)]
@@ -214,6 +218,7 @@ impl PreferenceResources {
                 qigui_action_voices: saved.global.qigui_action_voices,
                 doudizhu_action_voices: saved.global.doudizhu_action_voices,
                 guandan_action_voices: saved.global.guandan_action_voices,
+                heiwu_action_voices: saved.global.heiwu_action_voices,
             },
             host_rules: HostRulePreferences {
                 host_rules: normalize_rules(saved.games.qigui523.host_rules),
@@ -226,6 +231,7 @@ impl PreferenceResources {
                 doudizhu_rules: normalize_rules(saved.games.doudizhu.host_rules),
                 doudizhu_modes: saved.games.doudizhu.remembered_modes().map(normalize_rules),
                 guandan_rules: normalize_rules(saved.games.guandan.host_rules),
+                heiwu_rules: saved.games.heiwu.host_rules,
             },
         }
     }
@@ -333,6 +339,7 @@ impl HostRulePreferences {
         match kind {
             GameKind::Doudizhu => normalize_rules(self.doudizhu_rules).into(),
             GameKind::Guandan => normalize_rules(self.guandan_rules).into(),
+            GameKind::Heiwu => self.heiwu_rules.into(),
             GameKind::MahjongLink => leocard_mahjong_link::MahjongLinkRuleSet::default().into(),
             GameKind::DrawGuess => DrawGuessRuleSet::default().into(),
             GameKind::Blackjack => BlackjackRuleSet::default().into(),
@@ -348,6 +355,7 @@ impl HostRulePreferences {
     pub(super) fn accept_game_rules(&mut self, rules: &GameRules) -> bool {
         match rules {
             GameRules::Blackjack(_) | GameRules::MahjongLink(_) | GameRules::DrawGuess(_) => false,
+            GameRules::Heiwu(rules) => replace_if_changed(&mut self.heiwu_rules, *rules),
             GameRules::Doudizhu(rules) => {
                 let rules = normalize_rules(*rules);
                 replace_if_changed(&mut self.doudizhu_rules, rules)
@@ -431,6 +439,7 @@ pub(crate) fn save_appearance_preferences(
     saved.global.qigui_action_voices = appearance.qigui_action_voices;
     saved.global.doudizhu_action_voices = appearance.doudizhu_action_voices;
     saved.global.guandan_action_voices = appearance.guandan_action_voices;
+    saved.global.heiwu_action_voices = appearance.heiwu_action_voices;
     save_global_preferences(&saved.global)
 }
 
@@ -458,6 +467,9 @@ pub(super) fn save_host_rule_preferences(rules: &HostRulePreferences) -> Result<
         doudizhu: DoudizhuPreferences {
             host_rules: normalize_rules(rules.doudizhu_rules),
             mode_rules: rules.doudizhu_modes,
+        },
+        heiwu: HeiwuPreferences {
+            host_rules: rules.heiwu_rules,
         },
         guandan: GuandanPreferences {
             host_rules: normalize_rules(rules.guandan_rules),

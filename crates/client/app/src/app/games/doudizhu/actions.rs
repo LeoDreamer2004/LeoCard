@@ -16,7 +16,6 @@ pub(crate) enum DoudizhuUiAction {
     SelectMode(DoudizhuMode),
     ToggleModeMenu,
     CloseModeMenu,
-    ToggleCard,
     Hint,
     Play,
     Act(DoudizhuAction),
@@ -33,10 +32,6 @@ impl DomainUiAction for DoudizhuUiAction {
         } else {
             None
         }
-    }
-
-    fn rebuilds_ui(&self) -> bool {
-        !matches!(self, Self::ToggleCard)
     }
 }
 
@@ -75,7 +70,6 @@ impl UiActionHandler<ActionContext<'_>> for DoudizhuUiAction {
             Self::Act(action) => {
                 send_game_command(&mut context.client, DoudizhuCommand::Act(action.clone()))
             }
-            Self::ToggleCard => {}
             Self::Play => send_game_command(
                 &mut context.client,
                 DoudizhuCommand::Act(DoudizhuAction::Play(

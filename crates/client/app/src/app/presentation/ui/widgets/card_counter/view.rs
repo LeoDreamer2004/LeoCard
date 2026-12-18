@@ -1,6 +1,6 @@
 use super::CardCounterWindowState;
 use crate::app::presentation::{MUTED, TEXT, add_text, add_title};
-use crate::app::runtime::UiAssets;
+use crate::app::runtime::{CardFace, UiAssets};
 use crate::app::shell::add_cozy_panel;
 use bevy::picking::Pickable;
 use bevy::{prelude::*, ui::RelativeCursorPosition};
@@ -8,7 +8,7 @@ use leocard_ui::{DraggableWindow, DraggableWindowOwner, UiComposer, WindowDragHa
 use std::marker::PhantomData;
 
 pub(crate) struct CardCounterCell {
-    pub image: Handle<Image>,
+    pub face: CardFace,
     pub remaining: u8,
     pub color: Color,
 }
@@ -27,11 +27,11 @@ pub(crate) fn add_card_counter_window<T: DraggableWindowOwner>(
             position_type: PositionType::Absolute,
             left: px(state.drag.position.x),
             top: px(state.drag.position.y),
-            width: px(509.0),
+            width: px(state.width()),
             max_width: percent(94),
-            padding: UiRect::all(px(13.0)),
+            padding: UiRect::all(px(if state.single_deck { 9.0 } else { 13.0 })),
             flex_direction: FlexDirection::Column,
-            row_gap: px(5.0),
+            row_gap: px(if state.single_deck { 3.0 } else { 5.0 }),
             ..default()
         },
         assets,
@@ -86,18 +86,41 @@ pub(crate) fn add_card_counter_window<T: DraggableWindowOwner>(
             );
             commands.entity(slot).insert(Pickable::IGNORE);
             if let Some(cell) = cell {
+                let mut image = ImageNode::new(assets.playing_cards.face(cell.face));
+                if state.single_deck {
+                    // 单副牌只显示牌角或王冠，用明暗区分牌是否还在对手手中。
+                    image.rect = Some(match cell.face {
+                        CardFace::Suited { .. } => Rect::new(6.0, 6.0, 35.0, 62.0),
+                        CardFace::SmallJoker | CardFace::BigJoker => {
+                            Rect::new(31.0, 45.0, 109.0, 145.0)
+                        }
+                    });
+                    image.color = if cell.remaining == 0 {
+                        Color::WHITE.with_alpha(0.20)
+                    } else {
+                        Color::WHITE.mix(&cell.color, 0.30)
+                    };
+                }
                 commands.child(
                     slot,
                     (
                         Node {
                             width: percent(100),
                             aspect_ratio: Some(48.0 / 65.0),
+                            border_radius: BorderRadius::all(px(if state.single_deck {
+                                2.0
+                            } else {
+                                0.0
+                            })),
                             ..default()
                         },
-                        ImageNode::new(cell.image),
+                        image,
                         Pickable::IGNORE,
                     ),
                 );
+                if state.single_deck {
+                    continue;
+                }
                 let number = add_text(
                     commands,
                     slot,

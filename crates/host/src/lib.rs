@@ -12,6 +12,7 @@ mod draw_guess;
 mod error;
 mod features;
 mod guandan;
+mod heiwu;
 mod lifecycle;
 mod mahjong;
 mod mahjong_link;
@@ -31,6 +32,7 @@ pub use draw_guess::DrawGuessSession;
 use ed25519_dalek::{Signature, VerifyingKey};
 pub use error::HostError;
 pub use guandan::GuandanSession;
+pub use heiwu::HeiwuSession;
 use leocard_protocol::{
     AVATAR_DIMENSION, JoinRequest, MAX_AVATAR_BYTES, MatchId, RoomId, ServerMessage,
 };

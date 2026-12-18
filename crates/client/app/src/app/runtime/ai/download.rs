@@ -1,11 +1,7 @@
 use super::state::{ModelEvent, ModelStatus};
 use super::storage;
-#[cfg(feature = "android")]
-use crate::platform::initialize_https;
+use crate::app::runtime::{DownloadKind, error_details};
 use leocard_ai::{ModelId, ModelRegistry, model_spec};
-use reqwest::Proxy;
-use reqwest::blocking::Client;
-use std::error::Error;
 use std::io::Read;
 use std::sync::mpsc::Sender;
 use std::thread;
@@ -27,25 +23,7 @@ pub(super) fn download(
     proxy_port: &str,
     sender: &Sender<ModelEvent>,
 ) -> Result<(), String> {
-    #[cfg(feature = "android")]
-    initialize_https()?;
-    let mut client = Client::builder()
-        .connect_timeout(Duration::from_secs(20))
-        .timeout(Duration::from_secs(300))
-        .user_agent("LeoCard model downloader");
-    if !proxy_port.trim().is_empty() {
-        let port = proxy_port
-            .trim()
-            .parse::<u16>()
-            .ok()
-            .filter(|port| *port != 0)
-            .ok_or("下载代理端口须为 1 到 65535")?;
-        let proxy = Proxy::all(format!("http://127.0.0.1:{port}")).map_err(|e| e.to_string())?;
-        client = client.proxy(proxy);
-    }
-    let client = client
-        .build()
-        .map_err(|error| format!("无法初始化下载连接：{}", error_details(&error)))?;
+    let client = DownloadKind::Model.client(proxy_port)?;
     let total = model_spec(id).files.iter().map(|f| f.bytes).sum();
     let mut completed = 0;
     let mut files = Vec::new();
@@ -90,15 +68,4 @@ pub(super) fn download(
     storage::validate(id, &tensors)?;
     storage::save(id, &files)?;
     ModelRegistry::install(id, tensors)
-}
-
-fn error_details(error: &dyn Error) -> String {
-    let mut details = error.to_string();
-    let mut cause = error.source();
-    while let Some(error) = cause {
-        details.push_str("\n原因：");
-        details.push_str(&error.to_string());
-        cause = error.source();
-    }
-    details
 }

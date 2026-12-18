@@ -120,7 +120,7 @@ impl UiActionHandler<SettingsUiActionContext<'_>> for SettingsUiAction {
             }
             #[cfg(not(target_arch = "wasm32"))]
             SettingsUiAction::DownloadAiModel(id) => {
-                context.ai.download(*id, &appearance.ai.download_proxy_port)
+                context.ai.download(*id, &appearance.download_proxy_port)
             }
             #[cfg(not(target_arch = "wasm32"))]
             SettingsUiAction::RemoveAiModel(id) => {

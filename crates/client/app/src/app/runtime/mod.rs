@@ -8,6 +8,8 @@ mod application;
 #[cfg(feature = "desktop")]
 mod cursor;
 mod display;
+#[cfg(not(target_arch = "wasm32"))]
+mod download;
 #[cfg(feature = "android")]
 mod native_text;
 mod notifications;
@@ -24,6 +26,8 @@ mod web;
 pub(crate) use ai::{AiModels, ModelStatus, initialize_ai_models, poll_ai_models, sync_lobby_ai};
 pub(crate) use application::*;
 pub(crate) use display::ToggleFullscreen;
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) use download::{DownloadKind, error_details};
 use platform::*;
 pub(super) use plugin::*;
 pub(crate) use preferences::*;

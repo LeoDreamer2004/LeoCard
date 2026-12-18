@@ -1,10 +1,11 @@
+use super::section::add_settings_help;
 use super::toggle::add_settings_toggle;
-use crate::app::presentation::{TEXT, add_title, rule_help_style};
+use crate::app::presentation::{TEXT, add_title};
 use crate::app::runtime::{AppearancePreferences, UiAssets};
-use crate::app::shell::{SettingsUiAction, ShellOverlayLayer};
+use crate::app::shell::SettingsUiAction;
 use bevy::prelude::*;
 use leocard_platform::is_mobile;
-use leocard_ui::{UiComposer, add_help_tooltip, spawn_node};
+use leocard_ui::{UiComposer, spawn_node};
 
 pub(super) fn render_control_settings(
     commands: &mut UiComposer,
@@ -36,13 +37,10 @@ pub(super) fn render_control_settings(
         .entity(toggle)
         .entry::<Node>()
         .and_modify(|mut node| node.flex_grow = 0.0);
-    let tooltip = add_help_tooltip(
+    add_settings_help(
         commands,
         row,
         "开启后，在牌局任意位置右键可打出刚摸入的牌。",
-        rule_help_style(assets),
+        assets,
     );
-    commands
-        .entity(tooltip)
-        .insert(GlobalZIndex(ShellOverlayLayer::Dialog.z_index().0 + 1));
 }

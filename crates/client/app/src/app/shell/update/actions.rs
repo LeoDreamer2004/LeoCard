@@ -1,4 +1,5 @@
 use super::{UpdateManager, UpdateState, open_github_repository};
+use crate::app::runtime::AppearancePreferences;
 use crate::app::shell::{
     DomainUiAction, PressedUiAction, UiAction, UiActionHandler, dispatch_domain_actions,
 };
@@ -32,6 +33,7 @@ impl DomainUiAction for UpdateUiAction {
 
 #[derive(SystemParam)]
 pub(super) struct UpdateUiActionContext<'w> {
+    preferences: Res<'w, AppearancePreferences>,
     updater: ResMut<'w, UpdateManager>,
     #[cfg(feature = "desktop")]
     app_exit: MessageWriter<'w, AppExit>,
@@ -49,7 +51,9 @@ impl UiActionHandler<UpdateUiActionContext<'_>> for UpdateUiAction {
     fn handle(&self, context: &mut UpdateUiActionContext<'_>) {
         let updater = &mut *context.updater;
         match self {
-            UpdateUiAction::StartUpdate => updater.begin_or_show(),
+            UpdateUiAction::StartUpdate => {
+                updater.begin_or_show(&context.preferences.download_proxy_port)
+            }
             UpdateUiAction::OpenGitHubRepository => {
                 if let Err(error) = open_github_repository() {
                     warn!("{error}");

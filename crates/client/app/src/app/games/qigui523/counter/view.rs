@@ -37,7 +37,7 @@ pub(in super::super) fn render_counter(
     if !state.window.enabled {
         return;
     }
-    let rows = ui.counter_rows(&(), assets);
+    let rows = ui.counter_rows(&());
     add_card_counter_window::<QiGui523UiState>(commands, table, ui.counter_window(), rows, assets);
 }
 
@@ -48,12 +48,12 @@ impl CardCounter for QiGui523UiState {
         &self.counter.window
     }
 
-    fn counter_rows(&self, _context: &Self::Context, assets: &UiAssets) -> CounterRows {
+    fn counter_rows(&self, _context: &Self::Context) -> CounterRows {
         let state = &self.counter;
         state.counts.rows().map(|row| {
             row.map(|cell| {
                 cell.map(|cell| CardCounterCell {
-                    image: assets.playing_cards.face(cell.card),
+                    face: cell.card.into(),
                     remaining: cell.remaining,
                     color: if cell.card.score() > 0 { ACCENT } else { TEXT },
                 })

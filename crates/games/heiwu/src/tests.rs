@@ -1,5 +1,5 @@
 use super::*;
-use crate::{can_play, suggest_action};
+use crate::{can_play, hint_options, suggest_action};
 
 fn cards<const COUNT: usize>(ids: [u8; COUNT]) -> [HeiwuCard; COUNT] {
     ids.map(HeiwuCard)
@@ -169,4 +169,20 @@ fn finish_order_decides_teams_and_solo_outcomes() {
         game.finish_order.extend(order);
         assert_eq!(game.result(), Some((expected, holder)));
     }
+}
+
+#[test]
+fn hints_preserve_the_choice_of_revealing_the_black_five() {
+    let hand = cards([11, 4, 12, 16, 20, 8]);
+    let options = hint_options(&hand, Some(&cards([9])));
+    assert_eq!(options, [vec![HeiwuCard(8)], vec![HeiwuCard::SPADE_FIVE]]);
+    let sequences = hint_options(&hand, Some(&cards([0, 5, 10])));
+    assert!(sequences.contains(&cards([4, 8, 12]).to_vec()));
+    assert!(sequences.contains(&cards([4, 11, 12]).to_vec()));
+    assert!(
+        sequences
+            .iter()
+            .all(|play| can_play(play, Some(&cards([0, 5, 10]))))
+    );
+    assert!(hint_options(&cards([52, 53]), Some(&cards([10, 11]))).is_empty());
 }

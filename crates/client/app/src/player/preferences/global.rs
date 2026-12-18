@@ -33,6 +33,7 @@ pub struct GlobalPreferences {
     pub qigui_action_voices: bool,
     pub doudizhu_action_voices: bool,
     pub guandan_action_voices: bool,
+    pub heiwu_action_voices: bool,
 }
 
 impl Default for GlobalPreferences {
@@ -63,6 +64,7 @@ impl Default for GlobalPreferences {
             qigui_action_voices: true,
             doudizhu_action_voices: true,
             guandan_action_voices: true,
+            heiwu_action_voices: true,
         }
     }
 }

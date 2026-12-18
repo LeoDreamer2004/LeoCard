@@ -71,6 +71,11 @@ pub(super) fn render_sound_settings(
             form.guandan_action_voices,
             SettingsUiAction::ToggleGuandanActionVoices,
         ),
+        (
+            "黑五",
+            form.heiwu_action_voices,
+            SettingsUiAction::ToggleHeiwuActionVoices,
+        ),
     ] {
         add_settings_separator(commands, parent);
         add_title(commands, parent, title, 20.0, TEXT, assets);

@@ -1,5 +1,4 @@
 use crate::app::presentation::{CardCounterCell, CardCounterWindowState};
-use crate::app::runtime::UiAssets;
 
 pub(crate) type CounterRows = [[Option<CardCounterCell>; 14]; 4];
 
@@ -9,5 +8,5 @@ pub(crate) trait CardCounter {
 
     fn counter_window(&self) -> &CardCounterWindowState;
 
-    fn counter_rows(&self, context: &Self::Context, assets: &UiAssets) -> CounterRows;
+    fn counter_rows(&self, context: &Self::Context) -> CounterRows;
 }

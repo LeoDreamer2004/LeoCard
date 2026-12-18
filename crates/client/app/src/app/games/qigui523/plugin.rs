@@ -2,12 +2,10 @@ use super::counter::sync_counter;
 use super::voices::sync_qigui_voices;
 use super::{
     QiGui523UiState, QiGuiClientState, actions, animate_hand_card_slots, animate_hand_cards,
-    handle_card_drag_selection, queue_deal_animations, sync_card_drag_preview,
-    sync_own_score_detail, sync_play_effect, sync_turn_timer_label,
+    handle_card_drag_selection, queue_deal_animations, sync_own_score_detail, sync_play_effect,
+    sync_turn_timer_label,
 };
-use crate::app::presentation::{
-    play_pending_deal_sounds, start_game_intro_finished, sync_card_voices,
-};
+use crate::app::presentation::{start_game_intro_finished, sync_card_voices};
 use crate::app::runtime::{ClientUpdateSet, GameProjectionPlugin};
 use crate::app::shell::{
     ScoreCaptureEffectState, UiActionSet, animate_score_capture_effects, sync_score_capture_effect,
@@ -53,8 +51,6 @@ impl Plugin for QiGui523Plugin {
                 Update,
                 (
                     animate_hand_cards.run_if(start_game_intro_finished),
-                    sync_card_drag_preview,
-                    play_pending_deal_sounds.run_if(start_game_intro_finished),
                     animate_score_capture_effects,
                 )
                     .in_set(ClientUpdateSet::Animate),

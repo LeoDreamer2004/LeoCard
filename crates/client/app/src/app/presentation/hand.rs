@@ -77,6 +77,7 @@ pub(crate) struct HandCardPose {
     pub rotation: Rot2,
 }
 
+#[derive(Clone, Copy)]
 pub(crate) struct HandCardLayout {
     pub index: usize,
     pub hand_len: usize,
@@ -142,6 +143,21 @@ where
     }
 
     drag.finish(selected, cards)
+}
+
+pub(crate) fn sync_card_drag_preview(
+    drag: Res<CardDragSelection>,
+    mut overlays: Query<(&HandCardSelectionOverlay, &mut BackgroundColor)>,
+) {
+    if !drag.is_changed() {
+        return;
+    }
+    for (overlay, mut color) in &mut overlays {
+        let expected = drag_preview_color(&drag, overlay.index);
+        if color.0 != expected {
+            color.0 = expected;
+        }
+    }
 }
 
 pub(crate) fn drag_preview_color(drag: &CardDragSelection, index: usize) -> Color {

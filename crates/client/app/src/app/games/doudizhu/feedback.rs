@@ -1,8 +1,9 @@
 use super::DoudizhuUiState;
-use crate::app::presentation::{PlayEffectKind, PlayEffectState};
+use crate::app::games::GameFeedback;
+use crate::app::presentation::PlayEffectState;
 use crate::app::runtime::{ClientResource, ServerNotification, UiAssets};
 use bevy::prelude::*;
-use leocard_doudizhu::{DoudizhuAction, DoudizhuPlayKind, classify};
+use leocard_doudizhu::{DoudizhuAction, classify};
 use leocard_protocol::{DoudizhuEvent, GameEvent, GameSnapshot, MatchId, ServerEvent};
 
 #[derive(Resource, Default)]
@@ -49,48 +50,27 @@ pub(super) fn play_feedback(
             continue;
         }
         feedback.sequence = Some(context.sequence);
-        let variants = match event {
+        match event {
             DoudizhuEvent::ActionApplied { player, action } => {
                 ui.history
                     .observe(*player, action, game.rules.mode.players());
-                match action {
-                    DoudizhuAction::Play(cards) => {
-                        let kind =
-                            classify(cards, game.rules).and_then(|play| pattern_effect(play.kind));
-                        effects.active = None;
-                        if let Some(kind) = kind {
-                            effects.start(game.match_id, *player, kind, cards.len());
-                        }
-                        if kind.is_some_and(PlayEffectKind::is_sequence) {
-                            &assets.audio.shove_sounds
-                        } else {
-                            &assets.audio.place_sounds
-                        }
-                    }
-                    DoudizhuAction::Bid(_) | DoudizhuAction::Pass => continue,
+                if let DoudizhuAction::Play(cards) = action {
+                    let kind = classify(cards, game.rules).and_then(|play| play.kind.feedback(()));
+                    effects.play_cards(
+                        &mut commands,
+                        &assets,
+                        game.match_id,
+                        *player,
+                        kind,
+                        cards.len(),
+                    );
                 }
             }
             DoudizhuEvent::Redealt => {
                 ui.pending_deal = Some(game.match_id);
                 ui.history.clear();
-                continue;
             }
-            DoudizhuEvent::HandFinished { .. } | DoudizhuEvent::ActionAnalyzed { .. } => continue,
-        };
-        if let Some(sound) = variants.get(fastrand::usize(..variants.len().max(1))) {
-            commands.spawn((AudioPlayer::new(sound.clone()), PlaybackSettings::DESPAWN));
+            DoudizhuEvent::HandFinished { .. } | DoudizhuEvent::ActionAnalyzed { .. } => {}
         }
-    }
-}
-
-fn pattern_effect(kind: DoudizhuPlayKind) -> Option<PlayEffectKind> {
-    match kind {
-        DoudizhuPlayKind::Straight => Some(PlayEffectKind::Straight),
-        DoudizhuPlayKind::Pairs => Some(PlayEffectKind::ConsecutivePairs),
-        DoudizhuPlayKind::Airplane
-        | DoudizhuPlayKind::AirplaneSingles
-        | DoudizhuPlayKind::AirplanePairs => Some(PlayEffectKind::Airplane),
-        DoudizhuPlayKind::Bomb | DoudizhuPlayKind::Rocket => Some(PlayEffectKind::Bomb),
-        _ => None,
     }
 }

@@ -1,6 +1,34 @@
 use super::state::{PlayEffectKind, PlayEffectRoot, PlayEffectState};
-use crate::app::runtime::ClientResource;
+use crate::app::runtime::{ClientResource, UiAssets};
 use bevy::prelude::*;
+use leocard_game_common::PlayerId;
+use leocard_protocol::MatchId;
+
+impl PlayEffectState {
+    /// 只有一次新的出牌才打断上手特效，过牌保留桌面上的牌和动画。
+    pub(crate) fn play_cards(
+        &mut self,
+        commands: &mut Commands,
+        assets: &UiAssets,
+        match_id: MatchId,
+        player: PlayerId,
+        kind: Option<PlayEffectKind>,
+        count: usize,
+    ) {
+        self.active = None;
+        if let Some(kind) = kind {
+            self.start(match_id, player, kind, count);
+        }
+        let sounds = if kind.is_some_and(PlayEffectKind::is_sequence) {
+            &assets.audio.shove_sounds
+        } else {
+            &assets.audio.place_sounds
+        };
+        if let Some(sound) = fastrand::choice(sounds) {
+            commands.spawn((AudioPlayer::new(sound.clone()), PlaybackSettings::DESPAWN));
+        }
+    }
+}
 
 pub(crate) fn advance_play_effect(
     time: Res<Time>,

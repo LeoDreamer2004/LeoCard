@@ -221,6 +221,7 @@ pub(crate) fn play_card_voices(
             GameKind::QiGui523 => preferences.qigui_action_voices,
             GameKind::Doudizhu => preferences.doudizhu_action_voices,
             GameKind::Guandan => preferences.guandan_action_voices,
+            GameKind::Heiwu => preferences.heiwu_action_voices,
             _ => false,
         });
     let sound = voices.pending.take().filter(|_| enabled);

@@ -1,33 +1,30 @@
-use super::actions::HeiwuUiAction;
-use super::screen::{HeiwuUiState, can_select};
+use super::state::{HeiwuUiState, can_act, can_control, can_select, leading};
 use crate::app::presentation::{
-    HandCardHighlight, TrickCardLayout, advance_towards, game_side_control_scale,
-    update_drag_selection,
+    CardAnimationState, CardSize, HandRow, HandRowInput, HandRowMotion, PendingDealSound,
+    game_side_control_scale, qigui_hand_card_reveal,
 };
-use crate::app::runtime::{ClientResource, UiAssets};
-use crate::app::shell::{UiAction, UiState};
-use bevy::ecs::query::QueryData;
-use bevy::picking::Pickable;
-use bevy::picking::hover::PickingInteraction;
+use crate::app::runtime::{CardFace, ClientResource, UiAssets};
+use crate::app::shell::{ModalInputScope, UiState};
 use bevy::prelude::*;
-use bevy::ui::RelativeCursorPosition;
-use bevy::ui_widgets::Button;
-use leocard_doudizhu::DoudizhuCard;
-use leocard_heiwu::HeiwuCard;
+use leocard_doudizhu::{DoudizhuCard, DoudizhuPlayKind};
+use leocard_heiwu::{HeiwuCard, build_deck, can_play, classify_pattern, hint_options};
 use leocard_protocol::{GameSnapshot, HeiwuSnapshot};
-use leocard_ui::{CardDragSelection, UiComposer};
+use leocard_ui::UiComposer;
+use std::cmp::Reverse;
+use std::collections::HashSet;
 
-#[derive(Component)]
-pub(super) struct HandSlot {
-    index: usize,
-    card: HeiwuCard,
+impl From<HeiwuCard> for CardFace {
+    fn from(card: HeiwuCard) -> Self {
+        DoudizhuCard(card.0).into()
+    }
 }
 
-#[derive(Component)]
-pub(super) struct HandFace {
-    index: usize,
-    slot: Entity,
-    selected: bool,
+/// 大厅和记牌器共用规则中的点数顺序，每个点数用黑桃代表。
+pub(super) fn rank_examples() -> Vec<HeiwuCard> {
+    let mut deck = build_deck();
+    deck.sort_unstable_by_key(|card| Reverse((card.strength(), card.0)));
+    deck.dedup_by_key(|card| card.rank());
+    deck
 }
 
 pub(super) fn render_hand(
@@ -38,109 +35,31 @@ pub(super) fn render_hand(
     interactive: bool,
     assets: &UiAssets,
 ) {
-    let layout = TrickCardLayout::default();
-    let reveal = 29.0 * game_side_control_scale();
-    for (index, &card) in game.hand.iter().rev().enumerate() {
-        let slot = commands.keyed_child(
-            row,
-            format!("card:{}", card.0),
-            (Node {
-                width: px(if index + 1 == game.hand.len() {
-                    layout.width
-                } else {
-                    reveal
-                }),
-                height: px(layout.height + 20.0 * game_side_control_scale()),
-                flex_shrink: 0.0,
-                ..default()
-            },),
-        );
-        if interactive {
-            commands.entity(slot).insert((
-                Button,
-                RelativeCursorPosition::default(),
-                HandSlot { index, card },
-                UiAction::Heiwu(HeiwuUiAction::Card),
-            ));
-        }
-        let initial_highlight = HandCardHighlight::new(0.0, 0.0, false, 0.0);
-        commands.keyed_child(
-            slot,
-            "face",
-            (
-                Node {
-                    position_type: PositionType::Absolute,
-                    bottom: px(0),
-                    width: px(layout.width),
-                    height: px(layout.height),
-                    border: UiRect::all(px(1)),
-                    border_radius: BorderRadius::all(px(4)),
-                    ..default()
-                },
-                BorderColor::default(),
-                initial_highlight.outline(),
-                initial_highlight.shadow(),
-                ImageNode::new(assets.playing_cards.face(DoudizhuCard(card.0))),
-                Pickable::IGNORE,
-                ZIndex(index as i32),
-                HandFace {
-                    index,
-                    slot,
-                    selected: interactive && state.selected.contains(&card),
-                },
-            ),
-        );
+    let cards: Vec<_> = game.hand.iter().rev().copied().collect();
+    HandRow {
+        cards: &cards,
+        selected: &state.selected,
+        animations: &state.animations,
+        size: CardSize::QiGuiHand,
+        reveal: qigui_hand_card_reveal(cards.len()),
+        hover_reveal: 44.0 * game_side_control_scale(),
+        interactive,
     }
+    .render(commands, row, assets);
 }
 
-pub(super) fn render_play(
-    commands: &mut UiComposer,
-    row: Entity,
-    cards: &[HeiwuCard],
-    available_width: f32,
-    assets: &UiAssets,
-) {
-    let layout = TrickCardLayout::default();
-    let width = layout.width * 0.76;
-    let height = layout.height * 0.76;
-    let reveal = layout
-        .reveal
-        .min((available_width - width) / cards.len().saturating_sub(1).max(1) as f32);
-    let mut sorted = cards.to_vec();
-    sorted.sort_unstable_by_key(|card| (card.strength(), *card));
-    for (index, card) in sorted.into_iter().rev().enumerate() {
-        commands.child(
-            row,
-            (
-                Node {
-                    width: px(width),
-                    height: px(height),
-                    flex_shrink: 0.0,
-                    margin: UiRect::right(px(if index + 1 < cards.len() {
-                        reveal - width
-                    } else {
-                        0.0
-                    })),
-                    border_radius: BorderRadius::all(px(4)),
-                    ..default()
-                },
-                ImageNode::new(assets.playing_cards.face(DoudizhuCard(card.0))),
-                Pickable::IGNORE,
-                ZIndex(index as i32),
-            ),
-        );
-    }
-}
-
-pub(super) fn drag_selection(
-    mouse: Res<ButtonInput<MouseButton>>,
+pub(super) fn queue_deal(
+    mut commands: Commands,
     client: Option<Res<ClientResource>>,
-    mut drag: ResMut<CardDragSelection>,
+    assets: Res<UiAssets>,
     mut state: ResMut<HeiwuUiState>,
     mut ui: ResMut<UiState>,
-    slots: Query<(&PickingInteraction, &RelativeCursorPosition, &HandSlot)>,
 ) {
-    let Some(client) = client else {
+    if !state.pending_deal {
+        return;
+    }
+    state.pending_deal = false;
+    let Some(client) = client.as_deref() else {
         return;
     };
     let Some(game) = client
@@ -151,75 +70,104 @@ pub(super) fn drag_selection(
     else {
         return;
     };
-    if client.0.model().is_spectating() || !can_select(game) {
-        drag.active = false;
+    if !can_control(client, game) || !game.played.is_empty() {
         return;
     }
-    let pressed = slots
-        .iter()
-        .filter(|(interaction, _, _)| **interaction == PickingInteraction::Pressed)
-        .max_by_key(|(_, _, slot)| slot.index)
-        .map(|(_, _, slot)| (slot.index, slot.card));
-    let hovered = slots
-        .iter()
-        .filter(|(_, cursor, _)| cursor.cursor_over())
-        .map(|(_, _, slot)| slot.index)
-        .max();
-    ui.dirty |= update_drag_selection(
-        &mouse,
-        &mut drag,
-        &mut state.selected,
-        pressed,
-        hovered,
-        slots.iter().map(|(_, _, slot)| (slot.index, slot.card)),
-    );
-}
-
-#[derive(QueryData)]
-#[query_data(mutable)]
-pub(super) struct HandFaceStyle {
-    face: &'static HandFace,
-    transform: &'static mut UiTransform,
-    image: &'static mut ImageNode,
-    border: &'static mut BorderColor,
-    outline: &'static mut Outline,
-    shadow: &'static mut BoxShadow,
-}
-
-pub(super) fn animate_selection(
-    time: Res<Time>,
-    drag: Res<CardDragSelection>,
-    slots: Query<&PickingInteraction, With<HandSlot>>,
-    mut faces: Query<HandFaceStyle>,
-) {
-    let pulse = 0.62 + 0.38 * (time.elapsed_secs() * 3.3).sin();
-    for mut style in &mut faces {
-        let hovered = slots
-            .get(style.face.slot)
-            .is_ok_and(|interaction| *interaction != PickingInteraction::None);
-        let preview = drag.contains(style.face.index);
-        let selected = if preview {
-            drag.select
-        } else {
-            style.face.selected
-        };
-        let lift = if style.face.selected {
-            -19.0
-        } else if hovered {
-            -5.0
-        } else {
-            0.0
-        } * game_side_control_scale();
-        let current = match style.transform.translation.y {
-            Val::Px(current) => current,
-            _ => 0.0,
-        };
-        style.transform.translation.y = px(advance_towards(current, lift, 0.35));
-        HandCardHighlight::new(f32::from(hovered), f32::from(selected), selected, pulse).apply(
-            &mut style.image,
-            &mut style.border,
-            &mut style.outline,
-            &mut style.shadow,
+    for (index, &card) in game.hand.iter().rev().enumerate() {
+        let delay = index as f32 * 0.035;
+        state.animations.insert(
+            card,
+            CardAnimationState {
+                dealing: true,
+                deal_elapsed: -delay,
+                ..default()
+            },
         );
+        if !assets.audio.deal_sounds.is_empty() {
+            commands.spawn(PendingDealSound {
+                remaining: delay,
+                variant: fastrand::usize(..assets.audio.deal_sounds.len()),
+            });
+        }
+    }
+    ui.dirty = true;
+}
+
+pub(super) fn animate(
+    time: Res<Time>,
+    mut motion: HandRowMotion<HeiwuCard>,
+    mut state: ResMut<HeiwuUiState>,
+    mut ui: ResMut<UiState>,
+) {
+    let state = &mut *state;
+    let dealing = state.dealing();
+    motion.animate(&state.selected, &mut state.animations);
+    if state.history.advance(time.delta_secs()) || (dealing && !state.dealing()) {
+        ui.dirty = true;
+    }
+}
+
+pub(super) fn drag_selection(
+    client: Option<Res<ClientResource>>,
+    mut input: HandRowInput<HeiwuCard>,
+    mouse: Res<ButtonInput<MouseButton>>,
+    modal: ModalInputScope,
+    mut state: ResMut<HeiwuUiState>,
+    mut ui: ResMut<UiState>,
+) {
+    let Some(client) = client.as_deref() else {
+        return;
+    };
+    let Some(game) = client
+        .0
+        .model()
+        .game_snapshot()
+        .and_then(GameSnapshot::heiwu)
+    else {
+        return;
+    };
+    if !can_control(client, game)
+        || !can_select(game)
+        || state.dealing()
+        || ui.leaving_room
+        || ui.settings.open
+        || modal.top().is_some()
+        || state.counter.drag.grab.is_some()
+    {
+        input.cancel();
+        return;
+    }
+    let changed = if mouse.just_pressed(MouseButton::Right) {
+        input.cancel();
+        let changed = !state.selected.is_empty() || state.history.showing();
+        state.selected.clear();
+        changed
+    } else {
+        let target = if can_act(game) { leading(game) } else { None };
+        input.select(&mut state.selected, |selection| {
+            refine_drag(selection, target)
+        })
+    };
+    if changed {
+        state.history.hide();
+        ui.dirty = true;
+    }
+}
+
+fn refine_drag(selection: &mut HashSet<HeiwuCard>, target: Option<&[HeiwuCard]>) {
+    let cards: Vec<_> = selection.iter().copied().collect();
+    if can_play(&cards, target) {
+        return;
+    }
+    // 在滑过的牌中优先保留最长的合法顺子或连对，不替玩家额外选中黑桃 5。
+    if let Some(run) = hint_options(&cards, target).into_iter().find(|run| {
+        classify_pattern(run).is_some_and(|play| {
+            matches!(
+                play.kind,
+                DoudizhuPlayKind::Straight | DoudizhuPlayKind::Pairs
+            )
+        })
+    }) {
+        *selection = run.into_iter().collect();
     }
 }

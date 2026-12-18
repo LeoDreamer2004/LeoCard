@@ -1,122 +1,21 @@
-use super::{HeiwuUiAction, actions, cards, counter, table};
+use super::lobby;
+use super::state::{HeiwuUiState, can_act};
+use super::table::HeiwuTable;
 use crate::app::games::{
-    GameActionPrompt, GameDescriptor, GameLobbyContext, GameLobbyRules, GameMetadata, GameScreen,
-    GameTableContext, GameUiLifecycle, HandSelection,
+    GameActionPrompt, GameLobbyContext, GameScreen, GameTableContext, GameUiLifecycle,
 };
-use crate::app::presentation::CardCounterWindowState;
-use crate::app::runtime::{ClientResource, ClientUpdateSet};
-use crate::app::shell::{
-    CozyDropdown, CozyDropdownOption, LobbyPage, LobbyPageConfig, SocialUiState, UiAction,
-    UiActionSet,
-};
+use crate::app::presentation::PlayEffectState;
+use crate::app::runtime::ClientResource;
+use crate::app::shell::SocialUiState;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
-use leocard_heiwu::{HeiwuCard, HeiwuRuleSet};
-use leocard_platform::is_mobile;
-use leocard_protocol::{GameKind, GameSnapshot, HeiwuSnapshot, LobbySnapshot, MatchId};
-use leocard_ui::{DraggableWindowOwner, DraggableWindowState, UiComposer, drag_draggable_window};
-use std::collections::HashSet;
-
-impl GameMetadata for HeiwuRuleSet {
-    const DESCRIPTOR: GameDescriptor = GameDescriptor {
-        kind: GameKind::Heiwu,
-        title: "黑五",
-        description: "黑桃五与庄家搭档 逆时针出牌",
-    };
-}
-
-impl GameLobbyRules for HeiwuRuleSet {
-    fn seat_count(&self) -> u8 {
-        self.players()
-    }
-
-    fn accepts_player_count(&self, count: u8) -> bool {
-        count == self.players()
-    }
-
-    fn lobby_rule_labels(&self) -> [String; 3] {
-        [
-            format!("{} 人一副牌", self.players()),
-            "只有 5 能压 5".to_owned(),
-            "三张起顺 两对起连".to_owned(),
-        ]
-    }
-}
-
-#[derive(Resource)]
-pub(super) struct HeiwuUiState {
-    match_id: Option<MatchId>,
-    pub(super) selected: HashSet<HeiwuCard>,
-    pub(super) mode_menu_open: bool,
-    pub(super) counter: CardCounterWindowState,
-}
-
-impl Default for HeiwuUiState {
-    fn default() -> Self {
-        let mut counter = CardCounterWindowState::default();
-        if is_mobile() {
-            counter.drag.position.y = 34.0;
-        }
-        Self {
-            match_id: None,
-            selected: HashSet::new(),
-            mode_menu_open: false,
-            counter,
-        }
-    }
-}
-
-impl HandSelection for HeiwuUiState {
-    type Card = HeiwuCard;
-
-    fn selected_cards(&self) -> &HashSet<HeiwuCard> {
-        &self.selected
-    }
-
-    fn selected_cards_mut(&mut self) -> &mut HashSet<HeiwuCard> {
-        &mut self.selected
-    }
-}
-
-impl DraggableWindowOwner for HeiwuUiState {
-    fn window_state(&mut self) -> &mut DraggableWindowState {
-        &mut self.counter.drag
-    }
-}
-
-pub(super) fn can_select(game: &HeiwuSnapshot) -> bool {
-    game.result.is_none()
-        && game
-            .players
-            .iter()
-            .any(|view| view.player.id == game.you && !view.auto_play && view.remaining > 0)
-}
-
-pub(super) fn can_act(game: &HeiwuSnapshot) -> bool {
-    can_select(game) && game.current_player == Some(game.you)
-}
-
-pub(crate) struct HeiwuPlugin;
-
-impl Plugin for HeiwuPlugin {
-    fn build(&self, app: &mut App) {
-        app.init_resource::<HeiwuUiState>()
-            .add_systems(
-                Update,
-                (drag_draggable_window::<HeiwuUiState>, cards::drag_selection)
-                    .chain()
-                    .in_set(ClientUpdateSet::Input)
-                    .before(UiActionSet),
-            )
-            .add_systems(Update, counter::sync_counter.in_set(ClientUpdateSet::Sync))
-            .add_systems(Update, actions::dispatch_actions.in_set(UiActionSet))
-            .add_systems(Update, cards::animate_selection);
-    }
-}
+use leocard_protocol::{GameKind, HeiwuSnapshot, LobbySnapshot};
+use leocard_ui::UiComposer;
 
 #[derive(SystemParam)]
 pub(crate) struct HeiwuScreen<'w> {
     ui: ResMut<'w, HeiwuUiState>,
+    effects: Res<'w, PlayEffectState>,
 }
 
 impl GameScreen for HeiwuScreen<'_> {
@@ -129,16 +28,7 @@ impl GameScreen for HeiwuScreen<'_> {
         lobby: &LobbySnapshot,
         context: GameLobbyContext<'_>,
     ) {
-        let rules = *lobby.rules.heiwu().expect("heiwu lobby rules");
-        LobbyPage::spawn(
-            commands,
-            root,
-            context.client,
-            lobby,
-            context.assets,
-            context.avatars,
-            LobbyPageConfig::new("黑五配置").mode(mode_dropdown(rules), self.ui.mode_menu_open),
-        );
+        lobby::render(commands, root, lobby, self.ui.mode_menu_open, context);
     }
 
     fn render_table(
@@ -148,45 +38,23 @@ impl GameScreen for HeiwuScreen<'_> {
         game: &Self::Snapshot,
         context: GameTableContext<'_>,
     ) {
-        table::render(commands, root, game, &self.ui, context);
-    }
-}
-
-fn mode_dropdown(selected: HeiwuRuleSet) -> CozyDropdown {
-    CozyDropdown {
-        label: selected.label(),
-        toggle_action: UiAction::Heiwu(HeiwuUiAction::ToggleModeMenu),
-        close_action: UiAction::Heiwu(HeiwuUiAction::CloseModeMenu),
-        options: [HeiwuRuleSet::Three, HeiwuRuleSet::Four]
-            .into_iter()
-            .map(|rules| CozyDropdownOption {
-                label: rules.label(),
-                selected: rules == selected,
-                action: Some(UiAction::Heiwu(HeiwuUiAction::SelectMode(rules))),
-            })
-            .collect(),
+        HeiwuTable {
+            game,
+            state: &self.ui,
+            effects: &self.effects,
+            context,
+        }
+        .render(commands, root);
     }
 }
 
 impl GameUiLifecycle for HeiwuScreen<'_> {
     fn reconcile(&mut self, client: Option<&ClientResource>, _social: &mut SocialUiState) {
-        let game = client
-            .filter(|client| !client.0.model().is_spectating())
-            .and_then(|client| client.0.model().game_snapshot())
-            .and_then(GameSnapshot::heiwu);
         if client
             .and_then(|client| client.0.model().lobby())
             .is_none_or(|lobby| lobby.game != GameKind::Heiwu)
         {
             self.ui.mode_menu_open = false;
-        }
-        let match_id = game.map(|game| game.match_id);
-        if self.ui.match_id != match_id {
-            self.ui.clear_selection();
-            self.ui.match_id = match_id;
-        }
-        if let Some(game) = game {
-            self.ui.selected.retain(|card| game.hand.contains(card));
         }
     }
 }

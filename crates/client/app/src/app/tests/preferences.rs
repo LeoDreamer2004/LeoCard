@@ -1,5 +1,6 @@
 use super::prelude::*;
-use leocard_client::{ControlPreferences, GlobalPreferences};
+use leocard_client::{ControlPreferences, GlobalPreferences, HeiwuPreferences};
+use leocard_heiwu::HeiwuRuleSet;
 use leocard_mahjong::{MahjongMatchLength, MahjongRuleSet};
 use leocard_protocol::{PlayerGender, TABLE_SEAT_COUNT};
 use leocard_qigui523::{QiGuiRuleSet, QiGuiTimeControl};
@@ -39,6 +40,7 @@ fn preferences_round_trip_including_avatar() {
             qigui_action_voices: false,
             doudizhu_action_voices: true,
             guandan_action_voices: false,
+            heiwu_action_voices: false,
         },
         games: GamePreferences {
             qigui523: QiGui523Preferences {
@@ -97,6 +99,9 @@ fn preferences_round_trip_including_avatar() {
             mc_guess: Default::default(),
             doudizhu: Default::default(),
             guandan: Default::default(),
+            heiwu: HeiwuPreferences {
+                host_rules: HeiwuRuleSet::Three,
+            },
         },
     };
     let encoded = postcard::to_allocvec(&saved).unwrap();
@@ -119,6 +124,8 @@ fn preferences_round_trip_including_avatar() {
     assert!(decoded.global.power_saving);
     assert!(decoded.global.controls.mahjong_right_click_draw_discard);
     assert!(!decoded.global.guandan_action_voices);
+    assert!(!decoded.global.heiwu_action_voices);
+    assert_eq!(decoded.games.heiwu.host_rules, HeiwuRuleSet::Three);
     assert_eq!(decoded.global.gender, PlayerGender::Female);
     assert_eq!(
         decoded.global.mahjong_table_felt_path,

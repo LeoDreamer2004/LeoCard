@@ -1,8 +1,9 @@
+use super::players::profile;
 use super::screen::HeiwuScreen;
+use super::state::can_control;
 use crate::app::games::{GameSummary, GameTableContext};
 use crate::app::presentation::{
-    PlayerMenuProfile, RankedSummary, SummaryDescriptor, SummaryPlayer, SummaryRows,
-    add_ranked_summary,
+    RankedSummary, SummaryDescriptor, SummaryPlayer, SummaryRows, add_ranked_summary,
 };
 use crate::app::shell::{SummaryActions, add_summary_actions};
 use bevy::prelude::*;
@@ -19,29 +20,34 @@ pub(super) fn render(
     let Some(result) = &game.result else {
         return;
     };
-    let own = context.client.0.model().you();
-    let can_control = own == Some(game.you) && !context.client.0.model().is_spectating();
-    let next_dealer = game
-        .players
-        .iter()
-        .find(|view| view.player.id == result.next_dealer)
-        .expect("next dealer is seated");
-    let outcome = match result.outcome {
-        HeiwuOutcome::RedDealer => "红庄 独庄获胜",
-        HeiwuOutcome::BlackDealer => "黑庄 闲家获胜",
+    let can_control = can_control(context.client, game);
+    let name = |id| {
+        game.players
+            .iter()
+            .find(|view| view.player.id == id)
+            .map_or("", |view| view.player.name.as_str())
+    };
+    let title = match result.outcome {
+        HeiwuOutcome::RedDealer => "红庄  独庄获胜",
+        HeiwuOutcome::BlackDealer => "黑庄  闲家获胜",
         HeiwuOutcome::DealerTeamWins => "庄家阵营获胜",
         HeiwuOutcome::OtherTeamWins => "闲家阵营获胜",
         HeiwuOutcome::Draw => "平局",
     };
-    let black_five = game
-        .players
-        .iter()
-        .find(|view| view.player.id == result.black_five)
-        .expect("black five is seated");
-    let caption = format!(
-        "{outcome}  黑五 {}  下局庄家 {}",
-        black_five.player.name, next_dealer.player.name
-    );
+    let roles = if game.dealer == result.black_five {
+        format!("独庄 {}", name(game.dealer))
+    } else {
+        format!(
+            "庄家 {}    黑五 {}",
+            name(game.dealer),
+            name(result.black_five)
+        )
+    };
+    let caption = if result.next_dealer == game.dealer {
+        format!("{roles}    庄家连庄")
+    } else {
+        format!("{roles}    下局庄家 {}", name(result.next_dealer))
+    };
     let actions = add_ranked_summary(
         commands,
         table,
@@ -51,19 +57,7 @@ pub(super) fn render(
                 .iter()
                 .map(|view| SummaryPlayer {
                     id: view.player.id,
-                    profile: PlayerMenuProfile {
-                        name: &view.player.name,
-                        avatar: if own == Some(view.player.id) {
-                            context.avatars.local.as_ref()
-                        } else {
-                            view.player
-                                .avatar
-                                .and_then(|id| context.avatars.remote.get(&id))
-                        },
-                        reference_points: view.player.reference_points,
-                        completed_games: view.player.completed_games,
-                        game_profiles: &view.player.game_profiles,
-                    },
+                    profile: profile(view, context),
                     ready: view.ready,
                 })
                 .collect(),
@@ -79,7 +73,7 @@ pub(super) fn render(
                     .collect(),
             ),
             reference_changes: &[],
-            title: "本局结算",
+            title,
             caption: &caption,
         },
         context.assets,
@@ -115,7 +109,7 @@ impl GameSummary for HeiwuScreen<'_> {
             settlement_index: None,
             entry_count: game.players.len(),
             nonnegative_outcome,
-            reveal_duration: 1.2,
+            reveal_duration: 0.4,
         })
     }
 

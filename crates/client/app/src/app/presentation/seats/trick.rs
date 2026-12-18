@@ -90,11 +90,10 @@ impl TrickSeatLayout {
 
     pub(crate) fn spawn(self, commands: &mut UiComposer, parent: Entity) -> Entity {
         let slot = spawn_node(commands, parent, self.node, None);
-        if self.offset_y != 0.0 {
-            commands
-                .entity(slot)
-                .insert(UiTransform::from_translation(Val2::px(0.0, self.offset_y)));
-        }
+        // 复用侧席节点时，上下席也要写回零偏移。
+        commands
+            .entity(slot)
+            .insert(UiTransform::from_translation(Val2::px(0.0, self.offset_y)));
         slot
     }
 }

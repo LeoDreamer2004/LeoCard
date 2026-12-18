@@ -1,5 +1,6 @@
 use super::actions::HeiwuUiAction;
-use super::screen::HeiwuUiState;
+use super::cards::rank_examples;
+use super::state::{HeiwuUiState, can_control};
 use crate::app::games::{CardCounter, CounterRows};
 use crate::app::presentation::{
     ACCENT, CardCounterCell, CardCounterWindowState, TEXT, add_card_counter_window,
@@ -8,30 +9,37 @@ use crate::app::presentation::{
 use crate::app::runtime::{ClientResource, UiAssets};
 use crate::app::shell::{UiAction, UiState};
 use bevy::prelude::*;
+use bevy::window::PrimaryWindow;
 use leocard_client::{PlayerEconomy, PropId};
-use leocard_doudizhu::DoudizhuCard;
 use leocard_heiwu::HeiwuCard;
-use leocard_platform::is_mobile;
 use leocard_protocol::{GameSnapshot, HeiwuSnapshot};
 use leocard_ui::{DrawerSwitch, SwitchDrawer, UiComposer};
 use std::array;
 
-const DISPLAY_RANKS: [u8; 13] = [2, 0, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 1];
-
 pub(super) fn sync_counter(
     client: Option<Res<ClientResource>>,
     economy: Res<PlayerEconomy>,
+    windows: Query<&Window, With<PrimaryWindow>>,
+    scale: Res<UiScale>,
     mut state: ResMut<HeiwuUiState>,
     mut ui: ResMut<UiState>,
 ) {
     let active = client.as_deref().is_some_and(|client| {
-        let model = client.0.model();
-        !model.is_spectating()
-            && model
-                .game_snapshot()
-                .and_then(GameSnapshot::heiwu)
-                .is_some_and(|game| game.result.is_none() && model.you() == Some(game.you))
+        client
+            .0
+            .model()
+            .game_snapshot()
+            .and_then(GameSnapshot::heiwu)
+            .is_some_and(|game| game.result.is_none() && can_control(client, game))
     }) && economy.active(PropId::CardCounter);
+    if active && let Ok(window) = windows.single() {
+        let counter = &mut state.counter;
+        let right = (window.width() / scale.0 - counter.width() - 12.0).max(0.0);
+        if !counter.active || counter.drag.position.x > right + 12.0 {
+            counter.drag.position.x = right;
+            ui.dirty = true;
+        }
+    }
     if state.counter.active != active {
         state.counter.active = active;
         state.counter.drag.grab = None;
@@ -68,14 +76,14 @@ pub(super) fn render(
         .entity(drawer)
         .entry::<Node>()
         .and_modify(|mut node| {
-            node.bottom = px(if is_mobile() { 340 } else { 264 });
+            node.bottom = px(150);
         });
     if ui.counter.enabled {
         add_card_counter_window::<HeiwuUiState>(
             commands,
             viewport,
             ui.counter_window(),
-            ui.counter_rows(game, assets),
+            ui.counter_rows(game),
             assets,
         );
     }
@@ -88,24 +96,26 @@ impl CardCounter for HeiwuUiState {
         &self.counter
     }
 
-    fn counter_rows(&self, game: &Self::Context, assets: &UiAssets) -> CounterRows {
+    fn counter_rows(&self, game: &Self::Context) -> CounterRows {
         let remaining = remaining_cards(&game.hand, &game.played);
+        let ranks = rank_examples();
         [3, 2, 1, 0].map(|suit| {
             array::from_fn(|column| {
+                // 大小王在 5 后面共用一列。
                 let card = if column == 1 {
                     match suit {
-                        3 => 53,
-                        1 => 52,
+                        3 => ranks[1],
+                        1 => ranks[2],
                         _ => return None,
                     }
                 } else {
-                    let rank_index = column - usize::from(column > 1);
-                    DISPLAY_RANKS[rank_index] * 4 + suit
+                    let rank = ranks[column + usize::from(column > 1)].rank();
+                    HeiwuCard(rank * 4 + suit)
                 };
                 Some(CardCounterCell {
-                    image: assets.playing_cards.face(DoudizhuCard(card)),
-                    remaining: remaining[usize::from(card)],
-                    color: if card == HeiwuCard::SPADE_FIVE.0 {
+                    face: card.into(),
+                    remaining: remaining[usize::from(card.0)],
+                    color: if card == HeiwuCard::SPADE_FIVE {
                         ACCENT
                     } else {
                         TEXT

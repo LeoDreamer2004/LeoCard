@@ -61,6 +61,7 @@ pub(crate) enum SettingsUiAction {
     ToggleQiGuiActionVoices,
     ToggleDoudizhuActionVoices,
     ToggleGuandanActionVoices,
+    ToggleHeiwuActionVoices,
     ToggleMcGuessBackground,
     ChooseTableFelt(TableSurfaceKind),
     UseDefaultTableFelt(TableSurfaceKind),
@@ -275,6 +276,12 @@ impl UiActionHandler<SettingsUiActionContext<'_>> for SettingsUiAction {
             }
             SettingsUiAction::ToggleGuandanActionVoices => {
                 appearance.guandan_action_voices = !appearance.guandan_action_voices;
+                if let Err(error) = save_appearance_preferences(appearance) {
+                    warn!("{error}");
+                }
+            }
+            SettingsUiAction::ToggleHeiwuActionVoices => {
+                appearance.heiwu_action_voices = !appearance.heiwu_action_voices;
                 if let Err(error) = save_appearance_preferences(appearance) {
                     warn!("{error}");
                 }

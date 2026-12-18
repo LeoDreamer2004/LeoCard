@@ -2,12 +2,11 @@ use crate::app::runtime::ClientResource;
 use crate::app::shell::UiState;
 use bevy::prelude::*;
 use leocard_client::{PlayerEconomy, PropId};
-use leocard_game_common::PlayerId;
 use leocard_mahjong::{
-    MahjongMeld, MahjongRuleSet, MahjongScoreInput, MahjongScoreResult, MahjongTileKind,
-    MahjongWinContext, MahjongWinSource,
+    MahjongMeld, MahjongScoreInput, MahjongScoreResult, MahjongTileKind, MahjongWinContext,
+    MahjongWinSource,
 };
-use leocard_protocol::{GameSnapshot, MahjongSnapshot};
+use leocard_protocol::{GameSnapshot, MahjongPlayerView, MahjongSnapshot};
 
 #[derive(Resource, Default)]
 pub(crate) struct MahjongFanCalculator {
@@ -41,19 +40,18 @@ pub(super) struct WaitScores {
     pub discard: MahjongScoreResult,
 }
 
-pub(super) struct WaitScoreCalculator {
-    rules: MahjongRuleSet,
-    context: MahjongWinContext,
+enum WaitTiming {
+    CurrentDiscard,
+    NextTile { discarded: Option<MahjongTileKind> },
+}
+
+pub(in super::super) struct WaitScoreCalculator<'a> {
+    game: &'a MahjongSnapshot,
     exposed: [u8; 34],
 }
 
-impl WaitScoreCalculator {
-    pub fn new(game: &MahjongSnapshot) -> Self {
-        let own = game
-            .players
-            .iter()
-            .find(|player| player.player.id == game.you)
-            .expect("麻将快照必须包含自己");
+impl<'a> WaitScoreCalculator<'a> {
+    pub fn new(game: &'a MahjongSnapshot) -> Self {
         let mut exposed = [0; 34];
         for discard in game
             .discards
@@ -71,42 +69,91 @@ impl WaitScoreCalculator {
                 }
             }
         }
-        Self {
-            rules: game.rules,
+        Self { game, exposed }
+    }
+
+    fn discard_input(
+        &self,
+        player: &MahjongPlayerView,
+        concealed: &[MahjongTileKind],
+        melds: &[MahjongMeld],
+        winning_tile: MahjongTileKind,
+        timing: WaitTiming,
+    ) -> MahjongScoreInput {
+        let index = winning_tile.index34().expect("听牌候选不包含花牌");
+        let exposed = self.exposed[index];
+        let (last_wall_tile, last_of_kind) = match timing {
+            WaitTiming::CurrentDiscard => {
+                // 待响应的弃牌已在牌河中，判断和绝张时不能把它本身算进去。
+                let pending =
+                    self.game.pending_claim.as_ref().is_some_and(|claim| {
+                        !claim.robbing_kong && claim.tile.kind() == winning_tile
+                    });
+                (self.game.wall_len == 0, exposed >= 3 + u8::from(pending))
+            }
+            WaitTiming::NextTile { discarded } => {
+                // 悬停提示预测下一张牌，自己的弃牌同样属于公开牌。
+                let visible = exposed + u8::from(discarded == Some(winning_tile));
+                (self.game.wall_len <= 1, visible >= 3)
+            }
+        };
+        MahjongScoreInput {
+            concealed: concealed.iter().copied().chain([winning_tile]).collect(),
+            melds: melds.to_vec(),
+            winning_tile,
             context: MahjongWinContext {
-                declared_ready: own.declared_ready,
-                source: MahjongWinSource::SelfDraw,
-                seat_wind: own.seat_wind,
-                prevalent_wind: game.prevalent_wind,
-                // 假设取得下一张牌，不预判未来补杠、抢杠或补花。
-                last_wall_tile: game.wall_len <= 1,
-                last_of_kind: false,
-                flower_count: own.flowers.len() as u8,
+                declared_ready: player.declared_ready,
+                source: MahjongWinSource::Discard(self.game.current_player),
+                seat_wind: player.seat_wind,
+                prevalent_wind: self.game.prevalent_wind,
+                last_wall_tile,
+                last_of_kind,
+                flower_count: player.flowers.len() as u8,
             },
-            exposed,
         }
     }
 
-    pub fn calculate(
+    fn score(&self, input: &MahjongScoreInput) -> MahjongScoreResult {
+        self.game
+            .rules
+            .score_hand(input)
+            .expect("结构听牌必须能够算番")
+    }
+
+    pub fn discard_score(
         &self,
+        player: &MahjongPlayerView,
+        concealed: &[MahjongTileKind],
+        melds: &[MahjongMeld],
+        winning_tile: MahjongTileKind,
+    ) -> MahjongScoreResult {
+        self.score(&self.discard_input(
+            player,
+            concealed,
+            melds,
+            winning_tile,
+            WaitTiming::CurrentDiscard,
+        ))
+    }
+
+    pub(super) fn calculate(
+        &self,
+        player: &MahjongPlayerView,
         concealed: &[MahjongTileKind],
         melds: &[MahjongMeld],
         winning_tile: MahjongTileKind,
         discarded: Option<MahjongTileKind>,
     ) -> WaitScores {
-        let index = winning_tile.index34().expect("听牌候选不包含花牌");
-        let mut context = self.context;
-        // 悬停提示模拟打出该牌后听牌，自己的弃牌同样属于公开牌。
-        context.last_of_kind = self.exposed[index] + u8::from(discarded == Some(winning_tile)) >= 3;
-        let mut input = MahjongScoreInput {
-            concealed: concealed.iter().copied().chain([winning_tile]).collect(),
-            melds: melds.to_vec(),
+        let mut input = self.discard_input(
+            player,
+            concealed,
+            melds,
             winning_tile,
-            context,
-        };
-        let self_draw = self.rules.score_hand(&input).expect("结构听牌必须能够算番");
-        input.context.source = MahjongWinSource::Discard(PlayerId(0));
-        let discard = self.rules.score_hand(&input).expect("结构听牌必须能够算番");
+            WaitTiming::NextTile { discarded },
+        );
+        let discard = self.score(&input);
+        input.context.source = MahjongWinSource::SelfDraw;
+        let self_draw = self.score(&input);
         WaitScores { self_draw, discard }
     }
 }

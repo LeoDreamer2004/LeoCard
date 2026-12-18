@@ -19,7 +19,7 @@ pub(crate) struct MahjongTileMaterial {
     /// xy: 局部光照方向；z: 同牌提示；w: 牌体相对屏幕的实际旋转角。
     #[uniform(0)]
     pub lighting: Vec4,
-    /// rgb: 状态蒙版颜色；w: 强度，优先于同牌提示。
+    /// rgb: 状态蒙版颜色；w: 强度。
     #[uniform(0)]
     pub highlight: Vec4,
     /// 牌体离桌高度，用于牌体投影与落地阴影，不叠加矩形 UI 阴影。
@@ -48,6 +48,48 @@ pub(crate) struct MahjongTileMaterial {
     #[texture(3)]
     #[sampler(4)]
     pub height: Handle<Image>,
+}
+
+impl MahjongTileMaterial {
+    /// 使用与投影着色器相同的局部射线和倒角，排除绘制区域里的透明留白和阴影。
+    pub(crate) fn contains_projected_point(&self, pixel: Vec2) -> bool {
+        if !self.table_projection || self.ray_origin.w <= 0.0 {
+            return false;
+        }
+        let offset = pixel - self.paint_bounds.xy();
+        let size = self.paint_bounds.zw();
+        // 悬停抬起的牌保留到桌面的命中范围，避免指针停在下沿时反复抬起和落下。
+        let lift = if self.params.x > 0.0 {
+            (self.ray_origin.w - self.box_half_size.y).max(0.0)
+        } else {
+            0.0
+        };
+        if lift == 0.0 && (!offset.cmpge(Vec2::ZERO).all() || !offset.cmple(size).all()) {
+            return false;
+        }
+        let uv = offset / size - Vec2::splat(0.5);
+        let extension = Vec3::Y * (lift * 0.5);
+        let origin = self.ray_origin.truncate() + extension;
+        let ray = self.ray_forward.truncate()
+            + self.ray_right.truncate() * uv.x
+            + self.ray_down.truncate() * uv.y;
+        let half = self.box_half_size.truncate() + extension;
+        let mut near = 0.0_f32;
+        let mut far = f32::INFINITY;
+        let mut clip = |center: Vec3, direction: Vec3, extent: Vec3| {
+            let direction = direction.signum() * direction.abs().max(Vec3::splat(1e-6));
+            let a = (-extent - center) / direction;
+            let b = (extent - center) / direction;
+            near = near.max(a.min(b).max_element());
+            far = far.min(a.max(b).min_element());
+        };
+        clip(origin, ray, half);
+        // 每对坐标轴上的两组对角平面，共裁去 12 条棱角。
+        let bevel = half + half.yzx() - Vec3::splat(self.box_half_size.w);
+        clip(origin + origin.yzx(), ray + ray.yzx(), bevel);
+        clip(origin - origin.yzx(), ray - ray.yzx(), bevel);
+        near <= far
+    }
 }
 
 /// Layout, picking and animations stay on the tile; its padded painting surface can cast a shadow outside it.
@@ -112,6 +154,7 @@ pub(crate) enum MahjongTileHighlight {
     #[default]
     None,
     Red,
+    Yellow,
     Disabled,
 }
 
@@ -120,6 +163,7 @@ impl MahjongTileHighlight {
         match self {
             Self::None => Vec4::ZERO,
             Self::Red => Vec4::new(1.0, 0.18, 0.16, 0.52),
+            Self::Yellow => Vec4::new(1.0, 0.80, 0.04, 0.52),
             Self::Disabled => Vec4::new(0.18, 0.19, 0.20, 0.62),
         }
     }

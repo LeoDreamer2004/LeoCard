@@ -31,8 +31,16 @@ pub(super) fn poll_network(
         return;
     };
     let before = ui.before_poll(&client.0);
+    let mut escape_applied = false;
+    let mut exit_reply = None;
     if !client.0.poll_with_events(|player, message| {
         let event = &message.event;
+        if matches!(event, ServerEvent::LeftRoom | ServerEvent::RoomClosed) {
+            exit_reply = message.in_reply_to;
+        }
+        if let ServerEvent::EscapeSettlement(receipt) = event {
+            escape_applied |= profile.apply_escape_settlement(receipt);
+        }
         if matches!(
             event,
             ServerEvent::GameSnapshot(_)
@@ -62,17 +70,23 @@ pub(super) fn poll_network(
     }) {
         return;
     }
-    sync_local_profile(client.0.model(), &mut profile, &mut page_error);
+    sync_local_profile(
+        client.0.model(),
+        &mut profile,
+        &mut page_error,
+        escape_applied,
+    );
     sync_host_rule_preferences(client.0.model(), &mut host_rules, &mut page_error);
-    ui.after_poll(&client.0, before, &mut page_error);
+    ui.after_poll(&client.0, before, &mut page_error, exit_reply);
 }
 
 fn sync_local_profile(
     model: &ClientModel,
     profile: &mut LocalPlayerProfile,
     page_error: &mut PageErrorState,
+    mut changed: bool,
 ) {
-    let mut changed = model
+    changed |= model
         .last_finished_match()
         .is_some_and(|(match_id, changes)| profile.apply_finished_match(match_id, changes));
     if let Some(profiles) = model.local_game_profiles() {

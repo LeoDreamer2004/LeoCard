@@ -112,7 +112,8 @@ impl ClientModel {
         match message.event {
             ServerEvent::RoomModerationSnapshot(snapshot) => self.moderation = Some(snapshot),
             ServerEvent::RulesSnapshot(rules) => self.rules = Some(rules),
-            ServerEvent::AchievementUnlocked(_)
+            ServerEvent::EscapeSettlement(_)
+            | ServerEvent::AchievementUnlocked(_)
             | ServerEvent::GameStarted { .. }
             | ServerEvent::RoomInfo(_)
             | ServerEvent::Notice { .. } => {}

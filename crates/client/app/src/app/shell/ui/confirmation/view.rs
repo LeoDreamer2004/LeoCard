@@ -30,7 +30,11 @@ pub(crate) fn render_confirmation(
         commands,
         overlay,
         Node {
-            width: px(440),
+            width: px(if request.alternative.is_some() {
+                500
+            } else {
+                440
+            }),
             max_width: percent(90),
             padding: UiRect::all(px(26)),
             flex_direction: FlexDirection::Column,
@@ -51,12 +55,22 @@ pub(crate) fn render_confirmation(
         Node {
             justify_content: JustifyContent::FlexEnd,
             column_gap: px(14),
+            flex_wrap: FlexWrap::Wrap,
+            row_gap: px(8),
             ..default()
         },
         None,
     );
-    if request.accept.is_some() {
-        add_cozy_button(commands, buttons, "取消", cancel, assets, px(130), 44.0);
+    if request.accept.is_some() && !request.accept_first {
+        add_cozy_button(
+            commands,
+            buttons,
+            "取消",
+            cancel.clone(),
+            assets,
+            px(130),
+            44.0,
+        );
     }
     add_cozy_button_variant(
         commands,
@@ -68,4 +82,19 @@ pub(crate) fn render_confirmation(
         44.0,
         request.accept_variant,
     );
+    if let Some(alternative) = &request.alternative {
+        add_cozy_button_variant(
+            commands,
+            buttons,
+            alternative.accept_label,
+            UiAction::Confirmation(ConfirmationUiAction::Alternative),
+            assets,
+            px(130),
+            44.0,
+            alternative.accept_variant,
+        );
+    }
+    if request.accept.is_some() && request.accept_first {
+        add_cozy_button(commands, buttons, "取消", cancel, assets, px(130), 44.0);
+    }
 }

@@ -1,7 +1,6 @@
 use super::McGuessSession;
 use crate::features::MatchSettlement;
-use leocard_game_common::guessing_reference_point_deltas;
-use leocard_mc_guess::{McGuessMode, McGuessProfileStats};
+use leocard_mc_guess::McGuessProfileStats;
 
 impl MatchSettlement for McGuessSession {
     type Outcome = ();
@@ -15,20 +14,10 @@ impl MatchSettlement for McGuessSession {
         }
         let scores: Vec<_> = state.scores().collect();
         let values: Vec<_> = scores.iter().map(|(_, score)| *score).collect();
-        let ranked_rounds = match self.rules.mode {
-            McGuessMode::TurnBased => self.rules.turn_based.rounds,
-            McGuessMode::Race | McGuessMode::Graph => 1,
-        };
-        let mut deltas =
-            guessing_reference_point_deltas(&values, ranked_rounds).expect("two to eight players");
-        if self.rules.mode == McGuessMode::Graph {
-            for delta in &mut deltas {
-                *delta = *delta * i16::from(self.rules.graph.nodes) / 16;
-                if self.rules.graph.round_robin {
-                    *delta *= 3;
-                }
-            }
-        }
+        let deltas = self
+            .rules
+            .reference_point_deltas(&values)
+            .expect("two to eight players");
         let statistics: Vec<_> = state
             .statistics()
             .map(|(player, stats)| (player, *stats))

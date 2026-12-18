@@ -1,7 +1,7 @@
 use super::{DrawGuessSession, command, join, send};
 use crate::features::GameSnapshotView;
 use leocard_draw_guess::{DrawGuessPhase, DrawGuessRuleSet};
-use leocard_protocol::{ClientCommand, DrawGuessCommand, RoomId};
+use leocard_protocol::{ClientCommand, DrawGuessCommand, GameSnapshot, RoomId};
 use std::time::Duration;
 
 fn started(rounds: u8) -> DrawGuessSession {
@@ -25,6 +25,12 @@ fn started(rounds: u8) -> DrawGuessSession {
 fn rank_and_round_awards_settle_once_and_reset_for_a_rematch() {
     for rounds in [1, 3] {
         let mut session = started(rounds);
+        let multiplier = if rounds >= 3 { 2 } else { 1 };
+        let view = GameSnapshot::DrawGuess(session.game_view(session.order[0]));
+        let points = view.escape_points().unwrap();
+        assert_eq!(points.last_place, -3 * multiplier);
+        assert_eq!(points.total_delta(), -6 * multiplier);
+        assert_eq!(points.compensation, multiplier);
         for turn in 0..u32::from(rounds) * 4 {
             let artist = turn % 4;
             command(
@@ -68,7 +74,6 @@ fn rank_and_round_awards_settle_once_and_reset_for_a_rematch() {
         }
         let finished = session.game_view(session.order[0]);
         assert!(finished.match_complete);
-        let multiplier = if rounds >= 3 { 2 } else { 1 };
         assert_eq!(
             finished
                 .reference_changes

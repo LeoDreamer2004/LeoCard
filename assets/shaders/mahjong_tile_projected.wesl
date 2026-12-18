@@ -94,7 +94,9 @@ fn projected_tile(in: UiVertexOutput) -> vec4<f32> {
         }
     }
     let overlay_strength = max(clamp(material.lighting.z,0.0,1.0)*0.52,material.highlight.w);
-    let overlay_color=select(vec3<f32>(0.39,0.76,1.0),material.highlight.rgb,material.highlight.w>0.0);
+    // 听牌同时命中同牌时，牌面显示蓝色，倒角保留红色。
+    let matching = material.lighting.z > 0.0 && decorated > 0.0;
+    let overlay_color = select(material.highlight.rgb, vec3<f32>(0.39,0.76,1.0), matching);
     color=mix(color,face_color,decorated);
     // 图案只画在平面上，状态高亮还要覆盖与牌面相接的 45° 倒角，保留侧壁原色。
     let overlay_mask = select(decorated, step(0.5, face_alignment), material.highlight.w > 0.0);

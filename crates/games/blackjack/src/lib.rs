@@ -5,6 +5,7 @@ mod game;
 #[cfg(not(target_arch = "wasm32"))]
 mod neural;
 mod profile;
+mod rating;
 mod rules;
 mod strategy;
 #[cfg(not(target_arch = "wasm32"))]
@@ -16,6 +17,7 @@ pub use game::{
     BlackjackHandResult, BlackjackHandState, BlackjackHandStatus, BlackjackPhase,
     BlackjackPlayerState, BlackjackPlayerStatistics,
 };
+pub use rating::{reference_awards, reference_point_deltas};
 pub use rules::BlackjackRuleSet;
 pub use strategy::{BlackjackAutoPlay, BlackjackBot, BlackjackObservation};
 

@@ -1,5 +1,5 @@
 use super::dice::MahjongDicePlugin;
-use super::hover::sync_fan_calculator;
+use super::hover::{pick_spread_hands, sync_fan_calculator};
 use super::input::handle_right_click_draw_discard;
 use super::{
     MahjongClaimPresentationState, MahjongFanCalculator, MahjongFanGuideScroll,
@@ -24,6 +24,7 @@ use crate::app::runtime::{ClientUpdateSet, GameEventSource, GameEvents, GameProj
 use crate::app::shell::{
     ModalAnimationSet, UiActionSet, animate_cozy_modals, scroll_modal_content,
 };
+use bevy::picking::PickingSystems;
 use bevy::prelude::*;
 use bevy::ui::UiSystems;
 use leocard_protocol::{GameEvent, GameKind, MahjongEvent};
@@ -50,6 +51,7 @@ impl Plugin for MahjongPlugin {
                 advance_mahjong_modal.in_set(ModalAnimationSet::Progress),
             )
             .add_systems(Startup, assets::load_mahjong_assets.after(MahjongAssetsSet))
+            .add_systems(PreUpdate, pick_spread_hands.in_set(PickingSystems::Backend))
             .add_systems(
                 PostUpdate,
                 capture_remote_discard_source

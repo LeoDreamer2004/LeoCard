@@ -62,6 +62,7 @@ pub(in super::super) fn add_mahjong_ready_hint(
                 ..default()
             },
             ImageNode::new(game_assets.ready_hand.clone()),
+            Pickable::default(),
             GlobalZIndex(2000),
             MahjongReadyHint,
         ),
@@ -115,10 +116,7 @@ fn add_wait_popup(
         Pickable::IGNORE,
         BoxShadow::new(Color::BLACK.with_alpha(0.4), px(1), px(5), px(0), px(9)),
     ));
-    // 摊开的旁观手牌默认忽略拾取，只为有听牌提示的牌开启悬停。
-    commands
-        .entity(anchor)
-        .insert((Pickable::default(), MahjongWaitPopupLink(popup)));
+    commands.entity(anchor).insert(MahjongWaitPopupLink(popup));
     for (index, wait) in waits.iter().enumerate() {
         let cell = spawn_node(
             commands,

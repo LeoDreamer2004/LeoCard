@@ -5,7 +5,11 @@ use crate::{
     PlayerReferenceChange, QiGui523Command, QiGui523PhaseView, ShengjiCommand, ShengjiPhaseView,
     TexasCommand, TexasPhaseView, UnoCommand, UnoPhaseView,
 };
-use leocard_game_common::PlayerId;
+use leocard_blackjack::reference_awards as blackjack_awards;
+use leocard_game_common::{EscapePoints, PlayerId};
+use leocard_qigui523::reference_awards as qigui523_awards;
+use leocard_texas_holdem::reference_awards as texas_awards;
+use leocard_uno::reference_awards as uno_awards;
 
 macro_rules! snapshot_field {
     ($self:expr, $game:ident, $body:expr) => {
@@ -121,8 +125,58 @@ impl GameSnapshot {
         })
     }
 
+    /// 返回本局末位分与额外扣分，不判断玩家是否逃跑或房间是否计分。
+    pub fn escape_points(&self) -> Option<EscapePoints> {
+        let count = self.players().len();
+        let awards = match self {
+            Self::QiGui523(_) => qigui523_awards(count)?,
+            Self::Texas(_) => texas_awards(count)?,
+            Self::Shengji(game) => {
+                if count != usize::from(game.rules.player_count()) {
+                    return None;
+                }
+                return game.rules.escape_points(game.collecting_score);
+            }
+            Self::Uno(_) => uno_awards(count)?,
+            Self::Mahjong(game) => game.rules.reference_awards(),
+            Self::McGuess(game) => return game.rules.escape_points(count),
+            Self::Blackjack(_) => blackjack_awards(count)?,
+            Self::Doudizhu(game) => game.rules.mode.reference_awards(game.rules.rounds),
+            Self::DrawGuess(game) => return game.rules.escape_points(count),
+            Self::Guandan(_) | Self::Heiwu(_) | Self::MahjongLink(_) => return None,
+        };
+        if awards.placements.len() != count {
+            return None;
+        }
+        awards.escape_points()
+    }
+
+    /// 末位按完整的名次表计算，只有仍在本局的席位参与额外扣分和补偿。
+    pub fn escape_reference_changes(
+        &self,
+        escaped: PlayerId,
+        participating: impl Fn(PlayerId) -> bool,
+    ) -> Option<Vec<PlayerReferenceChange>> {
+        let points = self.escape_points()?;
+        let mut changes: Vec<_> = self
+            .players()
+            .filter(|player| participating(player.id))
+            .map(|player| PlayerReferenceChange {
+                player: player.id,
+                profile_id: player.profile_id,
+                delta: points.compensation,
+            })
+            .collect();
+        let active = EscapePoints::new(points.last_place, points.compensation, changes.len())?;
+        changes
+            .iter_mut()
+            .find(|change| change.player == escaped)?
+            .delta = active.total_delta();
+        Some(changes)
+    }
+
     pub fn settlement(&self) -> Option<(MatchId, &[PlayerReferenceChange])> {
-        let (id, changes) = match self {
+        let (id, changes): (MatchId, &[PlayerReferenceChange]) = match self {
             Self::QiGui523(game) => match &game.phase {
                 QiGui523PhaseView::Finished {
                     match_id,
@@ -175,6 +229,8 @@ impl GameSnapshot {
             Self::Guandan(game) if self.match_complete() => {
                 (game.match_id, &game.reference_changes)
             }
+            // 黑五只结算名次，空的分数变动仍标记本局结束，停止退出投票。
+            Self::Heiwu(game) if self.match_complete() => (game.match_id, &[]),
             _ => return None,
         };
         Some((id, changes))

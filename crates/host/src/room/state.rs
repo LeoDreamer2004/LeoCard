@@ -1,3 +1,4 @@
+use super::leave::LeaveVote;
 use super::{RoomActivity, RoomEntrance};
 use crate::achievements::RoomAchievements;
 use crate::action_timing::ActionTimingState;
@@ -5,9 +6,9 @@ use crate::{ConnectionId, Delivery};
 use leocard_ai::LoadedModel;
 use leocard_game_common::PlayerId;
 use leocard_protocol::{
-    AvatarId, ChatContent, ChatMessage, ClientCommand, ClientMessage, GameEvent, GameEventContext,
-    GameKind, GameRules, GameViolation, LobbySnapshot, MAX_CHAT_MESSAGE_CHARS, MatchId,
-    PROTOCOL_VERSION, PlayerGameProfiles, PlayerInteraction, PlayerInteractionKind,
+    AvatarId, ChatContent, ChatMessage, ClientCommand, ClientMessage, EscapeSettlement, GameEvent,
+    GameEventContext, GameKind, GameRules, GameViolation, LobbySnapshot, MAX_CHAT_MESSAGE_CHARS,
+    MatchId, PROTOCOL_VERSION, PlayerGameProfiles, PlayerInteraction, PlayerInteractionKind,
     PlayerInteractionStats, PlayerViolation, ProfileId, QUICK_VOICE_COUNT, ReconnectToken,
     RejectReason, RequestId, RequestViolation, Revision, RoomId, RoomViolation, SeatId,
     ServerEvent, ServerMessage, TABLE_SEAT_COUNT,
@@ -55,6 +56,8 @@ pub struct RoomSession {
     pub(super) spectator_interactions_blocked: bool,
     pub(crate) host_connection: Option<ConnectionId>,
     pub(crate) last_requests: HashMap<ConnectionId, RequestId>,
+    pub(super) escape_settlements: Vec<EscapeSettlement>,
+    pub(super) leave_vote: Option<LeaveVote>,
     pub(crate) closed: bool,
     pub(crate) revision: Revision,
     pub(crate) next_avatar_id: u64,
@@ -96,6 +99,8 @@ impl RoomSession {
             spectator_interactions_blocked: false,
             host_connection: None,
             last_requests: HashMap::new(),
+            escape_settlements: Vec::new(),
+            leave_vote: None,
             closed: false,
             revision: Revision(0),
             next_avatar_id: 1,

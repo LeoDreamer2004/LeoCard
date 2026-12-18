@@ -5,13 +5,14 @@ use super::migration;
 use bevy::prelude::Resource;
 use leocard_blackjack::BlackjackProfileStats;
 use leocard_doudizhu::DoudizhuProfileStats;
+use leocard_game_common::PlayerId;
 use leocard_guandan::GuandanProfileStats;
 use leocard_mahjong::MahjongProfileStats;
 use leocard_mahjong_link::MahjongLinkProfileStats;
 use leocard_mc_guess::McGuessProfileStats;
 use leocard_platform::storage as fs;
 use leocard_protocol::{
-    MatchId, PlayerGameProfiles, PlayerInteractionStats, PlayerReferenceChange,
+    EscapeSettlement, MatchId, PlayerGameProfiles, PlayerInteractionStats, PlayerReferenceChange,
 };
 use leocard_qigui523::QiGui523ProfileStats;
 use leocard_shengji::ShengjiProfileStats;
@@ -176,6 +177,19 @@ impl LocalPlayerProfile {
         match_id: MatchId,
         reference_changes: &[PlayerReferenceChange],
     ) -> bool {
+        self.apply_reference_changes(match_id, reference_changes, None)
+    }
+
+    pub fn apply_escape_settlement(&mut self, receipt: &EscapeSettlement) -> bool {
+        self.apply_reference_changes(receipt.id, &receipt.changes, Some(receipt.escaped))
+    }
+
+    fn apply_reference_changes(
+        &mut self,
+        match_id: MatchId,
+        reference_changes: &[PlayerReferenceChange],
+        escaped: Option<PlayerId>,
+    ) -> bool {
         if self.rating.applied_matches.contains(&match_id) {
             return false;
         }
@@ -190,7 +204,9 @@ impl LocalPlayerProfile {
             .rating
             .reference_points
             .saturating_add(i32::from(change.delta));
-        self.rating.completed_games = self.rating.completed_games.saturating_add(1);
+        if escaped.is_none_or(|player| player == change.player) {
+            self.rating.completed_games = self.rating.completed_games.saturating_add(1);
+        }
         self.rating.applied_matches.insert(match_id);
         self.rating.last_change = Some((match_id, change.delta));
         true

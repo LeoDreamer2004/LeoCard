@@ -1,6 +1,7 @@
 use super::{Participant, RoomSession};
+use crate::{Delivery, new_match_id};
 use leocard_game_common::PlayerId;
-use leocard_protocol::PlayerReferenceChange;
+use leocard_protocol::{EscapeSettlement, GameSnapshot, PlayerReferenceChange, ServerEvent};
 
 impl RoomSession {
     /// 开发者模式始终记录，其他构建仅在机器人不足未离开玩家的三分之一时记录。
@@ -17,6 +18,44 @@ impl RoomSession {
                 (players + 1, bots + usize::from(player.is_bot))
             });
         bots * 3 < players
+    }
+
+    pub(crate) fn settle_escape(
+        &mut self,
+        game: &GameSnapshot,
+        escaped: PlayerId,
+    ) -> Vec<Delivery> {
+        if !self.records_game_progress() || game.settlement().is_some() {
+            return Vec::new();
+        }
+        // 之前已离场的托管席位不再分走补偿，暂时断线的玩家重连后补发。
+        let Some(changes) = game.escape_reference_changes(escaped, |id| {
+            self.players
+                .iter()
+                .any(|player| player.id == id && !player.left)
+        }) else {
+            return Vec::new();
+        };
+        for change in &changes {
+            let player = self
+                .players
+                .iter_mut()
+                .find(|p| p.id == change.player)
+                .unwrap();
+            if player.id == escaped {
+                player.completed_games = player.completed_games.saturating_add(1);
+            }
+            player.reference_points = player
+                .reference_points
+                .saturating_add(i32::from(change.delta));
+        }
+        let receipt = EscapeSettlement {
+            id: new_match_id(),
+            escaped,
+            changes,
+        };
+        self.escape_settlements.push(receipt.clone());
+        self.broadcast_event(None, ServerEvent::EscapeSettlement(receipt))
     }
 
     pub(crate) fn settle_completed_match_profiles_once<I, F>(
@@ -40,6 +79,14 @@ impl RoomSession {
         let settlements = settlements.into_iter();
         let mut changes = Vec::with_capacity(settlements.size_hint().0);
         for (player, delta) in settlements {
+            // 强退时已经计过本局，托管打完后不再为该席位结算。
+            if self
+                .escape_settlements
+                .iter()
+                .any(|receipt| receipt.escaped == player)
+            {
+                continue;
+            }
             let participant = self
                 .players
                 .iter_mut()

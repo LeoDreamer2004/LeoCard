@@ -1,9 +1,9 @@
 use super::super::McGuessSession;
 use super::support::{join, send, snapshot};
-use crate::features::MatchSettlement;
+use crate::features::{GameSnapshotView, MatchSettlement};
 use leocard_game_common::PlayerId;
 use leocard_mc_guess::{McGuessGameState, McGuessGraphRules, McGuessMode, McGuessRuleSet};
-use leocard_protocol::{ClientCommand, RoomId, SeatId};
+use leocard_protocol::{ClientCommand, GameSnapshot, RoomId, SeatId};
 
 fn start(round_robin: bool) -> McGuessSession {
     let mut session = McGuessSession::new(
@@ -86,6 +86,30 @@ fn single_graph_shuffles_visible_seats_and_the_authoritative_turn_order_together
 fn rotation_finishes_after_every_opener_and_settles_exactly_three_times_single_graph() {
     for round_robin in [false, true] {
         let mut session = start(round_robin);
+        let multiplier = if round_robin { 3 } else { 1 };
+        let view = GameSnapshot::McGuess(session.game_view(PlayerId(0)));
+        let points = view.escape_points().unwrap();
+        assert_eq!(points.last_place, -4 * multiplier);
+        assert_eq!(points.total_delta(), -7 * multiplier);
+        let changes = view
+            .escape_reference_changes(PlayerId(2), |_| true)
+            .unwrap();
+        assert_eq!(
+            changes.iter().map(|change| change.delta).sum::<i16>(),
+            points.last_place
+        );
+        for (change, player) in changes.iter().zip(view.players()) {
+            assert_eq!(
+                (change.player, change.profile_id),
+                (player.id, player.profile_id)
+            );
+            let expected = if player.id == PlayerId(2) { -7 } else { 1 };
+            assert_eq!(change.delta, expected * multiplier);
+        }
+        assert!(
+            view.escape_reference_changes(PlayerId(99), |_| true)
+                .is_none()
+        );
         session.match_state.as_mut().unwrap().record_gains([
             (PlayerId(0), 40),
             (PlayerId(1), 30),
@@ -109,7 +133,6 @@ fn rotation_finishes_after_every_opener_and_settles_exactly_three_times_single_g
         }
         assert!(!session.match_state.as_mut().unwrap().advance());
         let changes = session.finished_reference_changes.as_ref().unwrap();
-        let multiplier = if round_robin { 3 } else { 1 };
         // 3 * 24 / 16 truncates to 4 before tripling, so a full round awards 12, not 13.
         assert_eq!(changes.iter().map(|change| change.delta).sum::<i16>(), 0);
         for (index, single_delta) in [4, 3, -3, -4].into_iter().enumerate() {

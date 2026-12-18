@@ -58,6 +58,7 @@ fn spectator_interaction_controls_follow_authoritative_room_updates() {
     model.apply(message(ServerEvent::Joined { you: PlayerId(128) }));
     model.apply(lobby.clone());
     let mut room = RoomModerationSnapshot {
+        leave_vote: None,
         host: Some(PlayerId(0)),
         spectator_interactions_blocked: true,
         participants: vec![RoomParticipant {

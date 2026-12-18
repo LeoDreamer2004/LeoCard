@@ -1,6 +1,6 @@
 use super::layout::MahjongLayout as Layout;
 use super::spectator::TableView;
-use super::tiles::{mahjong_deal_spec, mahjong_draw_spec};
+use super::tiles::{MahjongHandTile, mahjong_deal_spec, mahjong_draw_spec};
 use super::{
     ActiveMahjongClaimPresentation, MAHJONG_REMOTE_DRAW_GAP, MAHJONG_REMOTE_MELD_WIDTH,
     MahjongAssets, MahjongClaimHandShift, MahjongDiscardRiverTile, MahjongDisplayedHand,
@@ -470,8 +470,11 @@ pub(super) fn render_mahjong_player_tiles(
                     game_assets,
                     materials,
                 );
-                if index == regular_len && view.show_hands {
-                    position_drawn_tile(commands, entity, drawn_left, 0.0);
+                if view.show_hands {
+                    MahjongHandTile::attach(commands, entity, view, tile, index);
+                    if index == regular_len {
+                        position_drawn_tile(commands, entity, drawn_left, 0.0);
+                    }
                 }
                 if robbing_tile == Some(tile) {
                     add_mahjong_response_indicator(

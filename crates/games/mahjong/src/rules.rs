@@ -1,4 +1,5 @@
 use crate::MahjongFan;
+use leocard_game_common::ReferenceAwards;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
@@ -31,18 +32,18 @@ pub enum MahjongUmaStyle {
 }
 
 impl MahjongUmaStyle {
-    pub const fn points(self, length: MahjongMatchLength) -> [i16; 4] {
+    pub const fn points(self, length: MahjongMatchLength) -> &'static [i16; 4] {
         match (length, self) {
-            (MahjongMatchLength::SingleHand, _) => [0; 4],
-            (MahjongMatchLength::EastRound, Self::Balanced) => [3, 1, -1, -3],
-            (MahjongMatchLength::EastRound, Self::FirstPlace) => [5, 0, -2, -3],
-            (MahjongMatchLength::EastRound, Self::AvoidFourth) => [3, 1, 0, -4],
-            (MahjongMatchLength::HalfGame, Self::Balanced) => [6, 3, -3, -6],
-            (MahjongMatchLength::HalfGame, Self::FirstPlace) => [11, 1, -4, -6],
-            (MahjongMatchLength::HalfGame, Self::AvoidFourth) => [6, 3, 0, -9],
-            (MahjongMatchLength::FullGame, Self::Balanced) => [15, 4, -4, -15],
-            (MahjongMatchLength::FullGame, Self::FirstPlace) => [20, 3, -8, -15],
-            (MahjongMatchLength::FullGame, Self::AvoidFourth) => [15, 7, -2, -20],
+            (MahjongMatchLength::SingleHand, _) => &[0; 4],
+            (MahjongMatchLength::EastRound, Self::Balanced) => &[3, 1, -1, -3],
+            (MahjongMatchLength::EastRound, Self::FirstPlace) => &[5, 0, -2, -3],
+            (MahjongMatchLength::EastRound, Self::AvoidFourth) => &[3, 1, 0, -4],
+            (MahjongMatchLength::HalfGame, Self::Balanced) => &[6, 3, -3, -6],
+            (MahjongMatchLength::HalfGame, Self::FirstPlace) => &[11, 1, -4, -6],
+            (MahjongMatchLength::HalfGame, Self::AvoidFourth) => &[6, 3, 0, -9],
+            (MahjongMatchLength::FullGame, Self::Balanced) => &[15, 4, -4, -15],
+            (MahjongMatchLength::FullGame, Self::FirstPlace) => &[20, 3, -8, -15],
+            (MahjongMatchLength::FullGame, Self::AvoidFourth) => &[15, 7, -2, -20],
         }
     }
 }
@@ -55,7 +56,7 @@ pub fn mahjong_reference_deltas(scores: &[i32; 4], rules: MahjongRuleSet) -> [i1
         MahjongMatchLength::HalfGame => 24,
         MahjongMatchLength::FullGame => 32,
     };
-    let uma = rules.uma_style.points(rules.match_length);
+    let uma = rules.reference_awards().placements;
     let mut order = [0, 1, 2, 3];
     order.sort_by_key(|index| (std::cmp::Reverse(scores[*index]), *index));
     let mut deltas = [0; 4];
@@ -94,6 +95,14 @@ impl Default for MahjongRuleSet {
 
 impl MahjongRuleSet {
     pub const PLAYER_COUNT: u8 = 4;
+
+    pub const fn reference_awards(self) -> ReferenceAwards {
+        let compensation = match self.match_length {
+            MahjongMatchLength::SingleHand | MahjongMatchLength::EastRound => 2,
+            MahjongMatchLength::HalfGame | MahjongMatchLength::FullGame => 3,
+        };
+        ReferenceAwards::new(self.uma_style.points(self.match_length), compensation)
+    }
 
     pub const fn fan_points(self, fan: MahjongFan) -> u16 {
         match (self.balanced_scoring, fan) {
@@ -175,6 +184,31 @@ mod tests {
             rules.validate(),
             Err(MahjongRuleError::FalseWinRequiresMinimum)
         );
+    }
+
+    #[test]
+    fn escape_compensation_excludes_fourth_place_uma() {
+        use MahjongMatchLength::{EastRound, FullGame, HalfGame, SingleHand};
+        use MahjongUmaStyle::{AvoidFourth, Balanced, FirstPlace};
+
+        for (match_length, extra) in [
+            (SingleHand, -6),
+            (EastRound, -6),
+            (HalfGame, -9),
+            (FullGame, -9),
+        ] {
+            for uma_style in [Balanced, FirstPlace, AvoidFourth] {
+                let rules = MahjongRuleSet {
+                    match_length,
+                    uma_style,
+                    ..Default::default()
+                };
+                let points = rules.reference_awards().escape_points().unwrap();
+                let fourth = mahjong_reference_deltas(&[0; 4], rules)[3];
+                assert_eq!(points.total_delta(), fourth + extra);
+                assert_eq!(points.compensation * 3, -extra);
+            }
+        }
     }
 
     #[test]

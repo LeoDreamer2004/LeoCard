@@ -11,6 +11,7 @@ mod card;
 mod game;
 mod play;
 mod profile;
+mod rating;
 mod rules;
 
 pub use auto_play::{ShengjiAutoPlay, ShengjiAutoPlayError, ShengjiAutoPlayRequest};
@@ -33,6 +34,7 @@ pub use play::{
     ShengjiThrowFailure, ShengjiTrickPlay, classify_lead, compare_for_trick, follow_suggestions,
     forced_follow_cards, hand_sequences, validate_follow,
 };
+pub use rating::finished_reference_point_magnitude;
 pub use rules::{
     ShengjiBidTrump, ShengjiMode, ShengjiRuleError, ShengjiRuleSet, ShengjiTeamId,
     ShengjiThrowPenalty, ShengjiTrump, level_after, level_steps_between,

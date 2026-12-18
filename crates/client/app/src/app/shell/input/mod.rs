@@ -2,6 +2,8 @@
 
 #[cfg(feature = "android")]
 mod android;
+#[cfg(feature = "desktop")]
+mod desktop;
 #[cfg(feature = "web")]
 mod web;
 

@@ -4,7 +4,6 @@ use leocard_shengji::{
     ShengjiHandResult, ShengjiPlayError, ShengjiProfileStats, ShengjiRuleSet, ShengjiTrickRecord,
     build_deck_for,
 };
-
 use std::collections::HashSet;
 
 pub(super) fn record_shengji_component(
@@ -90,14 +89,6 @@ pub(super) fn pre_kitty_collecting_score(result: &ShengjiHandResult) -> u32 {
     i64::from(result.trick_points)
         .saturating_add(i64::from(result.penalty_adjustment))
         .max(0) as u32
-}
-
-pub(super) fn finished_reference_point_magnitude(result: &ShengjiHandResult) -> i16 {
-    if result.promoted_team == result.dealer_team {
-        i16::from(result.promoted_steps) * 2
-    } else {
-        i16::from(result.promoted_steps.saturating_add(1)) * 2
-    }
 }
 
 pub(super) fn game_violation(error: ShengjiGameError) -> ShengjiViolation {

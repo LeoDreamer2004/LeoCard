@@ -1,4 +1,5 @@
 use crate::features::{GameCommandHandler, GameSnapshotView};
+use crate::room::leave;
 use crate::{ConnectionId, Delivery, RoomSession};
 use leocard_game_common::PlayerId;
 use leocard_protocol::{
@@ -415,6 +416,7 @@ pub(crate) fn dispatch_client_command<S: HostedGameLifecycle>(
         );
     }
     let mut deliveries = dispatch_joined_command(session, connection, message);
+    session.room_mut().reconcile_leave_vote(&mut deliveries);
     if !session.room().closed && !session.game_started() && session.room().has_spectators() {
         let capacity = session.capacity();
         let admissions = session.room_mut().admit_spectators(capacity);
@@ -543,7 +545,11 @@ fn dispatch_joined_command<S: HostedGameLifecycle>(
                 session.play_again(connection, request_id)
             }
         }
-        ClientCommand::LeaveRoom => session.leave_room(connection, request_id),
+        ClientCommand::RequestLeaveVote => leave::request(session, connection, request_id),
+        ClientCommand::VoteLeave { vote, agree } => {
+            leave::vote(session, connection, request_id, vote, agree)
+        }
+        ClientCommand::LeaveRoom => leave::leave_room(session, connection, request_id),
         ClientCommand::CloseRoom => session.close_room(connection, request_id),
         ClientCommand::Interact { target, kind } => {
             session.interact(connection, request_id, target, kind)

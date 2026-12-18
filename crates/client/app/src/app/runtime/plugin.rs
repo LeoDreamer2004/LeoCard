@@ -99,6 +99,7 @@ impl Plugin for RuntimePlugin {
                         ..default()
                     })
                     .set(WindowPlugin {
+                        close_when_requested: !cfg!(feature = "desktop"),
                         primary_window: Some(Window {
                             title: "LeoCard".to_owned(),
                             resolution: (DESIGN_WIDTH as u32, DESIGN_HEIGHT as u32).into(),

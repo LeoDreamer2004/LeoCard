@@ -6,6 +6,8 @@ impl RoomSession {
     /// Discard the finished match's absent participants without renumbering online players.
     /// Lobby snapshots do not replace the recipient's in-game PlayerId.
     pub(crate) fn prepare_lobby(&mut self) {
+        self.leave_vote = None;
+        self.escape_settlements.clear();
         self.remove_bots();
         for player in &mut self.players {
             player.auto_play = false;

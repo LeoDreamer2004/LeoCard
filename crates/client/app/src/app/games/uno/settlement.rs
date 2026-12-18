@@ -277,7 +277,7 @@ pub(super) fn add_uno_summary(
         commands,
         actions,
         "退出游戏",
-        UiAction::Lobby(LobbyUiAction::LeaveRoom),
+        UiAction::Lobby(LobbyUiAction::LeaveRoom { quit: false }),
         assets,
         px(150),
         48.0,

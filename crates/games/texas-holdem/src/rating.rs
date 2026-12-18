@@ -1,20 +1,23 @@
-use leocard_game_common::ranked_awards;
+use leocard_game_common::ReferenceAwards;
+
+pub const fn reference_awards(player_count: usize) -> Option<ReferenceAwards> {
+    Some(match player_count {
+        3 => ReferenceAwards::new(&[3, 0, -3], 1),
+        4 => ReferenceAwards::new(&[4, 2, -2, -4], 1),
+        5 => ReferenceAwards::new(&[4, 2, 0, -2, -4], 1),
+        6 => ReferenceAwards::new(&[6, 4, 2, -2, -4, -6], 1),
+        7 => ReferenceAwards::new(&[6, 4, 2, 0, -2, -4, -6], 1),
+        8 => ReferenceAwards::new(&[6, 4, 3, 2, -2, -3, -4, -6], 1),
+        _ => return None,
+    })
+}
 
 /// Reference awards for completed 3–8 player Texas Hold'em matches.
 /// Ties take the highest tied rank, preserving the input player order.
 /// Profitable players cannot lose points; losing players cannot gain points.
 /// Breaking even always awards zero points.
 pub fn reference_point_deltas(scores: &[u32], starting_chips: u16) -> Option<Vec<i16>> {
-    let awards: &[i16] = match scores.len() {
-        3 => &[3, 0, -3],
-        4 => &[4, 2, -2, -4],
-        5 => &[4, 2, 0, -2, -4],
-        6 => &[6, 4, 2, -2, -4, -6],
-        7 => &[6, 4, 2, 0, -2, -4, -6],
-        8 => &[6, 4, 3, 2, -2, -3, -4, -6],
-        _ => return None,
-    };
-    let mut deltas = ranked_awards(scores, awards)?;
+    let mut deltas = reference_awards(scores.len())?.ranked(scores)?;
     for (score, delta) in scores.iter().zip(&mut deltas) {
         if *score >= u32::from(starting_chips) {
             *delta = (*delta).max(0);

@@ -23,7 +23,7 @@ pub use game::{
     UnoActionOutcome, UnoChallengeResult, UnoDirection, UnoGameError, UnoGameResult, UnoGameState,
     UnoPendingDrawKind, UnoPendingSwap, UnoPhase, UnoPlayedEffect, UnoPlayerState, UnoTurnState,
 };
-pub use rating::reference_point_deltas;
+pub use rating::{reference_awards, reference_point_deltas};
 pub use rules::{UnoFlipRuleSet, UnoMode, UnoNoMercyRuleSet, UnoRuleError, UnoRuleSet};
 
 pub use statistics::{

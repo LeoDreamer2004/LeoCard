@@ -2,9 +2,9 @@
 
 use crate::{
     AvatarId, BlackjackPlayerView, DoudizhuPlayerView, DrawGuessPlayerView, GuandanPlayerView,
-    HeiwuPlayerView, LobbyPlayerView, MahjongLinkPlayerView, MahjongPlayerView, McGuessPlayerView,
-    PlayerGameProfiles, ProfileId, QiGui523PlayerView, ShengjiPlayerView, TexasPlayerView,
-    UnoPlayerView,
+    HeiwuPlayerView, LobbyPlayerView, MahjongLinkPlayerView, MahjongPlayerView, MatchId,
+    McGuessPlayerView, PlayerGameProfiles, ProfileId, QiGui523PlayerView, ShengjiPlayerView,
+    TexasPlayerView, UnoPlayerView,
 };
 use leocard_game_common::PlayerId;
 use serde::{Deserialize, Serialize};
@@ -32,6 +32,14 @@ pub struct PlayerReferenceChange {
     pub player: PlayerId,
     pub profile_id: ProfileId,
     pub delta: i16,
+}
+
+/// 逃跑结算拥有独立凭据，补偿不会占用正常的终局结算或触发金币奖励。
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct EscapeSettlement {
+    pub id: MatchId,
+    pub escaped: PlayerId,
+    pub changes: Vec<PlayerReferenceChange>,
 }
 
 macro_rules! player_views {

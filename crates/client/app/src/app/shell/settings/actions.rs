@@ -45,6 +45,7 @@ pub(crate) enum SettingsUiAction {
     CloseAiDeviceMenu,
     SelectTab(SettingsTab),
     ToggleFullscreen,
+    ToggleVsync,
     TogglePowerSaving,
     ToggleMahjongRightClickDrawDiscard,
     ToggleSpectatorInteractions,
@@ -163,6 +164,14 @@ impl UiActionHandler<SettingsUiActionContext<'_>> for SettingsUiAction {
             SettingsUiAction::ToggleFullscreen => {
                 if appearance.fullscreen_supported {
                     context.fullscreen.write(ToggleFullscreen);
+                }
+            }
+            SettingsUiAction::ToggleVsync => {
+                if !cfg!(feature = "web") {
+                    appearance.vsync = !appearance.vsync;
+                    if let Err(error) = save_appearance_preferences(appearance) {
+                        warn!("{error}");
+                    }
                 }
             }
             SettingsUiAction::TogglePowerSaving => {

@@ -1,10 +1,11 @@
-//! 全屏状态、快捷键和跨平台节能帧率控制。
+//! 全屏状态、快捷键、垂直同步和节能帧率控制。
 
 use super::{AppearancePreferences, ClientUpdateSet};
 use crate::app::shell::{UiActionSet, UiState};
 use bevy::prelude::*;
 #[cfg(not(feature = "web"))]
-use bevy::window::{MonitorSelection, PrimaryWindow, WindowMode};
+use bevy::window::{MonitorSelection, WindowMode};
+use bevy::window::{PresentMode, PrimaryWindow};
 use bevy::winit::{UpdateMode, WinitSettings};
 use leocard_platform::time::Duration;
 
@@ -20,7 +21,7 @@ impl Plugin for DisplayPlugin {
             (
                 apply_fullscreen_requests,
                 sync_fullscreen,
-                sync_power_saving,
+                sync_frame_pacing,
             )
                 .chain()
                 .after(UiActionSet)
@@ -87,10 +88,31 @@ fn sync_fullscreen(
     }
 }
 
-fn sync_power_saving(preferences: Res<AppearancePreferences>, mut settings: ResMut<WinitSettings>) {
+impl AppearancePreferences {
+    pub(super) fn present_mode(&self) -> PresentMode {
+        if self.vsync {
+            PresentMode::Fifo
+        } else {
+            PresentMode::AutoNoVsync
+        }
+    }
+}
+
+fn sync_frame_pacing(
+    preferences: Res<AppearancePreferences>,
+    mut windows: Query<&mut Window, With<PrimaryWindow>>,
+    mut settings: ResMut<WinitSettings>,
+) {
     if !preferences.is_changed() {
         return;
     }
+    let present_mode = preferences.present_mode();
+    if let Ok(mut window) = windows.single_mut()
+        && window.present_mode != present_mode
+    {
+        window.present_mode = present_mode;
+    }
+
     let desired = if preferences.power_saving {
         // Input is still collected normally, but cannot wake extra render frames.
         let mode = UpdateMode::Reactive {

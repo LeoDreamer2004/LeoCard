@@ -56,6 +56,7 @@ pub(crate) struct AppearancePreferences {
     pub controls: ControlPreferences,
     pub fullscreen: bool,
     pub fullscreen_supported: bool,
+    pub vsync: bool,
     pub power_saving: bool,
     pub games: GameAppearancePreferences,
     pub avatar_png: Option<Vec<u8>>,
@@ -202,6 +203,7 @@ impl PreferenceResources {
                 controls: saved.global.controls,
                 fullscreen: false,
                 fullscreen_supported: cfg!(feature = "desktop"),
+                vsync: cfg!(feature = "web") || saved.global.vsync,
                 power_saving: saved.global.power_saving,
                 games: GameAppearancePreferences::load().unwrap_or_else(|error| {
                     warn!("{error}");
@@ -455,6 +457,7 @@ pub(crate) fn save_appearance_preferences(
     saved.global.turn_notifications = appearance.turn_notifications;
     saved.global.own_achievement_notifications = appearance.own_achievement_notifications;
     saved.global.other_achievement_notifications = appearance.other_achievement_notifications;
+    saved.global.vsync = appearance.vsync;
     saved.global.power_saving = appearance.power_saving;
     saved.global.mahjong_action_voices = appearance.mahjong_action_voices;
     saved.global.mahjong_fan_voices = appearance.mahjong_fan_voices;

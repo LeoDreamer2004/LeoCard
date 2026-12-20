@@ -102,11 +102,12 @@ impl DoudizhuMatchState {
 
 impl DoudizhuMode {
     pub const fn reference_awards(self, rounds: u8) -> ReferenceAwards {
-        match (self, rounds >= 3) {
+        let awards = match (self, rounds >= 3) {
             (Self::Three, false) => ReferenceAwards::new(&[3, 0, -3], 1),
             (Self::Four, false) => ReferenceAwards::new(&[4, 2, -2, -4], 1),
             (Self::Three, true) => ReferenceAwards::new(&[5, 0, -5], 2),
             (Self::Four, true) => ReferenceAwards::new(&[6, 3, -3, -6], 1),
-        }
+        };
+        awards.with_loss_relief(matches!(self, Self::Four) || rounds >= 3)
     }
 }

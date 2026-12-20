@@ -67,8 +67,8 @@ fn every_round_rotates_first_bidder_and_counts_each_hand_once() {
 #[test]
 fn match_awards_use_total_scores_and_configured_round_brackets() {
     for (mode, short, long) in [
-        (DoudizhuMode::Three, vec![3, 0, -3], vec![5, 0, -5]),
-        (DoudizhuMode::Four, vec![4, 2, -2, -4], vec![6, 3, -3, -6]),
+        (DoudizhuMode::Three, vec![3, 0, -3], vec![5, 0, -4]),
+        (DoudizhuMode::Four, vec![4, 2, -1, -4], vec![6, 3, -2, -6]),
     ] {
         for rounds in 1..=5 {
             let mut state = DoudizhuMatchState::new(

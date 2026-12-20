@@ -1,7 +1,7 @@
 use super::{
     BOTTOM_COPY_DECISION_TIMEOUT, HeldThrowFailure, ShengjiSession, THROW_FAILURE_SHOW_DURATION,
-    TRICK_HOLD_DURATION, completed_trick_events, finished_reference_point_magnitude,
-    game_violation, merge_shengji_profile_stats, pre_kitty_collecting_score,
+    TRICK_HOLD_DURATION, completed_trick_events, game_violation, merge_shengji_profile_stats,
+    pre_kitty_collecting_score,
 };
 use crate::features::HandSettlement;
 use crate::{ConnectionId, Delivery, new_match_id};
@@ -222,7 +222,6 @@ impl HandSettlement for ShengjiSession {
     type Output = ();
 
     fn commit_hand(&mut self, result: &Self::Outcome) {
-        let magnitude = finished_reference_point_magnitude(result);
         let hand_profile_stats = self.statistics.hand.profiles.clone();
         let bottom_burier = self.game.as_ref().and_then(ShengjiGameState::bottom_burier);
         let settlements = self
@@ -234,12 +233,10 @@ impl HandSettlement for ShengjiSession {
             })
             .map(|participant| {
                 let team = ShengjiTeamId(participant.id.0 % 2);
-                let delta = if team == result.promoted_team {
-                    magnitude
-                } else {
-                    -magnitude
-                };
-                (participant.id, delta)
+                (
+                    participant.id,
+                    result.reference_delta(self.rules.mode, team),
+                )
             })
             .collect::<Vec<_>>();
         let applied = self.room.settle_completed_match_profiles_once(

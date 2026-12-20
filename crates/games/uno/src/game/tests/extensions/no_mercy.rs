@@ -105,5 +105,5 @@ fn no_mercy_eliminations_take_last_places_without_hand_scores() {
 
     assert_eq!(result.hand_scores, vec![0, 0, 5, 0, 20]);
     assert_eq!(result.placements, vec![1, 5, 2, 4, 3]);
-    assert_eq!(result.reference_deltas, vec![4, -3, 1, -2, 0]);
+    assert_eq!(result.reference_deltas, vec![4, -3, 1, -1, 0]);
 }

@@ -80,7 +80,12 @@ fn rank_and_round_awards_settle_once_and_reset_for_a_rematch() {
                 .iter()
                 .map(|change| change.delta)
                 .collect::<Vec<_>>(),
-            [3, 2, -2, -3].map(|delta| delta * multiplier)
+            [
+                3 * multiplier,
+                2 * multiplier,
+                1 - 2 * multiplier,
+                -3 * multiplier
+            ]
         );
         for (player, change) in session.room.players.iter().zip(&finished.reference_changes) {
             assert_eq!(player.id, change.player);

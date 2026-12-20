@@ -2,7 +2,7 @@ use crate::{McGuessMode, McGuessRuleSet};
 use leocard_game_common::{EscapePoints, ReferenceAwards};
 
 const fn reference_awards(player_count: usize) -> Option<ReferenceAwards> {
-    Some(match player_count {
+    let awards = match player_count {
         2 => ReferenceAwards::new(&[2, -2], 1),
         3 => ReferenceAwards::new(&[2, 0, -2], 1),
         4 => ReferenceAwards::new(&[3, 2, -2, -3], 1),
@@ -11,7 +11,8 @@ const fn reference_awards(player_count: usize) -> Option<ReferenceAwards> {
         7 => ReferenceAwards::new(&[5, 3, 1, 0, -1, -3, -5], 1),
         8 => ReferenceAwards::new(&[5, 3, 2, 1, -1, -2, -3, -5], 1),
         _ => return None,
-    })
+    };
+    Some(awards.with_loss_relief(player_count >= 4))
 }
 
 fn turn_based_delta(delta: i16, rounds: u8) -> i16 {
@@ -46,7 +47,11 @@ impl McGuessRuleSet {
     }
 
     pub fn reference_point_deltas(self, scores: &[u32]) -> Option<Vec<i16>> {
-        reference_awards(scores.len())?
-            .ranked_with(scores, |delta| self.scale_reference_delta(delta))
+        let mut awards = reference_awards(scores.len())?;
+        // 轮流首位要打完整桌的局数，40 节点的大图也按长局结算。
+        if self.mode == McGuessMode::Graph && (self.graph.round_robin || self.graph.nodes == 40) {
+            awards = awards.with_loss_relief(true);
+        }
+        awards.ranked_with(scores, |delta| self.scale_reference_delta(delta))
     }
 }

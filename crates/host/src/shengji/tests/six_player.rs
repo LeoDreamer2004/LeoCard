@@ -114,7 +114,7 @@ fn assert_six_player_session(deck_count: u8) {
     }
     session.commit_hand(&result_for_reference_points(
         false,
-        1,
+        0,
         rules.takeover_score(),
     ));
     let changes = session
@@ -124,6 +124,7 @@ fn assert_six_player_session(deck_count: u8) {
         .as_ref()
         .unwrap();
     assert_eq!(changes.len(), 6);
+    assert_eq!(changes.iter().map(|change| change.delta).sum::<i16>(), 3);
     assert!(
         session
             .room

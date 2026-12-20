@@ -83,7 +83,7 @@ fn single_graph_shuffles_visible_seats_and_the_authoritative_turn_order_together
 }
 
 #[test]
-fn rotation_finishes_after_every_opener_and_settles_exactly_three_times_single_graph() {
+fn rotation_scales_base_awards_before_applying_one_point_of_relief() {
     for round_robin in [false, true] {
         let mut session = start(round_robin);
         let multiplier = if round_robin { 3 } else { 1 };
@@ -134,7 +134,7 @@ fn rotation_finishes_after_every_opener_and_settles_exactly_three_times_single_g
         assert!(!session.match_state.as_mut().unwrap().advance());
         let changes = session.finished_reference_changes.as_ref().unwrap();
         // 3 * 24 / 16 truncates to 4 before tripling, so a full round awards 12, not 13.
-        assert_eq!(changes.iter().map(|change| change.delta).sum::<i16>(), 0);
+        assert_eq!(changes.iter().map(|change| change.delta).sum::<i16>(), 1);
         for (index, single_delta) in [4, 3, -3, -4].into_iter().enumerate() {
             assert_eq!(
                 changes
@@ -142,7 +142,7 @@ fn rotation_finishes_after_every_opener_and_settles_exactly_three_times_single_g
                     .find(|change| change.player == PlayerId(index as u8))
                     .unwrap()
                     .delta,
-                single_delta * multiplier
+                single_delta * multiplier + i16::from(index == 2)
             );
             assert_eq!(session.room.players[index].completed_games, 1);
         }

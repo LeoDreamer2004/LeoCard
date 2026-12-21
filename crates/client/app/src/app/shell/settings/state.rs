@@ -9,6 +9,8 @@ pub(crate) enum SettingsTab {
     Controls,
     #[cfg(not(target_arch = "wasm32"))]
     Ai,
+    #[cfg(not(feature = "web"))]
+    Network,
     Room,
     About,
 }

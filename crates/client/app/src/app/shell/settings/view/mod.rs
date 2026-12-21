@@ -4,6 +4,8 @@ mod ai;
 mod appearance;
 mod controls;
 mod modal;
+#[cfg(not(feature = "web"))]
+mod network;
 mod notifications;
 mod room;
 mod section;

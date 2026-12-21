@@ -3,9 +3,9 @@
 use super::{TableSurfaceKind, normalize_avatar_bytes};
 use crate::app::presentation::{MAX_TABLE_BRIGHTNESS, MIN_TABLE_BRIGHTNESS};
 use bevy::prelude::*;
-use leocard_blackjack::BlackjackRuleSet;
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) use leocard_client::AiPreferences;
+use leocard_ai::{DevicePreference, ModelId};
+use leocard_blackjack::BlackjackRuleSet;
 use leocard_client::PlayerEconomy;
 pub(crate) use leocard_client::{
     ControlPreferences, DoudizhuPreferences, GameAppearancePreferences, GamePreferences,
@@ -27,6 +27,8 @@ use leocard_qigui523::QiGuiRuleSet;
 use leocard_shengji::ShengjiRuleSet;
 use leocard_texas_holdem::TexasRuleSet;
 use leocard_uno::UnoRuleSet;
+#[cfg(not(target_arch = "wasm32"))]
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 const DEFAULT_AUDIO_VOLUME: f32 = 0.8;
@@ -39,13 +41,22 @@ pub(crate) struct ConnectionDraft {
     pub join_address: String,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) struct InferencePreferences {
+    pub device: DevicePreference,
+    pub enabled: BTreeSet<ModelId>,
+}
+
 #[derive(Resource)]
 pub(crate) struct AppearancePreferences {
     #[cfg(not(target_arch = "wasm32"))]
-    pub ai: AiPreferences,
+    pub ai: InferencePreferences,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub download_proxy_port: String,
     pub controls: ControlPreferences,
     pub fullscreen: bool,
     pub fullscreen_supported: bool,
+    pub vsync: bool,
     pub power_saving: bool,
     pub games: GameAppearancePreferences,
     pub avatar_png: Option<Vec<u8>>,
@@ -183,10 +194,16 @@ impl PreferenceResources {
             },
             appearance: AppearancePreferences {
                 #[cfg(not(target_arch = "wasm32"))]
-                ai: saved.global.ai,
+                ai: InferencePreferences {
+                    device: saved.global.ai.device,
+                    enabled: saved.global.ai.enabled,
+                },
+                #[cfg(not(target_arch = "wasm32"))]
+                download_proxy_port: saved.global.ai.download_proxy_port,
                 controls: saved.global.controls,
                 fullscreen: false,
                 fullscreen_supported: cfg!(feature = "desktop"),
+                vsync: cfg!(feature = "web") || saved.global.vsync,
                 power_saving: saved.global.power_saving,
                 games: GameAppearancePreferences::load().unwrap_or_else(|error| {
                     warn!("{error}");
@@ -415,7 +432,16 @@ pub(crate) fn save_appearance_preferences(
     let mut saved = load_player_preferences()?;
     saved.global.avatar_png.clone_from(&appearance.avatar_png);
     #[cfg(not(target_arch = "wasm32"))]
-    saved.global.ai.clone_from(&appearance.ai);
+    {
+        // 保持本地配置文件的字段位置，已填过的端口继续生效。
+        saved.global.ai.device = appearance.ai.device;
+        saved.global.ai.enabled.clone_from(&appearance.ai.enabled);
+        saved
+            .global
+            .ai
+            .download_proxy_port
+            .clone_from(&appearance.download_proxy_port);
+    }
     saved.global.controls = appearance.controls;
     saved
         .global
@@ -431,6 +457,7 @@ pub(crate) fn save_appearance_preferences(
     saved.global.turn_notifications = appearance.turn_notifications;
     saved.global.own_achievement_notifications = appearance.own_achievement_notifications;
     saved.global.other_achievement_notifications = appearance.other_achievement_notifications;
+    saved.global.vsync = appearance.vsync;
     saved.global.power_saving = appearance.power_saving;
     saved.global.mahjong_action_voices = appearance.mahjong_action_voices;
     saved.global.mahjong_fan_voices = appearance.mahjong_fan_voices;

@@ -84,7 +84,7 @@ fn eight_players_take_every_first_turn_and_record_all_eight_placements() {
                     .iter()
                     .map(|change| change.delta)
                     .collect::<Vec<_>>(),
-                vec![-5, -3, -2, -1, 1, 2, 3, 5]
+                vec![-5, -3, -2, 0, 1, 2, 3, 5]
             );
             for (index, player) in view.players.iter().enumerate() {
                 let stats = player.player.game_profiles.mc_guess.as_ref().unwrap();

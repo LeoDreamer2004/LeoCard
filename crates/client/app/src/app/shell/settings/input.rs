@@ -1,5 +1,7 @@
-//! 桌面外观滑块输入。
+//! 设置页的外观滑块、下拉菜单与代理端口输入。
 
+#[cfg(not(target_arch = "wasm32"))]
+use super::SettingsTab;
 use crate::app::presentation::{
     MAX_TABLE_BRIGHTNESS, MIN_TABLE_BRIGHTNESS, TableAppearanceIndicator, TableAppearanceLabel,
     TableAppearanceSetting, TableAppearanceSlider, TableBackground, TableBackgroundMaterial,
@@ -7,10 +9,14 @@ use crate::app::presentation::{
 use crate::app::runtime::{
     AppearancePreferences, normalize_table_brightness, save_appearance_preferences,
 };
+#[cfg(not(target_arch = "wasm32"))]
+use crate::app::shell::UiState;
 use bevy::audio::Volume;
 use bevy::log::warn;
 use bevy::picking::hover::PickingInteraction;
 use bevy::prelude::*;
+#[cfg(not(target_arch = "wasm32"))]
+use bevy::text::EditableText;
 use bevy::ui::RelativeCursorPosition;
 
 pub(crate) fn table_brightness_fraction(brightness: f32) -> f32 {
@@ -128,6 +134,31 @@ pub(crate) fn handle_table_appearance_sliders(
     if dragging.is_some() && mouse.just_released(MouseButton::Left) {
         *dragging = None;
         if let Err(error) = save_appearance_preferences(&form) {
+            warn!("{error}");
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Component)]
+pub(super) struct DownloadProxyPortInput;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) fn sync_settings_inputs(
+    inputs: Query<&EditableText, With<DownloadProxyPortInput>>,
+    mut preferences: ResMut<AppearancePreferences>,
+    mut ui: ResMut<UiState>,
+) {
+    if ui.settings.ai_device_menu_open && (!ui.settings.open || ui.settings.tab != SettingsTab::Ai)
+    {
+        ui.settings.ai_device_menu_open = false;
+    }
+    let Ok(input) = inputs.single() else {
+        return;
+    };
+    if input.value() != preferences.download_proxy_port.as_str() {
+        preferences.download_proxy_port = input.value().to_string();
+        if let Err(error) = save_appearance_preferences(&preferences) {
             warn!("{error}");
         }
     }

@@ -1,16 +1,14 @@
 //! Table and game appearance settings.
 
-use super::section::add_settings_separator;
+use super::section::{add_settings_help, add_settings_separator};
 use super::slider::SettingsSlider;
 use super::toggle::add_settings_toggle;
-use crate::app::presentation::{
-    MUTED, TEXT, TableAppearanceSetting, add_text, add_title, rule_help_style,
-};
+use crate::app::presentation::{MUTED, TEXT, TableAppearanceSetting, add_text, add_title};
 use crate::app::runtime::{AppearancePreferences, TableSurfaceKind, UiAssets};
-use crate::app::shell::{SettingsUiAction, ShellOverlayLayer, UiAction, add_cozy_button};
+use crate::app::shell::{SettingsUiAction, UiAction, add_cozy_button};
 use bevy::prelude::*;
 use bevy::ui::VisualBox;
-use leocard_ui::{UiComposer, add_help_tooltip, spawn_node};
+use leocard_ui::{UiComposer, spawn_node};
 
 pub(super) struct TableAppearanceSettings<'a> {
     form: &'a AppearancePreferences,
@@ -32,7 +30,7 @@ impl<'a> TableAppearanceSettings<'a> {
             Node {
                 width: percent(100),
                 align_items: AlignItems::Center,
-                column_gap: px(18),
+                column_gap: px(12),
                 flex_wrap: FlexWrap::Wrap,
                 row_gap: px(8),
                 ..default()
@@ -48,38 +46,43 @@ impl<'a> TableAppearanceSettings<'a> {
                 .then_some(SettingsUiAction::ToggleFullscreen),
             assets,
         );
-        let power_saving = spawn_node(
-            commands,
-            display,
-            Node {
-                flex_grow: 1.0,
-                align_items: AlignItems::Center,
-                column_gap: px(6),
-                ..default()
-            },
-            None,
-        );
-        let toggle = add_settings_toggle(
-            commands,
-            power_saving,
-            "节能模式",
-            form.power_saving,
-            SettingsUiAction::TogglePowerSaving,
-            assets,
-        );
-        commands
-            .entity(toggle)
-            .entry::<Node>()
-            .and_modify(|mut node| node.flex_grow = 0.0);
-        let tooltip = add_help_tooltip(
-            commands,
-            power_saving,
-            "开启后将帧率限制为 30 FPS",
-            rule_help_style(assets),
-        );
-        commands
-            .entity(tooltip)
-            .insert(GlobalZIndex(ShellOverlayLayer::Dialog.z_index().0 + 1));
+        for (label, selected, action, help) in [
+            (
+                "垂直同步",
+                form.vsync,
+                (!cfg!(feature = "web")).then_some(SettingsUiAction::ToggleVsync),
+                if cfg!(feature = "web") {
+                    "网页端由浏览器控制垂直同步，无法手动关闭。"
+                } else {
+                    "让画面与屏幕刷新同步，减少撕裂。部分设备即使关闭也会保持同步。"
+                },
+            ),
+            (
+                "节能模式",
+                form.power_saving,
+                Some(SettingsUiAction::TogglePowerSaving),
+                "开启后将帧率限制为 30 FPS",
+            ),
+        ] {
+            let group = spawn_node(
+                commands,
+                display,
+                Node {
+                    flex_grow: 1.0,
+                    flex_shrink: 0.0,
+                    align_items: AlignItems::Center,
+                    column_gap: px(6),
+                    ..default()
+                },
+                None,
+            );
+            let toggle = add_settings_toggle(commands, group, label, selected, action, assets);
+            commands
+                .entity(toggle)
+                .entry::<Node>()
+                .and_modify(|mut node| node.flex_grow = 0.0);
+            add_settings_help(commands, group, help, assets);
+        }
         add_settings_separator(commands, parent);
         for (index, (kind, title)) in [
             (TableSurfaceKind::Cards, "扑克牌桌面"),

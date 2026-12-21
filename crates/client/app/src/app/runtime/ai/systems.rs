@@ -1,4 +1,4 @@
-use super::super::{AiPreferences, AppearancePreferences, ClientResource};
+use super::super::{AppearancePreferences, ClientResource, InferencePreferences};
 use super::state::{AiModels, ModelEvent, ModelStatus};
 use super::storage;
 use crate::app::shell::{SettingsTab, UiState};
@@ -71,7 +71,7 @@ pub(crate) fn ai_model_for_rules(rules: &GameRules) -> Option<ModelId> {
 impl AiModels {
     pub(crate) fn configured_model(
         &self,
-        preferences: &AiPreferences,
+        preferences: &InferencePreferences,
         rules: &GameRules,
         players: usize,
     ) -> Option<ModelId> {

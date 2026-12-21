@@ -1,24 +1,24 @@
 //! 全局设置窗口与页签组合。
 
-#[cfg(not(target_arch = "wasm32"))]
-use crate::app::runtime::AiModels;
-
-#[cfg(not(feature = "web"))]
-use crate::app::shell::UpdateManager;
-
 use super::super::{SelectedSettingsTab, SettingsMotion, SettingsTabButton};
 use super::about::AboutSettings;
 #[cfg(not(target_arch = "wasm32"))]
 use super::ai::AiSettings;
 use super::appearance::TableAppearanceSettings;
 use super::controls::render_control_settings;
+#[cfg(not(feature = "web"))]
+use super::network::render_network_settings;
 use super::notifications::render_notification_settings;
 use super::room::render_room_settings;
 use super::sound::render_sound_settings;
 use crate::app::presentation::{
     PAGE_FRAME_TITLE, TEXT, add_text, add_title, card_background_image, page_frame_skin,
 };
+#[cfg(not(target_arch = "wasm32"))]
+use crate::app::runtime::AiModels;
 use crate::app::runtime::{AppearancePreferences, UiAssets};
+#[cfg(not(feature = "web"))]
+use crate::app::shell::UpdateManager;
 use crate::app::shell::{
     CozyModalKind, CozyModalPanel, NavigationUiAction, SettingsTab, SettingsUiAction,
     SettingsUiState, ShellOverlayLayer, UiAction, add_centered_modal, add_configuration_scroll,
@@ -144,6 +144,8 @@ impl<'a> SettingsModal<'a> {
             (SettingsTab::Controls, "控制"),
             #[cfg(not(target_arch = "wasm32"))]
             (SettingsTab::Ai, "AI"),
+            #[cfg(not(feature = "web"))]
+            (SettingsTab::Network, "网络"),
             (SettingsTab::Room, "房间"),
             (SettingsTab::About, "关于"),
         ] {
@@ -203,6 +205,8 @@ impl<'a> SettingsModal<'a> {
             #[cfg(not(target_arch = "wasm32"))]
             SettingsTab::Ai => AiSettings::new(form, self.ai, settings.ai_device_menu_open, assets)
                 .render(commands, overlay, content),
+            #[cfg(not(feature = "web"))]
+            SettingsTab::Network => render_network_settings(commands, content, form, assets),
             SettingsTab::Room => render_room_settings(commands, content, self.client, assets),
             SettingsTab::About => {
                 AboutSettings::new(

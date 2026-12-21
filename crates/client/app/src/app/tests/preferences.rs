@@ -31,6 +31,7 @@ fn preferences_round_trip_including_avatar() {
             turn_notifications: false,
             own_achievement_notifications: false,
             other_achievement_notifications: true,
+            vsync: false,
             power_saving: true,
             gender: PlayerGender::Female,
             mahjong_action_voices: false,
@@ -121,6 +122,7 @@ fn preferences_round_trip_including_avatar() {
     assert!(!decoded.global.turn_notifications);
     assert!(!decoded.global.own_achievement_notifications);
     assert!(decoded.global.other_achievement_notifications);
+    assert!(!decoded.global.vsync);
     assert!(decoded.global.power_saving);
     assert!(decoded.global.controls.mahjong_right_click_draw_discard);
     assert!(!decoded.global.guandan_action_voices);

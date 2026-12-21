@@ -1,6 +1,6 @@
 use super::actions::dispatch_settings_actions;
 #[cfg(not(target_arch = "wasm32"))]
-use super::ai::sync_ai_settings_inputs;
+use super::input::sync_settings_inputs;
 use super::{
     SettingsMotion, advance_settings_modal, animate_settings_sliders,
     handle_table_appearance_sliders, poll_table_felt_picker, sync_table_appearance,
@@ -22,7 +22,7 @@ impl Plugin for SettingsPlugin {
         app.init_resource::<AiModels>()
             .add_systems(
                 PostUpdate,
-                sync_ai_settings_inputs.in_set(TextInputSet::Publish),
+                sync_settings_inputs.in_set(TextInputSet::Publish),
             )
             .add_systems(Startup, initialize_ai_models)
             .add_systems(

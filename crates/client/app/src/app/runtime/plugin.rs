@@ -54,6 +54,7 @@ impl Plugin for RuntimePlugin {
             }
         });
         let audio_volume = preferences.appearance.audio_volume;
+        let present_mode = preferences.appearance.present_mode();
         let profile_id = profile.identity.profile_id();
         let economy = PlayerEconomy::load(profile_id, &preferences.connection.player_name)
             .unwrap_or_else(|error| {
@@ -102,6 +103,7 @@ impl Plugin for RuntimePlugin {
                         close_when_requested: !cfg!(feature = "desktop"),
                         primary_window: Some(Window {
                             title: "LeoCard".to_owned(),
+                            present_mode,
                             resolution: (DESIGN_WIDTH as u32, DESIGN_HEIGHT as u32).into(),
                             resize_constraints: WindowResizeConstraints {
                                 min_width: if cfg!(feature = "web") { 1.0 } else { 640.0 },

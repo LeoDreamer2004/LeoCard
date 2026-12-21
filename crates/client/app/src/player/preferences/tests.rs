@@ -237,6 +237,7 @@ fn global_fields_default_independently_without_touching_existing_values() {
     assert_eq!(saved.player_name, "原玩家");
     assert_eq!(saved.avatar_png, Some(vec![1, 2]));
     assert!(!saved.turn_notifications);
+    assert!(saved.vsync);
     assert!(saved.mahjong_tile_voices);
     assert!(saved.own_achievement_notifications);
     assert!(saved.other_achievement_notifications);

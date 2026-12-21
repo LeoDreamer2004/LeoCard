@@ -1,5 +1,4 @@
 use super::actions::HeiwuUiAction;
-use super::cards::rank_examples;
 use super::state::{HeiwuUiState, can_control};
 use crate::app::games::{CardCounter, CounterRows};
 use crate::app::presentation::{
@@ -11,10 +10,11 @@ use crate::app::shell::{UiAction, UiState};
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use leocard_client::{PlayerEconomy, PropId};
-use leocard_heiwu::HeiwuCard;
+use leocard_heiwu::{HeiwuCard, build_deck};
 use leocard_protocol::{GameSnapshot, HeiwuSnapshot};
 use leocard_ui::{DrawerSwitch, SwitchDrawer, UiComposer};
 use std::array;
+use std::cmp::Reverse;
 
 pub(super) fn sync_counter(
     client: Option<Res<ClientResource>>,
@@ -98,7 +98,9 @@ impl CardCounter for HeiwuUiState {
 
     fn counter_rows(&self, game: &Self::Context) -> CounterRows {
         let remaining = remaining_cards(&game.hand, &game.played);
-        let ranks = rank_examples();
+        let mut ranks = build_deck();
+        ranks.sort_unstable_by_key(|card| Reverse((card.strength(), card.0)));
+        ranks.dedup_by_key(|card| card.rank());
         [3, 2, 1, 0].map(|suit| {
             array::from_fn(|column| {
                 // 大小王在 5 后面共用一列。

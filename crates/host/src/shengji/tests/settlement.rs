@@ -2,8 +2,8 @@ use super::*;
 use crate::features::HandSettlement;
 use leocard_game_common::PlayerId;
 use leocard_shengji::{
-    ShengjiCategory, ShengjiClassifiedPlay, ShengjiComponent, ShengjiHandResult, ShengjiRank,
-    ShengjiSuit, ShengjiTeamId,
+    ShengjiCategory, ShengjiClassifiedPlay, ShengjiComponent, ShengjiHandResult, ShengjiMode,
+    ShengjiRank, ShengjiSuit, ShengjiTeamId,
 };
 
 pub(super) fn result_for_reference_points(
@@ -33,27 +33,21 @@ pub(super) fn result_for_reference_points(
 }
 
 #[test]
-fn hand_rating_magnitude_matches_upgrade_outcome() {
-    assert_eq!(
-        finished_reference_point_magnitude(&result_for_reference_points(true, 3, 0)),
-        6
-    );
-    assert_eq!(
-        finished_reference_point_magnitude(&result_for_reference_points(true, 1, 40)),
-        2
-    );
-    assert_eq!(
-        finished_reference_point_magnitude(&result_for_reference_points(false, 0, 80)),
-        2
-    );
-    assert_eq!(
-        finished_reference_point_magnitude(&result_for_reference_points(false, 1, 120)),
-        4
-    );
-    assert_eq!(
-        finished_reference_point_magnitude(&result_for_reference_points(false, 2, 160)),
-        6
-    );
+fn hand_rating_follows_promotion_and_reduces_the_losing_teams_deduction() {
+    for (dealer_wins, steps, score, expected) in [
+        (true, 3, 0, [6, -5]),
+        (true, 1, 40, [2, -2]),
+        (false, 0, 80, [-2, 2]),
+        (false, 1, 120, [-3, 4]),
+        (false, 2, 160, [-5, 6]),
+    ] {
+        let result = result_for_reference_points(dealer_wins, steps, score);
+        assert_eq!(
+            [result.dealer_team, result.collecting_team]
+                .map(|team| result.reference_delta(ShengjiMode::Classic, team)),
+            expected
+        );
+    }
 }
 
 #[test]
@@ -76,7 +70,7 @@ fn hand_rating_is_applied_once_and_updates_every_player() {
     assert!(settlement_id.is_some());
     assert_eq!(changes.len(), 4);
     for participant in &session.room.players {
-        let expected = if participant.id.0 % 2 == 1 { 4 } else { -4 };
+        let expected = if participant.id.0 % 2 == 1 { 4 } else { -3 };
         assert_eq!(participant.reference_points, expected);
         assert_eq!(participant.completed_games, 1);
         let stats = participant.game_profiles.shengji.as_ref().unwrap();

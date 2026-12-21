@@ -1,5 +1,6 @@
 //! 自动更新任务的状态与后台事件通道。
 
+use crate::app::runtime::DownloadKind;
 use bevy::prelude::Resource;
 use leocard_update::{UpdateEvent, download_latest_release};
 use semver::Version;
@@ -37,7 +38,7 @@ pub(crate) struct UpdateManager {
 }
 
 impl UpdateManager {
-    pub(crate) fn begin_or_show(&mut self) {
+    pub(crate) fn begin_or_show(&mut self, proxy_port: &str) {
         self.dialog_open = true;
         if matches!(
             self.state,
@@ -63,16 +64,19 @@ impl UpdateManager {
         let (sender, receiver) = mpsc::channel();
         self.receiver = Some(Mutex::new(receiver));
         self.state = UpdateState::Checking;
+        let proxy_port = proxy_port.to_owned();
         thread::spawn(move || {
-            #[cfg(feature = "android")]
-            let result = leocard_client::platform::initialize_https().and_then(|()| {
-                let directory = leocard_client::platform::data_directory()
-                    .ok_or("无法获取 Android 应用私有目录")?
-                    .join("updates");
-                download_latest_release(&sender, Some(&directory))
+            let result = DownloadKind::Update.client(&proxy_port).and_then(|client| {
+                #[cfg(feature = "android")]
+                let directory = Some(
+                    leocard_client::platform::data_directory()
+                        .ok_or("无法获取 Android 应用私有目录")?
+                        .join("updates"),
+                );
+                #[cfg(feature = "desktop")]
+                let directory: Option<PathBuf> = None;
+                download_latest_release(&client, &sender, directory.as_deref())
             });
-            #[cfg(feature = "desktop")]
-            let result = download_latest_release(&sender, None);
             if let Err(error) = result {
                 let _ = sender.send(UpdateEvent::Failed(error));
             }

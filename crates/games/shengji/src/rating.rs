@@ -1,4 +1,4 @@
-use crate::{ShengjiHandResult, ShengjiRuleSet};
+use crate::{ShengjiHandResult, ShengjiMode, ShengjiRuleSet, ShengjiTeamId};
 use leocard_game_common::EscapePoints;
 
 impl ShengjiRuleSet {
@@ -27,11 +27,19 @@ fn reference_point_magnitude(dealer_won: bool, steps: u8) -> i16 {
     i16::from(levels) * 2
 }
 
-pub fn finished_reference_point_magnitude(result: &ShengjiHandResult) -> i16 {
-    reference_point_magnitude(
-        result.promoted_team == result.dealer_team,
-        result.promoted_steps,
-    )
+impl ShengjiHandResult {
+    /// 四人标准的守庄升一级和刚好上台按原分结算，其余档位负方每人少扣 1 分。
+    pub fn reference_delta(&self, mode: ShengjiMode, team: ShengjiTeamId) -> i16 {
+        let magnitude =
+            reference_point_magnitude(self.promoted_team == self.dealer_team, self.promoted_steps);
+        if team == self.promoted_team {
+            magnitude
+        } else if mode == ShengjiMode::Classic && magnitude == 2 {
+            -magnitude
+        } else {
+            1 - magnitude
+        }
+    }
 }
 
 #[cfg(test)]

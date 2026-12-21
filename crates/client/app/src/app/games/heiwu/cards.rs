@@ -7,24 +7,15 @@ use crate::app::runtime::{CardFace, ClientResource, UiAssets};
 use crate::app::shell::{ModalInputScope, UiState};
 use bevy::prelude::*;
 use leocard_doudizhu::{DoudizhuCard, DoudizhuPlayKind};
-use leocard_heiwu::{HeiwuCard, build_deck, can_play, classify_pattern, hint_options};
+use leocard_heiwu::{HeiwuCard, can_play, classify_pattern, hint_options};
 use leocard_protocol::{GameSnapshot, HeiwuSnapshot};
 use leocard_ui::UiComposer;
-use std::cmp::Reverse;
 use std::collections::HashSet;
 
 impl From<HeiwuCard> for CardFace {
     fn from(card: HeiwuCard) -> Self {
         DoudizhuCard(card.0).into()
     }
-}
-
-/// 大厅和记牌器共用规则中的点数顺序，每个点数用黑桃代表。
-pub(super) fn rank_examples() -> Vec<HeiwuCard> {
-    let mut deck = build_deck();
-    deck.sort_unstable_by_key(|card| Reverse((card.strength(), card.0)));
-    deck.dedup_by_key(|card| card.rank());
-    deck
 }
 
 pub(super) fn render_hand(

@@ -41,7 +41,7 @@ pub(super) fn render(
         (
             "轮数",
             rules.rounds.to_string(),
-            "每轮所有玩家各画一次，整场积分按总分排名结算，同分并列。3 轮及以上积分翻倍。",
+            "每轮所有玩家各画一次，整场积分按总分排名结算，同分并列。3 轮及以上基础积分翻倍。",
             (rules.rounds > 1).then_some(DrawGuessRuleSet {
                 rounds: rules.rounds.saturating_sub(1),
                 ..rules

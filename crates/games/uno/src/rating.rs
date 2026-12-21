@@ -2,7 +2,7 @@ use crate::UnoRuleSet;
 use leocard_game_common::{PlayerId, ReferenceAwards};
 
 pub const fn reference_awards(player_count: usize) -> Option<ReferenceAwards> {
-    Some(match player_count {
+    let awards = match player_count {
         2 => ReferenceAwards::new(&[2, -2], 1),
         3 => ReferenceAwards::new(&[3, -1, -2], 1),
         4 => ReferenceAwards::new(&[3, 0, -1, -2], 1),
@@ -11,7 +11,8 @@ pub const fn reference_awards(player_count: usize) -> Option<ReferenceAwards> {
         7 => ReferenceAwards::new(&[6, 2, 1, 0, -2, -3, -4], 1),
         8 => ReferenceAwards::new(&[7, 2, 1, 0, -1, -2, -3, -4], 1),
         _ => return None,
-    })
+    };
+    Some(awards.with_loss_relief(player_count >= 5))
 }
 
 /// 胜者固定第一，其余玩家按剩余手牌分数从低到高排名。
@@ -69,17 +70,19 @@ pub(crate) fn placements_with_eliminations(
 }
 
 pub(crate) fn reference_point_deltas_for_placements(placements: &[u8]) -> Option<Vec<i16>> {
-    let tiers = reference_awards(placements.len())?.placements;
-    placements
+    let awards = reference_awards(placements.len())?;
+    let mut deltas = placements
         .iter()
         .copied()
         .map(|placement| {
             placement
                 .checked_sub(1)
-                .and_then(|index| tiers.get(usize::from(index)))
+                .and_then(|index| awards.placements.get(usize::from(index)))
                 .copied()
         })
-        .collect()
+        .collect::<Option<Vec<_>>>()?;
+    awards.apply_loss_relief(&mut deltas);
+    Some(deltas)
 }
 
 #[cfg(test)]
@@ -102,19 +105,19 @@ mod tests {
         );
         assert_eq!(
             reference_point_deltas(PlayerId(0), &[0, 10, 20, 30, 40]),
-            Some(vec![4, 1, 0, -2, -3])
+            Some(vec![4, 1, 0, -1, -3])
         );
         assert_eq!(
             reference_point_deltas(PlayerId(0), &[0, 10, 20, 30, 40, 50]),
-            Some(vec![5, 1, 0, -1, -2, -3])
+            Some(vec![5, 1, 0, 0, -2, -3])
         );
         assert_eq!(
             reference_point_deltas(PlayerId(0), &[0, 10, 20, 30, 40, 50, 60]),
-            Some(vec![6, 2, 1, 0, -2, -3, -4])
+            Some(vec![6, 2, 1, 0, -1, -3, -4])
         );
         assert_eq!(
             reference_point_deltas(PlayerId(0), &[0, 10, 20, 30, 40, 50, 60, 70]),
-            Some(vec![7, 2, 1, 0, -1, -2, -3, -4])
+            Some(vec![7, 2, 1, 0, 0, -2, -3, -4])
         );
     }
 
@@ -141,7 +144,7 @@ mod tests {
         assert_eq!(placements, vec![1, 6, 2, 5, 4, 3]);
         assert_eq!(
             reference_point_deltas_for_placements(&placements),
-            Some(vec![5, -3, 1, -2, -1, 0])
+            Some(vec![5, -3, 1, -2, 0, 0])
         );
         let placements = placements_with_eliminations(
             PlayerId(0),
@@ -152,7 +155,7 @@ mod tests {
         assert_eq!(placements, vec![1, 8, 2, 7, 4, 3, 6, 5]);
         assert_eq!(
             reference_point_deltas_for_placements(&placements),
-            Some(vec![7, -4, 2, -3, 0, 1, -2, -1])
+            Some(vec![7, -4, 2, -3, 0, 1, -2, 0])
         );
     }
 }

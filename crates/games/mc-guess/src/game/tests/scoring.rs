@@ -1,6 +1,6 @@
 use super::super::{McGuessGameState, McGuessMatchState, McGuessResult, reference_point_deltas};
 use crate::{
-    McGuessAttributeFeedback, McGuessCatalogue, McGuessEntryKind, McGuessMatchQuality,
+    McGuessAttributeFeedback, McGuessCatalogue, McGuessEntryKind, McGuessMatchQuality, McGuessMode,
     McGuessOptions, McGuessRuleSet, McGuessTurnBasedRules,
 };
 use McGuessMatchQuality::{Exact, Partial, Wrong};
@@ -153,7 +153,10 @@ fn points_accumulate_across_games_and_rank_awards_scale_with_rounds() {
         let scores: Vec<_> = (1..=tiers.len() as u32).rev().collect();
         for rounds in 1..=5 {
             let multiplier = if rounds >= 3 { 2 } else { 1 };
-            let expected: Vec<_> = tiers.iter().map(|tier| tier * multiplier).collect();
+            let mut expected: Vec<_> = tiers.iter().map(|tier| tier * multiplier).collect();
+            if tiers.len() >= 4 {
+                expected[tiers.len().div_ceil(2)] += 1;
+            }
             assert_eq!(reference_point_deltas(&scores, rounds), Some(expected));
         }
     }
@@ -165,20 +168,40 @@ fn points_accumulate_across_games_and_rank_awards_scale_with_rounds() {
 }
 
 #[test]
-fn rank_awards_are_zero_sum_without_ties_and_non_negative_with_ties() {
+fn small_tables_keep_base_awards_and_ties_keep_the_higher_rank() {
     for players in 2..=8 {
         for rounds in 1..=5 {
             let distinct: Vec<_> = (0..players).collect();
             let deltas = reference_point_deltas(&distinct, rounds).unwrap();
-            assert_eq!(deltas.iter().sum::<i16>(), 0);
+            let base_total = i16::from(players >= 4);
+            assert_eq!(deltas.iter().sum::<i16>(), base_total);
             for scores in [
                 vec![0; players as usize],
                 (0..players).map(|index| index / 2).collect(),
                 (0..players).map(|index| u32::from(index > 0)).collect(),
             ] {
                 let deltas = reference_point_deltas(&scores, rounds).unwrap();
-                assert!(deltas.iter().sum::<i16>() >= 0);
+                assert!(deltas.iter().sum::<i16>() >= base_total);
             }
         }
+    }
+}
+
+#[test]
+fn small_graph_tables_only_get_relief_for_rotation_or_large_maps() {
+    let mut rules = McGuessRuleSet {
+        mode: McGuessMode::Graph,
+        ..Default::default()
+    };
+    for (nodes, rotation, expected) in [
+        (16, false, [2, 0, -2]),
+        (24, false, [3, 0, -3]),
+        (32, false, [4, 0, -4]),
+        (40, false, [5, 0, -4]),
+        (16, true, [6, 0, -5]),
+    ] {
+        rules.graph.nodes = nodes;
+        rules.graph.round_robin = rotation;
+        assert_eq!(rules.reference_point_deltas(&[3, 2, 1]).unwrap(), expected);
     }
 }

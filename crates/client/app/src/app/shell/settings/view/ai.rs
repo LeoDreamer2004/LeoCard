@@ -1,7 +1,6 @@
-use super::section::add_settings_separator;
+use super::section::{add_settings_help, add_settings_separator, settings_row};
 use crate::app::presentation::{DANGER, MUTED, TEXT, add_text, add_title, rule_help_style};
 use crate::app::runtime::{AiModels, AppearancePreferences, ModelStatus, UiAssets};
-use crate::app::shell::settings::ai::AiProxyPortInput;
 use crate::app::shell::{
     CozyButtonVariant, CozyDropdown, CozyDropdownOption, SettingsUiAction, ShellOverlayLayer,
     UiAction, add_cozy_button_variant, add_cozy_button_with_icon, add_cozy_disabled_button,
@@ -12,7 +11,7 @@ use bevy::prelude::*;
 use bevy::text::Underline;
 use bevy::ui_widgets::Button;
 use leocard_ai::{DevicePreference, ModelId, model_spec};
-use leocard_ui::{TextInput, UiComposer, add_help_tooltip, attach_help_tooltip, spawn_node};
+use leocard_ui::{UiComposer, attach_help_tooltip, spawn_node};
 
 pub(super) struct AiSettings<'a> {
     form: &'a AppearancePreferences,
@@ -72,27 +71,6 @@ impl<'a> AiSettings<'a> {
             .collect(),
         }
         .render_in_dialog(commands, root, row, self.device_menu_open, self.assets);
-        let row = settings_row(commands, parent);
-        add_text(commands, row, "下载代理端口", 16.0, TEXT, self.assets);
-        let mut input = TextInput::new(
-            "settings.ai.download-proxy-port",
-            &self.form.ai.download_proxy_port,
-        );
-        input.placeholder = "留空使用环境代理";
-        input.max_characters = 5;
-        input.filter = |character| character.is_ascii_digit();
-        let editor = input.spawn(
-            commands,
-            row,
-            Node {
-                width: px(190),
-                height: px(40),
-                padding: UiRect::axes(px(13), px(8)),
-                ..default()
-            },
-            self.assets.text_input_style(),
-        );
-        commands.entity(editor).insert(AiProxyPortInput);
     }
 
     fn model_settings(&self, commands: &mut UiComposer, parent: Entity, id: ModelId, title: &str) {
@@ -123,10 +101,7 @@ impl<'a> AiSettings<'a> {
             _ => None,
         };
         if let Some(help) = help {
-            let tooltip = add_help_tooltip(commands, label, help, rule_help_style(self.assets));
-            commands
-                .entity(tooltip)
-                .insert(GlobalZIndex(ShellOverlayLayer::Dialog.z_index().0 + 1));
+            add_settings_help(commands, label, help, self.assets);
         }
         let controls = spawn_node(
             commands,
@@ -238,23 +213,4 @@ impl<'a> AiSettings<'a> {
             .entity(tooltip)
             .insert(GlobalZIndex(ShellOverlayLayer::Dialog.z_index().0 + 31));
     }
-}
-
-fn settings_row(commands: &mut UiComposer, parent: Entity) -> Entity {
-    spawn_node(
-        commands,
-        parent,
-        Node {
-            width: percent(100),
-            min_height: px(40),
-            flex_shrink: 0.0,
-            flex_direction: FlexDirection::Row,
-            align_items: AlignItems::Center,
-            justify_content: JustifyContent::SpaceBetween,
-            column_gap: px(12),
-            row_gap: px(6),
-            ..default()
-        },
-        None,
-    )
 }

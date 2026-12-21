@@ -1,6 +1,7 @@
 use crate::MahjongFan;
 use leocard_game_common::ReferenceAwards;
 use serde::{Deserialize, Serialize};
+use std::cmp::Reverse;
 use std::fmt;
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
@@ -56,13 +57,14 @@ pub fn mahjong_reference_deltas(scores: &[i32; 4], rules: MahjongRuleSet) -> [i1
         MahjongMatchLength::HalfGame => 24,
         MahjongMatchLength::FullGame => 32,
     };
-    let uma = rules.reference_awards().placements;
+    let awards = rules.reference_awards();
     let mut order = [0, 1, 2, 3];
-    order.sort_by_key(|index| (std::cmp::Reverse(scores[*index]), *index));
+    order.sort_by_key(|index| (Reverse(scores[*index]), *index));
     let mut deltas = [0; 4];
     for (rank, player) in order.into_iter().enumerate() {
-        deltas[player] = (scores[player] / divisor) as i16 + uma[rank];
+        deltas[player] = (scores[player] / divisor) as i16 + awards.placements[rank];
     }
+    awards.apply_loss_relief(&mut deltas);
     deltas
 }
 
@@ -102,6 +104,7 @@ impl MahjongRuleSet {
             MahjongMatchLength::HalfGame | MahjongMatchLength::FullGame => 3,
         };
         ReferenceAwards::new(self.uma_style.points(self.match_length), compensation)
+            .with_loss_relief(!matches!(self.match_length, MahjongMatchLength::SingleHand))
     }
 
     pub const fn fan_points(self, fan: MahjongFan) -> u16 {
@@ -204,7 +207,7 @@ mod tests {
                     ..Default::default()
                 };
                 let points = rules.reference_awards().escape_points().unwrap();
-                let fourth = mahjong_reference_deltas(&[0; 4], rules)[3];
+                let fourth = uma_style.points(match_length)[3];
                 assert_eq!(points.total_delta(), fourth + extra);
                 assert_eq!(points.compensation * 3, -extra);
             }
@@ -218,26 +221,31 @@ mod tests {
             mahjong_reference_deltas(&[-20, 36, -8, -8], rules),
             [-2, 4, -1, -1]
         );
+        assert_eq!(
+            mahjong_reference_deltas(&[48, -16, -16, -16], rules),
+            [6, -2, -2, -2]
+        );
+        assert_eq!(mahjong_reference_deltas(&[0; 4], rules), [0; 4]);
         rules.match_length = MahjongMatchLength::EastRound;
         assert_eq!(
             mahjong_reference_deltas(&[100, -24, -96, 20], rules),
-            [9, -2, -9, 2]
+            [9, -1, -9, 2]
         );
         rules.uma_style = MahjongUmaStyle::FirstPlace;
         assert_eq!(
             mahjong_reference_deltas(&[100, -24, -96, 20], rules),
-            [11, -3, -9, 1]
+            [11, -2, -9, 1]
         );
         rules.uma_style = MahjongUmaStyle::AvoidFourth;
         assert_eq!(
             mahjong_reference_deltas(&[100, -24, -96, 20], rules),
-            [9, -1, -10, 2]
+            [9, 0, -10, 2]
         );
         for (length, style, expected) in [
             (
                 MahjongMatchLength::HalfGame,
                 MahjongUmaStyle::Balanced,
-                [10, -4, -10, 3],
+                [10, -3, -9, 3],
             ),
             (
                 MahjongMatchLength::HalfGame,
@@ -247,22 +255,22 @@ mod tests {
             (
                 MahjongMatchLength::HalfGame,
                 MahjongUmaStyle::AvoidFourth,
-                [10, -1, -13, 3],
+                [10, 0, -12, 3],
             ),
             (
                 MahjongMatchLength::FullGame,
                 MahjongUmaStyle::Balanced,
-                [18, -4, -18, 4],
+                [18, -3, -18, 4],
             ),
             (
                 MahjongMatchLength::FullGame,
                 MahjongUmaStyle::FirstPlace,
-                [23, -8, -18, 3],
+                [23, -7, -18, 3],
             ),
             (
                 MahjongMatchLength::FullGame,
                 MahjongUmaStyle::AvoidFourth,
-                [18, -2, -23, 7],
+                [18, -1, -23, 7],
             ),
         ] {
             rules.match_length = length;

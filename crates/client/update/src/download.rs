@@ -28,15 +28,10 @@ struct GitHubAsset {
 }
 
 pub fn download_latest_release(
+    client: &Client,
     sender: &mpsc::Sender<UpdateEvent>,
     staging_directory: Option<&Path>,
 ) -> Result<(), String> {
-    let client = Client::builder()
-        .user_agent(format!("LeoCard/{}", env!("CARGO_PKG_VERSION")))
-        .connect_timeout(Duration::from_secs(15))
-        .timeout(Duration::from_secs(30 * 60))
-        .build()
-        .map_err(|error| format!("无法初始化 HTTPS 客户端：{error}"))?;
     let release = client
         .get(LATEST_RELEASE_URL)
         .header("Accept", "application/vnd.github+json")
@@ -73,7 +68,7 @@ pub fn download_latest_release(
         .iter()
         .find(|asset| asset.name == checksum_name)
         .ok_or_else(|| format!("Release 中缺少 {checksum_name}"))?;
-    let expected_checksum = download_checksum(&client, checksum)?;
+    let expected_checksum = download_checksum(client, checksum)?;
     let total = Some(binary.size).filter(|size| *size > 0);
     sender
         .send(UpdateEvent::Available {
@@ -84,7 +79,7 @@ pub fn download_latest_release(
 
     let staged = staged_update_path(&latest, staging_directory)?;
     let part = partial_update_path(&staged);
-    let result = download_binary(&client, binary, &part, total, sender).and_then(|actual| {
+    let result = download_binary(client, binary, &part, total, sender).and_then(|actual| {
         if actual != expected_checksum {
             return Err(format!(
                 "下载文件校验失败：期望 {expected_checksum}，实际 {actual}"

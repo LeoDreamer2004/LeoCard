@@ -14,7 +14,7 @@ fn distinct_scores_follow_every_configured_tier() {
     );
     assert_eq!(
         reference_point_deltas(&[60, 50, 40, 30, 20, 10]),
-        Some(vec![5, 3, 1, -1, -3, -5])
+        Some(vec![5, 3, 1, 0, -3, -5])
     );
 }
 

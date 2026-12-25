@@ -1,4 +1,4 @@
-use crate::MahjongFan;
+use crate::{MahjongFan, MahjongScoreResult};
 use leocard_game_common::ReferenceAwards;
 use serde::{Deserialize, Serialize};
 use std::cmp::Reverse;
@@ -79,6 +79,9 @@ pub struct MahjongRuleSet {
     pub balanced_scoring: bool,
     #[serde(default)]
     pub declared_ready: bool,
+    /// 在 8 番起和的基础上提高和牌门槛，不改变结算底分。
+    #[serde(default)]
+    pub fan_limit: Option<u16>,
 }
 
 impl Default for MahjongRuleSet {
@@ -91,12 +94,35 @@ impl Default for MahjongRuleSet {
             false_win: false,
             balanced_scoring: false,
             declared_ready: false,
+            fan_limit: None,
         }
     }
 }
 
 impl MahjongRuleSet {
     pub const PLAYER_COUNT: u8 = 4;
+    pub const FAN_LIMIT_OPTIONS: [Option<u16>; 8] = [
+        None,
+        Some(10),
+        Some(12),
+        Some(16),
+        Some(20),
+        Some(24),
+        Some(32),
+        Some(64),
+    ];
+
+    pub fn minimum_fan(self) -> u16 {
+        if self.minimum_eight_points {
+            self.fan_limit.unwrap_or(8)
+        } else {
+            0
+        }
+    }
+
+    pub fn is_legal_score(self, score: &MahjongScoreResult) -> bool {
+        score.points_without_flowers >= self.minimum_fan()
+    }
 
     pub const fn reference_awards(self) -> ReferenceAwards {
         let compensation = match self.match_length {
@@ -120,9 +146,15 @@ impl MahjongRuleSet {
         }
     }
 
-    pub const fn validate(self) -> Result<Self, MahjongRuleError> {
+    pub fn validate(self) -> Result<Self, MahjongRuleError> {
         if self.false_win && !self.minimum_eight_points {
             return Err(MahjongRuleError::FalseWinRequiresMinimum);
+        }
+        if self.fan_limit.is_some() && !self.minimum_eight_points {
+            return Err(MahjongRuleError::FanLimitRequiresMinimum);
+        }
+        if !Self::FAN_LIMIT_OPTIONS.contains(&self.fan_limit) {
+            return Err(MahjongRuleError::InvalidFanLimit);
         }
         Ok(self)
     }
@@ -131,12 +163,16 @@ impl MahjongRuleSet {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum MahjongRuleError {
     FalseWinRequiresMinimum,
+    FanLimitRequiresMinimum,
+    InvalidFanLimit,
 }
 
 impl fmt::Display for MahjongRuleError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::FalseWinRequiresMinimum => f.write_str("允许错和依赖 8 番起和"),
+            Self::FanLimitRequiresMinimum => f.write_str("番缚依赖 8 番起和"),
+            Self::InvalidFanLimit => f.write_str("无效的番缚档位"),
         }
     }
 }
@@ -152,6 +188,7 @@ mod tests {
         let rules = MahjongRuleSet::default();
         assert_eq!(rules.match_length.hand_count(), 1);
         assert!(rules.minimum_eight_points);
+        assert_eq!(rules.minimum_fan(), 8);
         assert!(!rules.multiple_winners);
         assert!(!rules.false_win);
     }
@@ -174,6 +211,38 @@ mod tests {
             assert_eq!(standard.fan_points(fan), original);
             assert_eq!(balanced.fan_points(fan), adjusted);
         }
+    }
+
+    #[test]
+    fn fan_limit_checks_the_selected_threshold_without_flowers() {
+        let mut rules = MahjongRuleSet {
+            false_win: true,
+            ..Default::default()
+        };
+        for fan_limit in MahjongRuleSet::FAN_LIMIT_OPTIONS {
+            rules.fan_limit = fan_limit;
+            assert!(rules.validate().is_ok());
+            let minimum = fan_limit.unwrap_or(8);
+            let mut score = MahjongScoreResult {
+                fans: Vec::new(),
+                points_without_flowers: minimum - 1,
+                flower_points: 1,
+                total_points: minimum,
+            };
+            assert!(!rules.is_legal_score(&score));
+            score.points_without_flowers += 1;
+            score.total_points += 1;
+            assert!(rules.is_legal_score(&score));
+        }
+        rules.fan_limit = Some(18);
+        assert_eq!(rules.validate(), Err(MahjongRuleError::InvalidFanLimit));
+        rules.fan_limit = Some(10);
+        rules.false_win = false;
+        rules.minimum_eight_points = false;
+        assert_eq!(
+            rules.validate(),
+            Err(MahjongRuleError::FanLimitRequiresMinimum)
+        );
     }
 
     #[test]

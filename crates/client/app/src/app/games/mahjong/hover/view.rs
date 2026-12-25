@@ -3,12 +3,12 @@ use super::super::{
     MahjongAssets, MahjongTileHighlight, MahjongTileMaterial, MahjongTileSize, MahjongTileVisual,
     add_mahjong_tile_material,
 };
+use super::scores::WaitScore;
 use super::{MahjongReadyHint, MahjongWaitPopupLink, mahjong_current_waits, waits::MahjongWait};
 use crate::app::presentation::{ACCENT, MUTED, TEXT, add_text};
 use crate::app::runtime::UiAssets;
 use bevy::picking::Pickable;
 use bevy::prelude::*;
-use leocard_mahjong::MahjongScoreResult;
 use leocard_platform::is_mobile;
 use leocard_protocol::MahjongSnapshot;
 use leocard_ui::{UiComposer, spawn_node};
@@ -180,7 +180,7 @@ fn add_wait_score(
     commands: &mut UiComposer,
     cell: Entity,
     label: &str,
-    score: &MahjongScoreResult,
+    score: &WaitScore,
     assets: &UiAssets,
 ) {
     let row = spawn_node(
@@ -199,11 +199,7 @@ fn add_wait_score(
         (label.to_owned(), MUTED),
         (
             score.points_without_flowers.to_string(),
-            if score.points_without_flowers >= 8 {
-                ACCENT
-            } else {
-                MUTED
-            },
+            if score.legal { ACCENT } else { MUTED },
         ),
         (format!("+ {}", score.flower_points), MUTED),
         ("番".to_owned(), MUTED),

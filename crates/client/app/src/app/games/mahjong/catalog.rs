@@ -28,7 +28,7 @@ impl GameLobbyRules for MahjongRuleSet {
                 MahjongMatchLength::FullGame => "全庄场".to_owned(),
             },
             if self.minimum_eight_points {
-                "8 番起和".to_owned()
+                format!("{} 番起和", self.minimum_fan())
             } else {
                 "不限起和番数".to_owned()
             },

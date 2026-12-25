@@ -169,6 +169,6 @@ pub(super) fn mahjong_eight_points(trigger: &AchievementTrigger, one_point_only:
 
 pub(super) fn mahjong_insufficient_fan(trigger: &AchievementTrigger) -> u64 {
     u64::from(
-        matches!(trigger.game::<MahjongAchievementEvent>(), Some((player, MahjongAchievementEvent::WinUnavailable { player: actor, points_without_flowers })) if player == *actor && *points_without_flowers < 8),
+        matches!(trigger.game::<MahjongAchievementEvent>(), Some((player, MahjongAchievementEvent::WinUnavailable { player: actor, .. })) if player == *actor),
     )
 }

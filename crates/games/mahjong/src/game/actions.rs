@@ -151,7 +151,7 @@ impl MahjongGameState {
             MahjongDrawOrigin::FlowerReplacement => MahjongWinSource::FlowerReplacement,
         };
         let score = self.score_for(player, winning.kind(), source)?;
-        if self.is_legal_score(&score) {
+        if self.rules.is_legal_score(&score) {
             return self.finish_with_winners(vec![MahjongWinRecord {
                 player,
                 from: None,
@@ -174,14 +174,14 @@ impl MahjongGameState {
     pub fn self_draw_available(&self, player: PlayerId) -> Result<bool, MahjongGameError> {
         Ok(self
             .self_draw_score(player)?
-            .is_some_and(|score| self.is_legal_score(&score) || self.rules.false_win))
+            .is_some_and(|score| self.rules.is_legal_score(&score) || self.rules.false_win))
     }
 
     /// 供自动玩家判断真正合法的自摸，避免“允许错和”开启时主动报错和。
     pub fn legal_self_draw_available(&self, player: PlayerId) -> Result<bool, MahjongGameError> {
         Ok(self
             .self_draw_score(player)?
-            .is_some_and(|score| self.is_legal_score(&score)))
+            .is_some_and(|score| self.rules.is_legal_score(&score)))
     }
 
     /// 判断当前响应窗口中的和牌是否真正达到起和要求。
@@ -200,7 +200,7 @@ impl MahjongGameState {
             }
         };
         let score = self.score_for(player, tile.kind(), source)?;
-        Ok(self.is_legal_score(&score))
+        Ok(self.rules.is_legal_score(&score))
     }
 
     pub(super) fn self_draw_score(

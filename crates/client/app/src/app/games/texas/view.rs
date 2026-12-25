@@ -157,21 +157,17 @@ pub(crate) fn render_texas_table(
         ui.observed_table.state.min(game.community.len())
     };
     let initial_deal = new_hand.then(|| spawn_texas_initial_deal(commands, table, game, assets));
+    let inferred_count = if game.your_hole_cards.len() == 4 {
+        4
+    } else {
+        2
+    };
     let hole_card_count = client
         .0
         .model()
         .game_rules()
         .and_then(GameRules::texas)
-        .map_or_else(
-            || {
-                if game.your_hole_cards.len() == 4 {
-                    4
-                } else {
-                    2
-                }
-            },
-            |rules| if rules.omaha { 4 } else { 2 },
-        );
+        .map_or(inferred_count, |rules| rules.hole_card_count());
     add_texas_chip_areas(commands, table, game, hole_card_count, chip_state, assets);
     add_community_area(
         commands,

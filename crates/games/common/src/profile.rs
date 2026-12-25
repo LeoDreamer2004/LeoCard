@@ -21,8 +21,10 @@ impl ActionTimeStats {
     }
 
     pub fn average_seconds(&self) -> Option<f64> {
-        (self.completed_actions > 0)
-            .then(|| self.total_millis as f64 / self.completed_actions as f64 / 1000.0)
+        if self.completed_actions == 0 {
+            return None;
+        }
+        Some(self.total_millis as f64 / self.completed_actions as f64 / 1000.0)
     }
 }
 

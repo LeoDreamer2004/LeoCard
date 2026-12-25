@@ -61,12 +61,16 @@ impl UiActionHandler<ShopActionContext<'_>> for ShopUiAction {
                 } else {
                     "购买后立即生效，有效期一小时。"
                 };
+                let mut message = format!(
+                    "花费 {} 金币{verb}{}？\n{detail}",
+                    definition.price, definition.name
+                );
+                if *prop == PropId::MahjongFanCalculator {
+                    message.push_str("\n开启「允许错和」时算番卡不可用，仍会计时。");
+                }
                 context.confirmation.show(
                     format!("确认{verb}"),
-                    format!(
-                        "花费 {} 金币{verb}{}？\n{detail}",
-                        definition.price, definition.name
-                    ),
+                    message,
                     UiAction::Shop(Self::ConfirmPropPurchase {
                         prop: *prop,
                         extend,

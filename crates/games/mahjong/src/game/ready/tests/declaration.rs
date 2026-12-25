@@ -103,7 +103,7 @@ fn chicken_hand_is_replaced_by_one_ready_fan_and_no_longer_meets_the_minimum() {
         .score_for(PlayerId(0), winning, MahjongWinSource::Discard(PlayerId(1)))
         .unwrap();
     assert_eq!(score.points_without_flowers, 1);
-    assert!(!game.is_legal_score(&score));
+    assert!(!game.rules.is_legal_score(&score));
     assert!(
         !score
             .fans

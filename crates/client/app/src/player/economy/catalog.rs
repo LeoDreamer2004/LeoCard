@@ -165,7 +165,7 @@ impl PropId {
                 id: self,
                 games: &[GameKind::Mahjong],
                 name: "算番卡",
-                description: "在听牌提示中显示当前牌型自摸与和牌的番数。\n不足八番也会显示，花牌不计入八番起和门槛。",
+                description: "开启「允许错和」时不可用。\n在听牌提示中显示当前牌型自摸与和牌的番数。\n未达到起和番数也会显示，花牌不计入起和门槛。",
                 rarity: Common,
                 price: 60,
                 duration_seconds: 3600,

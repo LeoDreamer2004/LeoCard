@@ -3,8 +3,7 @@ use crate::app::shell::UiState;
 use bevy::prelude::*;
 use leocard_client::{PlayerEconomy, PropId};
 use leocard_mahjong::{
-    MahjongMeld, MahjongScoreInput, MahjongScoreResult, MahjongTileKind, MahjongWinContext,
-    MahjongWinSource,
+    MahjongMeld, MahjongScoreInput, MahjongTileKind, MahjongWinContext, MahjongWinSource,
 };
 use leocard_protocol::{GameSnapshot, MahjongPlayerView, MahjongSnapshot};
 
@@ -35,9 +34,15 @@ pub(in super::super) fn sync_fan_calculator(
     }
 }
 
+pub(in super::super) struct WaitScore {
+    pub points_without_flowers: u16,
+    pub flower_points: u8,
+    pub legal: bool,
+}
+
 pub(super) struct WaitScores {
-    pub self_draw: MahjongScoreResult,
-    pub discard: MahjongScoreResult,
+    pub self_draw: WaitScore,
+    pub discard: WaitScore,
 }
 
 enum WaitTiming {
@@ -113,11 +118,17 @@ impl<'a> WaitScoreCalculator<'a> {
         }
     }
 
-    fn score(&self, input: &MahjongScoreInput) -> MahjongScoreResult {
-        self.game
+    fn score(&self, input: &MahjongScoreInput) -> WaitScore {
+        let score = self
+            .game
             .rules
             .score_hand(input)
-            .expect("结构听牌必须能够算番")
+            .expect("结构听牌必须能够算番");
+        WaitScore {
+            points_without_flowers: score.points_without_flowers,
+            flower_points: score.flower_points,
+            legal: self.game.rules.is_legal_score(&score),
+        }
     }
 
     pub fn discard_score(
@@ -126,7 +137,7 @@ impl<'a> WaitScoreCalculator<'a> {
         concealed: &[MahjongTileKind],
         melds: &[MahjongMeld],
         winning_tile: MahjongTileKind,
-    ) -> MahjongScoreResult {
+    ) -> WaitScore {
         self.score(&self.discard_input(
             player,
             concealed,

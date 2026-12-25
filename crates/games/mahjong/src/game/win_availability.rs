@@ -43,7 +43,7 @@ impl MahjongGameState {
     }
 
     fn score_availability(&self, score: &MahjongScoreResult) -> MahjongWinAvailability {
-        if self.is_legal_score(score) {
+        if self.rules.is_legal_score(score) {
             MahjongWinAvailability::Legal
         } else {
             MahjongWinAvailability::InsufficientFan {

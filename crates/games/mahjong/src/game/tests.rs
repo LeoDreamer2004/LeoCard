@@ -351,6 +351,8 @@ fn next_claim_resolves_as_soon_as_higher_player_passes() {
     let outcome = game
         .respond_to_claim(PlayerId(2), MahjongClaim::Pung)
         .unwrap();
+    assert_eq!(game.turn_number(PlayerId(0)), 2);
+    assert_eq!(game.turn_number(PlayerId(2)), 1);
     assert!(matches!(
         outcome,
         MahjongActionOutcome::Claimed {

@@ -121,6 +121,15 @@ impl MahjongGameState {
         &self.discards
     }
 
+    /// 个人巡数从 1 开始，每打出一张牌进入下一巡，被鸣走的舍牌也计入。
+    pub fn turn_number(&self, player: PlayerId) -> u32 {
+        1 + self
+            .discards
+            .iter()
+            .filter(|discard| discard.player == player)
+            .count() as u32
+    }
+
     pub const fn dealer(&self) -> PlayerId {
         self.dealer
     }

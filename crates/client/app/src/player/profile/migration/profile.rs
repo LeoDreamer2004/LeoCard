@@ -106,6 +106,9 @@ pub(in crate::player::profile) fn decode_player_profile(
     if let Some(current) = bytes.strip_prefix(PROFILE_HEADER) {
         return decode_exact(current).map_err(|error| format!("玩家档案已损坏：{error}"));
     }
+    if let Some(previous) = bytes.strip_prefix(super::v9::V9_PROFILE_HEADER) {
+        return super::v9::decode_v9(previous);
+    }
     if let Some(previous) = bytes.strip_prefix(super::v8::V8_PROFILE_HEADER) {
         return super::v8::decode_v8(previous);
     }

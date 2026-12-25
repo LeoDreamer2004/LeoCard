@@ -39,8 +39,13 @@ impl MahjongSession {
             }
         }
         for winner in &result.winners {
+            let turn = self.game().map(|game| game.turn_number(winner.player));
             let stats = self.player_stats(winner.player);
             stats.wins = stats.wins.saturating_add(1);
+            if let Some(turn) = turn {
+                stats.total_win_turns = stats.total_win_turns.saturating_add(u64::from(turn));
+                stats.wins_with_turns = stats.wins_with_turns.saturating_add(1);
+            }
             stats.total_win_fan = stats
                 .total_win_fan
                 .saturating_add(u64::from(winner.score.total_points));

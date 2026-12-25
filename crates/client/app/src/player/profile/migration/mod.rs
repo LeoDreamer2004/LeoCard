@@ -9,5 +9,6 @@ mod profile;
 mod texas;
 mod uno;
 mod v8;
+mod v9;
 
 pub(super) use profile::decode_player_profile;

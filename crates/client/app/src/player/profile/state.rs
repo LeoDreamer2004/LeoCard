@@ -22,7 +22,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-pub(super) const PROFILE_HEADER: &[u8] = b"LeoCard/profile/v9\0";
+pub(super) const PROFILE_HEADER: &[u8] = b"LeoCard/profile/v10\0";
 
 fn player_profile_path() -> Option<PathBuf> {
     config_file("profile.dat")

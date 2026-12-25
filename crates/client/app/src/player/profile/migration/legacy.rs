@@ -14,7 +14,7 @@ macro_rules! legacy_profile {
             fn from(previous: $legacy) -> Self {
                 Self {
                     $($field: previous.$field,)*
-                    action_time: Default::default(),
+                    ..Default::default()
                 }
             }
         }

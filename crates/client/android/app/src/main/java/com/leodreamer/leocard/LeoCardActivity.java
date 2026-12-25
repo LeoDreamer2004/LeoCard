@@ -12,6 +12,7 @@ import android.view.KeyEvent;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import com.google.androidgamesdk.GameActivity;
 import androidx.activity.OnBackPressedCallback;
@@ -183,6 +184,8 @@ public final class LeoCardActivity extends GameActivity {
             editor.setInputType(numeric ? InputType.TYPE_CLASS_NUMBER :
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES |
                     (multiline ? InputType.TYPE_TEXT_FLAG_MULTI_LINE : 0));
+            // 横屏时直接编辑弹窗里的文本，避免输入法全屏副本与原框的删除操作不同步。
+            editor.setImeOptions(editor.getImeOptions() | EditorInfo.IME_FLAG_NO_FULLSCREEN);
             if (multiline) { editor.setMinLines(8); editor.setMaxLines(16); editor.setGravity(android.view.Gravity.TOP); }
             editor.setText(value);
             editor.setSelection(editor.length());

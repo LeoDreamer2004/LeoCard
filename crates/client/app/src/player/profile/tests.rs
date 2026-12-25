@@ -27,6 +27,7 @@ fn complete_game_profiles() -> PlayerGameProfiles {
         }),
         mahjong: Some(MahjongProfileStats {
             completed_games: 35,
+            wins: 8,
             total_win_fan: 128,
             ..Default::default()
         }),
@@ -59,16 +60,11 @@ fn complete_game_profiles() -> PlayerGameProfiles {
 }
 
 #[test]
-fn loading_v8_rewrites_to_v9_without_losing_any_profile_data() {
-    let key = [73; 32];
-    let receipts = vec![MatchId([19; 16]), MatchId([23; 16])];
-    let rating = (-123i32, 47u32, &receipts);
+fn loading_v8_preserves_all_profile_data() {
     let games = complete_game_profiles();
-    // Freeze the upstream v8 layout independently of the timing-enabled DTO.
-    let payload = postcard::to_allocvec(&(
-        key,
-        rating,
-        &games.interactions,
+    assert_profile_upgrade(
+        b"LeoCard/profile/v8\0",
+        &games,
         (
             games
                 .qigui523
@@ -92,12 +88,47 @@ fn loading_v8_rewrites_to_v9_without_losing_any_profile_data() {
                 .map(legacy::DoudizhuProfileStats::from),
             games.guandan.clone().map(legacy::GuandanProfileStats::from),
         ),
-    ))
-    .unwrap();
-    let mut old = b"LeoCard/profile/v8\0".to_vec();
+    );
+}
+
+#[test]
+fn loading_v9_preserves_timing_and_excludes_old_wins_from_turns() {
+    let mut games = complete_game_profiles();
+    games.mahjong_link = Some(MahjongLinkProfileStats::default());
+    games.guandan.as_mut().unwrap().action_time.record(724);
+    let mahjong = games.mahjong.as_mut().unwrap();
+    mahjong.action_time.record(1234);
+    let old_mahjong = (
+        legacy::MahjongProfileStats::from(mahjong.clone()),
+        mahjong.action_time,
+    );
+    assert_profile_upgrade(
+        b"LeoCard/profile/v9\0",
+        &games,
+        (
+            &games.qigui523,
+            &games.texas,
+            &games.shengji,
+            &games.uno,
+            Some(old_mahjong),
+            &games.mc_guess,
+            &games.blackjack,
+            &games.doudizhu,
+            &games.guandan,
+            &games.mahjong_link,
+        ),
+    );
+}
+
+fn assert_profile_upgrade(header: &[u8], games: &PlayerGameProfiles, previous: impl Serialize) {
+    let key = [73; 32];
+    let receipts = vec![MatchId([19; 16]), MatchId([23; 16])];
+    let rating = (-123i32, 47u32, &receipts);
+    let payload = postcard::to_allocvec(&(key, rating, &games.interactions, previous)).unwrap();
+    let mut old = header.to_vec();
     old.extend_from_slice(&payload);
     let directory = temp_dir().join(format!(
-        "leocard-profile-migration-v8-{:016x}",
+        "leocard-profile-migration-{:016x}",
         fastrand::u64(..)
     ));
     fs::create_dir(&directory).unwrap();
@@ -112,24 +143,23 @@ fn loading_v8_rewrites_to_v9_without_losing_any_profile_data() {
             profile.rating.applied_matches,
             receipts.iter().copied().collect()
         );
-        assert_eq!(profile.game_profiles(), &games);
-        assert!(
-            fs::read(&path)
-                .unwrap()
-                .starts_with(b"LeoCard/profile/v9\0")
-        );
+        assert_eq!(profile.game_profiles(), games);
+        assert!(fs::read(&path).unwrap().starts_with(PROFILE_HEADER));
     }
     fs::remove_dir_all(directory).unwrap();
 }
 
 #[test]
-fn game_profile_timing_survives_save_and_reload() {
-    let directory = temp_dir().join(format!("leocard-profile-v9-{:016x}", fastrand::u64(..)));
+fn game_profile_timing_and_win_turns_survive_save_and_reload() {
+    let directory = temp_dir().join(format!("leocard-profile-{:016x}", fastrand::u64(..)));
     fs::create_dir(&directory).unwrap();
     let path = directory.join("profile.dat");
     let mut profile = LocalPlayerProfile::load_or_create_at(&path).unwrap();
     let key = profile.identity.secret_bytes();
     let mut games = complete_game_profiles();
+    let mahjong = games.mahjong.as_mut().unwrap();
+    mahjong.total_win_turns = 21;
+    mahjong.wins_with_turns = 2;
     let timing = &mut games.guandan.as_mut().unwrap().action_time;
     timing.record(60_250);
     timing.record(750);

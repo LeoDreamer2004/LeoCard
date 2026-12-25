@@ -5,9 +5,9 @@ use crate::features::GameSnapshotView;
 use ed25519_dalek::{Signer, SigningKey};
 use leocard_game_common::PlayerId;
 use leocard_mahjong::{
-    MahjongBotAction, MahjongBotObservation, MahjongFan, MahjongFanValue, MahjongMatchLength,
-    MahjongMatchProgress, MahjongPhase, MahjongRuleSet, MahjongScoreResult, MahjongSuit,
-    MahjongTile, MahjongTileKind, MahjongWallBreak, MahjongWinRecord, build_deck,
+    MahjongBotAction, MahjongBotObservation, MahjongFan, MahjongFanValue, MahjongGameState,
+    MahjongMatchLength, MahjongMatchProgress, MahjongPhase, MahjongRuleSet, MahjongScoreResult,
+    MahjongSuit, MahjongTile, MahjongTileKind, MahjongWallBreak, MahjongWinRecord, build_deck,
 };
 use leocard_protocol::{
     ClientCommand, ClientMessage, GameCommand, GameEvent, GameSnapshot, JoinRequest,
@@ -31,6 +31,18 @@ fn match_profile_counts_major_fan_draw_and_false_win_once() {
             message(1, join_command(&format!("玩家{index}"), index + 1)),
         );
     }
+    let mut game = MahjongGameState::new_with_deck(
+        MahjongRuleSet::default(),
+        dealer_winning_deck(),
+        PlayerId(0),
+    )
+    .unwrap();
+    while matches!(game.phase(), MahjongPhase::Dealing { .. }) {
+        game.advance_deal().unwrap();
+    }
+    game.discard(PlayerId(0), game.last_drawn().unwrap())
+        .unwrap();
+    session.game = Some(game);
     let tile = build_deck()[0];
     let events = [
         MahjongEvent::FalseWin {
@@ -129,6 +141,7 @@ fn match_profile_counts_major_fan_draw_and_false_win_once() {
         .mahjong
         .as_ref()
         .unwrap();
+    assert_eq!((winner.total_win_turns, winner.wins_with_turns), (2, 1));
     assert_eq!(
         (
             winner.wins,
@@ -372,6 +385,8 @@ fn four_clients_receive_private_views_and_continue_at_the_table() {
         assert_eq!(stats.hands_played, 1);
         assert_eq!(stats.wins, u32::from(player.id == PlayerId(0)));
         assert_eq!(stats.self_draws, u32::from(player.id == PlayerId(0)));
+        assert_eq!(stats.wins_with_turns, stats.wins);
+        assert_eq!(stats.total_win_turns, u64::from(stats.wins));
         assert_eq!(
             stats.total_match_score,
             i64::from(result.match_scores[usize::from(player.id.0)])

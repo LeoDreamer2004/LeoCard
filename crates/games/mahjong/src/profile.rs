@@ -40,6 +40,9 @@ pub struct MahjongProfileStats {
     /// 按麻将规则库中 88、64、48 番番种的顺序排列。
     pub major_fan_counts: [u32; MAHJONG_MAJOR_FANS.len()],
     pub action_time: ActionTimeStats,
+    pub total_win_turns: u64,
+    /// 旧档案没有巡数，计算平均值时仅计入有巡数记录的和牌。
+    pub wins_with_turns: u32,
 }
 
 impl ActionTimeProfile for MahjongProfileStats {

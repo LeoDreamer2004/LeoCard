@@ -1,18 +1,19 @@
 use super::GameProfileRows;
 use super::rows::{
-    ProfileRow, ProfileRowsBuilder, average_reference_delta, rate_or_placeholder,
-    seconds_or_placeholder,
+    ProfileRow, ProfileRowsBuilder, average_or_placeholder, average_reference_delta,
+    rate_or_placeholder, seconds_or_placeholder,
 };
 use leocard_game_common::{ActionTimeProfile, GameCountStats, PlacementStats, ReferenceStats};
 use leocard_mahjong::{MAHJONG_MAJOR_FANS, MahjongProfileStats};
 
 impl GameProfileRows for MahjongProfileStats {
     fn rows(stats: Option<&Self>) -> Vec<ProfileRow> {
-        const LABELS: [&str; 14] = [
+        const LABELS: [&str; 15] = [
             "对局数",
             "分数增减",
             "场得分",
             "平均番数",
+            "平均和牌巡数",
             "平均顺位",
             "一位率",
             "二位率",
@@ -56,11 +57,11 @@ impl GameProfileRows for MahjongProfileStats {
             ),
             (
                 "平均番数",
-                if stats.wins == 0 {
-                    "--".to_owned()
-                } else {
-                    format!("{:.1}", stats.total_win_fan as f64 / f64::from(stats.wins))
-                },
+                average_or_placeholder(stats.total_win_fan, stats.wins),
+            ),
+            (
+                "平均和牌巡数",
+                average_or_placeholder(stats.total_win_turns, stats.wins_with_turns),
             ),
             ("平均顺位", format!("{average_placement:.2}")),
         ];

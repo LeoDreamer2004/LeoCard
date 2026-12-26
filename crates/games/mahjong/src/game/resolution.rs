@@ -4,10 +4,10 @@ use super::{
     MahjongGameError, MahjongGameState, MahjongHandResult, MahjongPendingClaim, MahjongPhase,
     MahjongWinRecord, claim_priority, next_player, players_after,
 };
-use crate::waiting_tile_kinds;
 use crate::{
     MahjongMatchLength, MahjongMeld, MahjongRuleSet, MahjongScoreInput, MahjongScoreResult,
     MahjongTile, MahjongTileKind, MahjongWinContext, MahjongWinSource, is_complete_hand,
+    waiting_tile_kinds,
 };
 use leocard_game_common::PlayerId;
 use std::array;
@@ -94,7 +94,7 @@ impl MahjongGameState {
                 continue;
             }
             let score = self.score_for(target, tile.kind(), source)?;
-            if self.is_legal_score(&score) {
+            if self.rules.is_legal_score(&score) {
                 valid_winners.push(MahjongWinRecord {
                     player: target,
                     from: Some(from),
@@ -262,7 +262,7 @@ impl MahjongGameState {
             return Ok(false);
         }
         let score = self.score_for_with_concealed(player, tile, source, concealed)?;
-        Ok(self.is_legal_score(&score) || self.rules.false_win)
+        Ok(self.rules.is_legal_score(&score) || self.rules.false_win)
     }
 
     pub(super) fn wait_kind_count(
@@ -327,10 +327,6 @@ impl MahjongGameState {
             },
         })?;
         Ok(score)
-    }
-
-    pub(super) fn is_legal_score(&self, score: &MahjongScoreResult) -> bool {
-        !self.rules.minimum_eight_points || score.points_without_flowers >= 8
     }
 
     fn is_last_of_kind(&self, tile: MahjongTileKind, source: MahjongWinSource) -> bool {

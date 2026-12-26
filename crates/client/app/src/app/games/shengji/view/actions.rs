@@ -144,10 +144,8 @@ pub(super) fn add_shengji_actions(
                 .as_ref()
                 .and_then(|trick| trick.plays.first())
                 .map(|play| play.play.cards.len());
-            let selection_ready = required.map_or_else(
-                || !ui.selected.is_empty(),
-                |required| ui.selected.len() == required,
-            );
+            let selection_ready =
+                required.map_or(!ui.selected.is_empty(), |count| ui.selected.len() == count);
             add_shengji_button(
                 commands,
                 actions,

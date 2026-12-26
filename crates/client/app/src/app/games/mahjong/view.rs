@@ -613,7 +613,7 @@ pub(crate) fn render_mahjong_table(
     });
     render_mahjong_wall(commands, table, game, own_seat, game_assets, tile_materials);
     let view = TableView::new(game, client.0.model().is_spectating(), &ui.spectator);
-    let show_wait_fans = view.spectating || fan_calculator_active;
+    let show_wait_fans = view.spectating || (fan_calculator_active && !game.rules.false_win);
     let action_prompt = if view.spectating {
         None
     } else {

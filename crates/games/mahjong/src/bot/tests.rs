@@ -118,7 +118,7 @@ fn declaration_can_supply_the_eighth_fan() {
     let mut kinds = suited(MahjongSuit::Characters, &[1, 2]);
     kinds.extend([MahjongTileKind::Wind(MahjongWind::East); 2]);
     kinds.extend(suited(MahjongSuit::Bamboo, &[9]));
-    let observation = observation(
+    let mut observation = observation(
         kinds,
         vec![
             MahjongMeld::chow(MahjongSuit::Dots, 2, PlayerId(1)),
@@ -150,6 +150,12 @@ fn declaration_can_supply_the_eighth_fan() {
     assert_eq!(
         MahjongBot::choose(&observation, &SearchBudget::new(Duration::ZERO)),
         MahjongBotAction::DeclareReady(*observation.hand.last().unwrap())
+    );
+    observation.rules.fan_limit = Some(10);
+    observation.rules.false_win = true;
+    assert_eq!(
+        MahjongBot::choose(&observation, &SearchBudget::new(Duration::ZERO)),
+        MahjongBotAction::Discard(*observation.hand.last().unwrap())
     );
 }
 

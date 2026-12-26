@@ -311,7 +311,7 @@ pub struct MahjongScoreInput {
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct MahjongScoreResult {
     pub fans: Vec<MahjongFanValue>,
-    /// 不含花牌的番数，用于判断是否达到 8 番起和。
+    /// 不含花牌的番数，用于判断是否达到起和门槛。
     pub points_without_flowers: u16,
     pub flower_points: u8,
     pub total_points: u16,

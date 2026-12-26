@@ -73,7 +73,7 @@ impl<'a> Search<'a> {
             }
             counts[index] -= 1;
         }
-        // Structural tenpai with no live legal win must not trap an 8-fan bot indefinitely.
+        // 结构听牌但没有能达到起和门槛的活张时，继续寻找改良。
         let effective_distance = if distance == 0 && legal_waits == 0.0 {
             1
         } else {
@@ -240,8 +240,7 @@ impl<'a> Search<'a> {
         };
         let rules = self.observation.rules;
         let self_draw = rules.score_hand(&input).ok()?;
-        let legal = |points| !rules.minimum_eight_points || points >= 8;
-        if !legal(self_draw.points_without_flowers) {
+        if !rules.is_legal_score(&self_draw) {
             return None;
         }
         input.context.source = MahjongWinSource::Discard(PlayerId::from_index(
@@ -250,7 +249,7 @@ impl<'a> Search<'a> {
         let claim = rules
             .score_hand(&input)
             .ok()
-            .filter(|score| legal(score.points_without_flowers));
+            .filter(|score| rules.is_legal_score(score));
         Some(
             COMPLETE_HAND_VALUE
                 + f64::from(self_draw.total_points) * 3.0

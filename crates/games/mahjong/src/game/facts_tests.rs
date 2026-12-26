@@ -99,6 +99,87 @@ fn settlement_records_nine_gates_waits_before_adding_the_winning_tile() {
 }
 
 #[test]
+fn fan_limit_gates_seven_pairs_and_preserves_false_win_penalties() {
+    let winner = PlayerId(0);
+    let source = PlayerId(1);
+    let rules = MahjongRuleSet {
+        fan_limit: Some(32),
+        ..Default::default()
+    };
+    let mut game = MahjongGameState::new_with_deck(rules, build_deck(), winner).unwrap();
+    game.phase = MahjongPhase::Playing;
+    game.players[0].hand = seven_pairs_hand();
+    game.players[0].flowers = build_deck()
+        .into_iter()
+        .filter(|tile| tile.kind().is_flower())
+        .collect();
+    game.last_drawn = game.players[0].hand.last().copied();
+    let score = game.self_draw_score(winner).unwrap().unwrap();
+    assert!(score.points_without_flowers < 32 && score.total_points >= 32);
+    assert!(!game.self_draw_available(winner).unwrap());
+    assert_eq!(
+        game.declare_self_draw(winner),
+        Err(MahjongGameError::CannotWin)
+    );
+
+    let mut self_draw = game.clone();
+    self_draw.rules.false_win = true;
+    assert!(self_draw.self_draw_available(winner).unwrap());
+    assert!(!self_draw.legal_self_draw_available(winner).unwrap());
+    assert_eq!(
+        self_draw.declare_self_draw(winner).unwrap(),
+        MahjongActionOutcome::FalseWin {
+            player: winner,
+            deltas: [-30, 10, 10, 10],
+        }
+    );
+
+    let tile = game.players[0].hand.pop().unwrap();
+    game.last_drawn = None;
+    game.current_player = source;
+    game.players[1].hand.push(tile);
+    let discard = MahjongWinSource::Discard(source);
+    assert!(
+        !game
+            .win_button_available(winner, tile.kind(), discard)
+            .unwrap()
+    );
+    game.rules.false_win = true;
+    let mut false_win = game.clone();
+    false_win.discard(source, tile).unwrap();
+    assert!(!false_win.legal_claim_win_available(winner).unwrap());
+    false_win
+        .respond_to_claim(winner, MahjongClaim::Win)
+        .unwrap();
+    assert!(false_win.players[0].is_dead_hand() && false_win.players[0].is_hand_revealed());
+    assert_eq!(false_win.hand_deltas, [-30, 10, 10, 10]);
+
+    game.rules.fan_limit = Some(24);
+    game.discard(source, tile).unwrap();
+    assert!(game.legal_claim_win_available(winner).unwrap());
+    let MahjongActionOutcome::HandFinished(result) =
+        game.respond_to_claim(winner, MahjongClaim::Win).unwrap()
+    else {
+        panic!("七对达到 24 番应当可以点和");
+    };
+    assert_eq!(result.winners[0].score.points_without_flowers, 24);
+    assert_eq!(result.deltas, [56, -40, -8, -8]);
+}
+
+fn seven_pairs_hand() -> Vec<MahjongTile> {
+    let pairs = [
+        MahjongTileKind::suited(MahjongSuit::Characters, 1),
+        MahjongTileKind::suited(MahjongSuit::Characters, 2),
+        MahjongTileKind::suited(MahjongSuit::Dots, 3),
+        MahjongTileKind::suited(MahjongSuit::Dots, 4),
+        MahjongTileKind::suited(MahjongSuit::Bamboo, 5),
+        MahjongTileKind::suited(MahjongSuit::Bamboo, 6),
+        MahjongTileKind::Wind(MahjongWind::East),
+    ];
+    tiles(pairs.into_iter().flat_map(|tile| [tile; 2]))
+}
+
+#[test]
 fn balanced_self_draw_scores_seven_pairs_and_uses_the_configured_base() {
     for (balanced_scoring, minimum_eight_points, seven_pairs, base) in [
         (false, true, 24, 8),
@@ -112,16 +193,7 @@ fn balanced_self_draw_scores_seven_pairs_and_uses_the_configured_base() {
         };
         let player = PlayerId(0);
         let mut game = MahjongGameState::new_with_deck(rules, build_deck(), player).unwrap();
-        let pairs = [
-            MahjongTileKind::suited(MahjongSuit::Characters, 1),
-            MahjongTileKind::suited(MahjongSuit::Characters, 2),
-            MahjongTileKind::suited(MahjongSuit::Dots, 3),
-            MahjongTileKind::suited(MahjongSuit::Dots, 4),
-            MahjongTileKind::suited(MahjongSuit::Bamboo, 5),
-            MahjongTileKind::suited(MahjongSuit::Bamboo, 6),
-            MahjongTileKind::Wind(MahjongWind::East),
-        ];
-        game.players[player.index()].hand = tiles(pairs.into_iter().flat_map(|tile| [tile; 2]));
+        game.players[player.index()].hand = seven_pairs_hand();
         game.last_drawn = game.players[player.index()].hand.last().copied();
         game.phase = MahjongPhase::Playing;
         let MahjongActionOutcome::HandFinished(result) = game.declare_self_draw(player).unwrap()

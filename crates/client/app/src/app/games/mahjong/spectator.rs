@@ -72,12 +72,12 @@ impl<'a> TableView<'a> {
         }
         for kind in waiting_tile_kinds(&concealed, &hand.melds) {
             let index = kind.index34().expect("听牌候选不包含花牌");
-            // 多家同听时，只要一家点和够八番就保持红色。
+            // 多家同听时，只要一家点和达到起和门槛就保持红色。
             if matches!(self.waits[index], MahjongTileHighlight::Red) {
                 continue;
             }
             let score = scores.discard_score(player, &concealed, &hand.melds, kind);
-            self.waits[index] = if score.points_without_flowers >= 8 {
+            self.waits[index] = if score.legal {
                 MahjongTileHighlight::Red
             } else {
                 MahjongTileHighlight::Yellow

@@ -9,6 +9,15 @@ use leocard_ui::UiComposer;
 
 type MahjongRuleConfigRow<'a> = RuleConfigRow<'a, MahjongRuleSet>;
 
+fn adjacent_options<T: Copy + Eq>(options: &[T], current: T) -> (T, T) {
+    let index = options
+        .iter()
+        .position(|&value| value == current)
+        .unwrap_or_default();
+    let len = options.len();
+    (options[(index + len - 1) % len], options[(index + 1) % len])
+}
+
 impl EditableRuleSet for MahjongRuleSet {
     const ROW_HEIGHT: f32 = 38.0;
     const VALUE_WIDTH: f32 = 92.0;
@@ -55,10 +64,7 @@ pub(crate) fn render_mahjong_lobby(
         MahjongMatchLength::HalfGame,
         MahjongMatchLength::FullGame,
     ];
-    let index = lengths
-        .iter()
-        .position(|length| *length == rules.match_length)
-        .unwrap_or_default();
+    let (previous, next) = adjacent_options(&lengths, rules.match_length);
     add_rule_config_row(
         commands,
         rules_panel,
@@ -73,11 +79,11 @@ pub(crate) fn render_mahjong_lobby(
             .to_owned(),
             help: "每盘结算后全员可直接准备下一盘，不会返回大厅。单局模式仍会继续轮庄。",
             previous: can_configure.then_some(MahjongRuleSet {
-                match_length: lengths[(index + lengths.len() - 1) % lengths.len()],
+                match_length: previous,
                 ..rules
             }),
             next: can_configure.then_some(MahjongRuleSet {
-                match_length: lengths[(index + 1) % lengths.len()],
+                match_length: next,
                 ..rules
             }),
         },
@@ -88,10 +94,7 @@ pub(crate) fn render_mahjong_lobby(
         MahjongUmaStyle::FirstPlace,
         MahjongUmaStyle::AvoidFourth,
     ];
-    let style_index = styles
-        .iter()
-        .position(|style| *style == rules.uma_style)
-        .unwrap_or_default();
+    let (previous, next) = adjacent_options(&styles, rules.uma_style);
     add_rule_config_row(
         commands,
         rules_panel,
@@ -103,13 +106,13 @@ pub(crate) fn render_mahjong_lobby(
                 MahjongUmaStyle::AvoidFourth => "避四",
             }
             .to_owned(),
-            help: "均衡：一/四位、二/三位对等；争一：提高第一名奖励；避四：加重第四名惩罚。",
+            help: "均衡时一四位、二三位分值对等。争一提高第一名奖励，避四加重第四名惩罚。",
             previous: can_configure.then_some(MahjongRuleSet {
-                uma_style: styles[(style_index + styles.len() - 1) % styles.len()],
+                uma_style: previous,
                 ..rules
             }),
             next: can_configure.then_some(MahjongRuleSet {
-                uma_style: styles[(style_index + 1) % styles.len()],
+                uma_style: next,
                 ..rules
             }),
         }
@@ -118,7 +121,8 @@ pub(crate) fn render_mahjong_lobby(
     );
     let minimum_toggled = MahjongRuleSet {
         minimum_eight_points: !rules.minimum_eight_points,
-        false_win: rules.false_win && !rules.minimum_eight_points,
+        fan_limit: None,
+        false_win: false,
         ..rules
     };
     add_rule_config_row(
@@ -132,10 +136,30 @@ pub(crate) fn render_mahjong_lobby(
                 "关闭"
             }
             .to_owned(),
-            help: "开启时至少 8 番才能和牌（花牌不计入起和），关闭后只按实际番数结算。",
+            help: "开启时至少 8 番才能和牌，花牌不计入起和番数。关闭后不限番数，同时关闭番缚和错和。",
             previous: can_configure.then_some(minimum_toggled),
             next: can_configure.then_some(minimum_toggled),
         },
+        assets,
+    );
+    let (previous, next) = adjacent_options(&MahjongRuleSet::FAN_LIMIT_OPTIONS, rules.fan_limit);
+    add_rule_config_row(
+        commands,
+        rules_panel,
+        MahjongRuleConfigRow {
+            label: "番缚",
+            value: rules.fan_limit.map_or_else(|| "无".to_owned(), |fan| format!("{fan} 番")),
+            help: "无番缚时按 8 番起和。设置番缚后，不含花牌的番数须达到所选档位才能和牌，结算底分不变。",
+            previous: can_configure.then_some(MahjongRuleSet {
+                fan_limit: previous,
+                ..rules
+            }),
+            next: can_configure.then_some(MahjongRuleSet {
+                fan_limit: next,
+                ..rules
+            }),
+        }
+        .applicable(rules.minimum_eight_points),
         assets,
     );
     let balanced_toggled = MahjongRuleSet {
@@ -216,7 +240,7 @@ pub(crate) fn render_mahjong_lobby(
                 "关闭"
             }
             .to_owned(),
-            help: "开启后牌型已经完整便显示和牌按钮，不足 8 番属于错和，向其余三家各付 10 分并公开手牌，本盘继续。",
+            help: "开启后牌型完整便显示和牌按钮。未达到当前起和番数时和牌算错和，向其余三家各付 10 分并公开手牌，本盘继续。",
             previous: can_configure.then_some(false_win_toggled),
             next: can_configure.then_some(false_win_toggled),
         }

@@ -91,9 +91,9 @@ fn preferences_round_trip_including_avatar() {
                 host_rules: MahjongRuleSet {
                     match_length: MahjongMatchLength::FullGame,
                     balanced_scoring: true,
-                    minimum_eight_points: false,
+                    fan_limit: Some(16),
                     multiple_winners: true,
-                    false_win: false,
+                    false_win: true,
                     ..MahjongRuleSet::default()
                 },
             },

@@ -47,9 +47,10 @@ pub(crate) fn add_player_portrait(
         "ring",
         spec.profile.name,
         spec.profile.avatar,
-        assets
-            .avatar_frames
-            .frame(spec.profile.game_profiles.avatar_frame, size),
+        assets.avatar_frames.frame(
+            spec.profile.public_profile.economy.cosmetics.avatar_frame,
+            size,
+        ),
         assets,
     );
     let avatar_ring = framed.frame;

@@ -3,7 +3,7 @@ use super::ledger::visual_pots;
 use crate::app::games::texas::TexasSoundKind;
 use leocard_game_common::PlayerId;
 use leocard_protocol::{
-    MatchId, PlayerGameProfiles, PlayerPublicInfo, ProfileId, SeatId, TexasEvent, TexasPhaseView,
+    MatchId, PlayerPublicInfo, ProfileId, PublicProfile, SeatId, TexasEvent, TexasPhaseView,
     TexasPlayerView, TexasSnapshot,
 };
 use leocard_texas_holdem::{TexasAction, TexasActionStatistics, TexasStreet};
@@ -25,7 +25,7 @@ pub(in crate::app::games::texas) fn pot_test_snapshot(
                 avatar: None,
                 reference_points: 0,
                 completed_games: 0,
-                game_profiles: PlayerGameProfiles::default(),
+                public_profile: PublicProfile::default(),
             },
             seat: SeatId(index as u8),
             stack: if all_in {

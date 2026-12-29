@@ -22,21 +22,12 @@ macro_rules! game_files {
             $(self.write($file, &preferences.$field)?;)+
             Ok(())
         }
-
-        fn import_games(&self, preferences: &GamePreferences) -> Result<(), String> {
-            $(self.write_missing($file, &preferences.$field)?;)+
-            Ok(())
-        }
     };
 }
 
 impl PreferenceFiles {
     pub(super) fn new(directory: PathBuf) -> Self {
         Self { directory }
-    }
-
-    pub(super) fn legacy_path(&self) -> PathBuf {
-        self.directory.with_file_name("client.prefs")
     }
 
     pub(super) fn load(&self) -> Result<SavedPreferences, String> {
@@ -48,11 +39,6 @@ impl PreferenceFiles {
 
     pub(super) fn save_global(&self, preferences: &GlobalPreferences) -> Result<(), String> {
         self.write("global.json", preferences)
-    }
-
-    pub(super) fn import(&self, preferences: &SavedPreferences) -> Result<(), String> {
-        self.write_missing("global.json", &preferences.global)?;
-        self.import_games(&preferences.games)
     }
 
     game_files! {
@@ -77,18 +63,6 @@ impl PreferenceFiles {
         serde_json::from_slice(&bytes)
             .map(Some)
             .map_err(|error| format!("无法解析偏好 {}：{error}", path.display()))
-    }
-
-    fn write_missing<T: Serialize>(&self, name: &str, preferences: &T) -> Result<(), String> {
-        let path = self.directory.join(name);
-        if fs::try_exists(&path).map_err(|error| error.to_string())? {
-            return if fs::is_file(&path) {
-                Ok(())
-            } else {
-                Err(format!("偏好路径不是文件：{}", path.display()))
-            };
-        }
-        self.write(name, preferences)
     }
 
     fn write<T: Serialize>(&self, name: &str, preferences: &T) -> Result<(), String> {

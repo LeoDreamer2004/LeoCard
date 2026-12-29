@@ -104,7 +104,7 @@ mod tests {
                     avatar: None,
                     reference_points: 0,
                     completed_games: 0,
-                    game_profiles: default(),
+                    public_profile: default(),
                 },
                 seat: SeatId(0),
                 seat_wind: MahjongWind::East,

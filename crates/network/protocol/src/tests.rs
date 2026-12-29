@@ -94,78 +94,88 @@ fn client_message_round_trips_through_tcp_frame() {
             profile_id: ProfileId([7; 32]),
             reference_points: 12,
             completed_games: 8,
-            game_profiles: PlayerGameProfiles {
-                mahjong_link: None,
-                blackjack: Some(BlackjackProfileStats {
-                    completed_games: 3,
-                    total_chips_delta: 42,
-                    ..Default::default()
-                }),
-                achievements: TrophyCounts {
-                    gold: 2,
-                    silver: 7,
-                    bronze: 11,
-                },
-                coins: 300,
-                mc_guess: Some(McGuessProfileStats {
-                    completed_games: 2,
-                    total_score: 38,
-                    categories: McGuessCategoryStatistics {
-                        block: McGuessCategoryCount { games: 4, wins: 1 },
-                        item: McGuessCategoryCount { games: 2, wins: 1 },
-                        ..Default::default()
+            profile: JoinProfile {
+                public: PublicProfile {
+                    gender: PlayerGender::Female,
+                    achievements: TrophyCounts {
+                        gold: 2,
+                        silver: 7,
+                        bronze: 11,
                     },
-                    ..Default::default()
-                }),
-                gender: PlayerGender::Female,
-                avatar_frame: AvatarFrameId::QqAdmin,
-                mahjong_win_skin: MahjongWinSkinId::Moon,
-                qigui523: Some(QiGui523ProfileStats {
-                    completed_games: 2,
-                    total_score: 180,
-                    total_reference_delta: 4,
-                    straight_plays: 3,
-                    longest_straight: 7,
-                    ..QiGui523ProfileStats::default()
-                }),
-                texas: Some(TexasProfileStats {
-                    completed_games: 3,
-                    total_reference_delta: -1,
-                    total_final_chips: 240,
-                    ..TexasProfileStats::default()
-                }),
-                shengji: Some(ShengjiProfileStats {
-                    completed_games: 4,
-                    total_reference_delta: 2,
-                    declaration_games: 1,
-                    longest_tractor: 3,
-                    ..ShengjiProfileStats::default()
-                }),
-                uno: Some(UnoProfileStats {
-                    completed_games: 5,
-                    total_reference_delta: 7,
-                    max_hand_cards: 14,
-                    uno_calls: 3,
-                    ..UnoProfileStats::default()
-                }),
-                interactions: Some(PlayerInteractionStats {
-                    flowers_received: 14,
-                    eggs_received: 23,
-                }),
-                mahjong: None,
-                guandan: Some(GuandanProfileStats {
-                    completed_games: 3,
-                    hands_played: 12,
-                    ..Default::default()
-                }),
-                doudizhu: Some(DoudizhuProfileStats {
-                    completed_games: 4,
-                    total_match_score: -12,
-                    bid_actions: 7,
-                    total_bid_score: 9,
-                    bomb_plays: 3,
-                    ..Default::default()
-                }),
+                    economy: PublicEconomy {
+                        coins: 300,
+                        cosmetics: EquippedCosmetics {
+                            avatar_frame: AvatarFrameId::QqAdmin,
+                            mahjong_win_skin: MahjongWinSkinId::Moon,
+                        },
+                    },
+                },
+                stats: PlayerStats {
+                    interactions: Some(PlayerInteractionStats {
+                        flowers_received: 14,
+                        eggs_received: 23,
+                    }),
+                    games: PlayerGameStats {
+                        mahjong_link: None,
+                        blackjack: Some(BlackjackProfileStats {
+                            completed_games: 3,
+                            total_chips_delta: 42,
+                            ..Default::default()
+                        }),
+                        mc_guess: Some(McGuessProfileStats {
+                            completed_games: 2,
+                            total_score: 38,
+                            categories: McGuessCategoryStatistics {
+                                block: McGuessCategoryCount { games: 4, wins: 1 },
+                                item: McGuessCategoryCount { games: 2, wins: 1 },
+                                ..Default::default()
+                            },
+                            ..Default::default()
+                        }),
+                        qigui523: Some(QiGui523ProfileStats {
+                            completed_games: 2,
+                            total_score: 180,
+                            total_reference_delta: 4,
+                            straight_plays: 3,
+                            longest_straight: 7,
+                            ..QiGui523ProfileStats::default()
+                        }),
+                        texas: Some(TexasProfileStats {
+                            completed_games: 3,
+                            total_reference_delta: -1,
+                            total_final_chips: 240,
+                            ..TexasProfileStats::default()
+                        }),
+                        shengji: Some(ShengjiProfileStats {
+                            completed_games: 4,
+                            total_reference_delta: 2,
+                            declaration_games: 1,
+                            longest_tractor: 3,
+                            ..ShengjiProfileStats::default()
+                        }),
+                        uno: Some(UnoProfileStats {
+                            completed_games: 5,
+                            total_reference_delta: 7,
+                            max_hand_cards: 14,
+                            uno_calls: 3,
+                            ..UnoProfileStats::default()
+                        }),
+                        mahjong: None,
+                        guandan: Some(GuandanProfileStats {
+                            completed_games: 3,
+                            hands_played: 12,
+                            ..Default::default()
+                        }),
+                        doudizhu: Some(DoudizhuProfileStats {
+                            completed_games: 4,
+                            total_match_score: -12,
+                            bid_actions: 7,
+                            total_bid_score: 9,
+                            bomb_plays: 3,
+                            ..Default::default()
+                        }),
+                    },
+                },
             },
             identity_signature: vec![9; 64],
             avatar_png: None,
@@ -192,6 +202,7 @@ fn interaction_events_preserve_shared_animation_seeds_and_count_each_batch_once(
         assert_eq!(kind.flower_count(), flowers);
         assert_eq!(kind.egg_count(), eggs);
         let message = ServerMessage {
+            stats: Vec::new(),
             action_timing: None,
             game_context: None,
             protocol_version: PROTOCOL_VERSION,
@@ -224,6 +235,7 @@ fn chat_events_round_trip_for_text_quick_voice_emoji_and_spectator_names() {
         ),
     ] {
         let message = ServerMessage {
+            stats: Vec::new(),
             action_timing: None,
             game_context: None,
             protocol_version: PROTOCOL_VERSION,

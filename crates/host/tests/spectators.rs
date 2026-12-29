@@ -5,11 +5,11 @@ use leocard_game_common::PlayerId;
 use leocard_heiwu::{HeiwuAction, HeiwuError, HeiwuRuleSet, build_deck, suggest_action};
 use leocard_host::{ConnectionId, Delivery, GameSetup, HostSession};
 use leocard_protocol::{
-    BlackjackCommand, ChatContent, ChatEmoji, ClientCommand, ClientMessage, GameKind, GameRules,
-    GameSnapshot, GameViolation, HeiwuCommand, JoinRequest, MahjongCommand, MahjongWinSkinId,
-    PlayerGameProfiles, PlayerInteractionKind, ProfileId, QiGui523Command, ReconnectToken,
-    RejectReason, RequestId, RoomId, RoomModerationSnapshot, RoomViolation, SeatId, ServerEvent,
-    UnoCommand,
+    BlackjackCommand, ChatContent, ChatEmoji, ClientCommand, ClientMessage, EquippedCosmetics,
+    GameKind, GameRules, GameSnapshot, GameViolation, HeiwuCommand, JoinProfile, JoinRequest,
+    MahjongCommand, MahjongWinSkinId, PlayerInteractionKind, ProfileId, PublicEconomy,
+    QiGui523Command, ReconnectToken, RejectReason, RequestId, RoomId, RoomModerationSnapshot,
+    RoomViolation, SeatId, ServerEvent, StatsChange, UnoCommand,
 };
 use leocard_qigui523::QiGuiRuleSet;
 use std::collections::HashMap;
@@ -56,28 +56,36 @@ fn mahjong_economy_publish_updates_the_other_players_view_of_the_skin() {
     let mut room = Room::started(GameRules::Mahjong(Default::default()));
     let owner = room.snapshot(1).you();
     for skin in [MahjongWinSkinId::Sakura, MahjongWinSkinId::Default] {
-        let deliveries = room.send(
-            1,
-            ClientCommand::PublishEconomy {
-                coins: 700,
-                avatar_frame: Default::default(),
+        let economy = PublicEconomy {
+            coins: 700,
+            cosmetics: EquippedCosmetics {
                 mahjong_win_skin: skin,
+                ..Default::default()
             },
+        };
+        let deliveries = room.send(1, ClientCommand::PublishEconomy(economy));
+        assert!(deliveries.iter().any(|d| d.recipient == ConnectionId(2)));
+        for delivery in deliveries {
+            assert!(delivery.message.stats.is_empty());
+            assert_eq!(
+                delivery.message.event,
+                ServerEvent::EconomyChanged {
+                    player: owner,
+                    economy
+                }
+            );
+        }
+        let duplicate = room.send(1, ClientCommand::PublishEconomy(economy));
+        assert_eq!(duplicate.len(), 1);
+        assert_eq!(duplicate[0].recipient, ConnectionId(1));
+        assert_eq!(
+            room.snapshot(2)
+                .player(owner)
+                .unwrap()
+                .public_profile
+                .economy,
+            economy
         );
-        let other_view = deliveries
-            .iter()
-            .filter(|delivery| delivery.recipient == ConnectionId(2))
-            .find_map(|delivery| match &delivery.message.event {
-                ServerEvent::GameSnapshot(GameSnapshot::Mahjong(snapshot)) => Some(snapshot),
-                _ => None,
-            })
-            .expect("another player receives the updated mahjong view");
-        let published = other_view
-            .players
-            .iter()
-            .find(|player| player.player.id == owner)
-            .unwrap();
-        assert_eq!(published.player.game_profiles.mahjong_win_skin, skin);
     }
 }
 
@@ -497,7 +505,7 @@ fn join(identity: u8, token: u64) -> ClientCommand {
         profile_id: ProfileId(key.verifying_key().to_bytes()),
         reference_points: 0,
         completed_games: 0,
-        game_profiles: PlayerGameProfiles::default(),
+        profile: JoinProfile::default(),
         identity_signature: Vec::new(),
         avatar_png: None,
     };
@@ -650,15 +658,14 @@ fn midgame_spectators_share_selected_player_views_but_cannot_play_in_all_games()
             assert!(interactions.iter().any(|delivery| matches!(&delivery.message.event,
                 ServerEvent::PlayerInteraction(event) if event.source == source && event.target == spectator)));
         }
-        let stats = moderation(&room.send(1, ClientCommand::RequestSnapshot))
-            .participants
-            .iter()
-            .find(|player| player.player.id == spectator)
-            .unwrap()
-            .player
-            .game_profiles
-            .interactions
-            .clone()
+        let stats = room
+            .send(1, ClientCommand::RequestSnapshot)
+            .into_iter()
+            .flat_map(|d| d.message.stats)
+            .find_map(|update| match update.change {
+                StatsChange::Full(stats) if update.player == spectator => stats.interactions,
+                _ => None,
+            })
             .unwrap();
         assert_eq!(stats.eggs_received, 200);
         assert_spectator_view(room.snapshot(OBSERVER), room.snapshot(4));
@@ -751,7 +758,22 @@ fn verified_reconnect_restores_the_original_player_instead_of_becoming_an_observ
     }));
     let before = room.snapshot(2);
     room.session.disconnect(ConnectionId(2));
-    let resumed = game_snapshot(room.send(52, join(2, 502)), 52);
+    let replies = room.send(52, join(2, 502));
+    let joined = replies
+        .iter()
+        .find(|d| {
+            d.recipient == ConnectionId(52) && matches!(d.message.event, ServerEvent::Joined { .. })
+        })
+        .unwrap();
+    assert_eq!(joined.message.stats.len(), 4);
+    assert!(
+        joined
+            .message
+            .stats
+            .iter()
+            .all(|u| matches!(u.change, StatsChange::Full(_)))
+    );
+    let resumed = game_snapshot(replies, 52);
     assert_eq!(resumed.you(), before.you());
     assert_eq!(resumed.match_id(), before.match_id());
     assert!(!resumed.qigui523().unwrap().your_hand.is_empty());
@@ -789,6 +811,14 @@ fn observers_enter_the_lobby_and_get_seats_before_the_next_match() {
         })
         .expect("observer receives their new seated identity");
     assert!(observer_id.0 < 128);
+    assert!(
+        deliveries
+            .iter()
+            .filter(|d| d.recipient == ConnectionId(OBSERVER))
+            .flat_map(|d| &d.message.stats)
+            .any(|update| update.player == observer_id
+                && matches!(update.change, StatsChange::Full(_)))
+    );
     let lobby = deliveries
         .iter()
         .find_map(|delivery| match &delivery.message.event {

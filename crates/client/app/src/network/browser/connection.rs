@@ -107,7 +107,7 @@ pub(in crate::network) fn spawn_worker(
                 message.event,
                 ServerEvent::RoomClosed | ServerEvent::LeftRoom | ServerEvent::KickedFromRoom
             );
-            if !matches!(message.event, ServerEvent::Heartbeat) {
+            if !message.is_empty_heartbeat() {
                 push_event(&events, NetworkEvent::Message(Box::new(message)));
             }
             if joined {

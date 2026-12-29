@@ -4,9 +4,7 @@ use leocard_host::HostSession;
 use leocard_platform::time::Duration;
 #[cfg(not(feature = "web"))]
 use leocard_protocol::ClientMessage;
-use leocard_protocol::{
-    AvatarFrameId, PlayerGameProfiles, PlayerGender, RoomId, RoomInfo, ServerMessage,
-};
+use leocard_protocol::{JoinProfile, PlayerGender, PublicEconomy, RoomId, RoomInfo, ServerMessage};
 #[cfg(not(feature = "web"))]
 use leocard_tcp::ServerTls;
 use std::collections::VecDeque;
@@ -102,7 +100,7 @@ pub struct LocalPlayerConnection {
     pub(super) identity: PlayerIdentity,
     pub(super) reference_points: i32,
     pub(super) completed_games: u32,
-    pub(super) game_profiles: PlayerGameProfiles,
+    pub(super) profile: JoinProfile,
 }
 
 impl LocalPlayerConnection {
@@ -111,18 +109,21 @@ impl LocalPlayerConnection {
         avatar_png: Option<Vec<u8>>,
         profile: &LocalPlayerProfile,
         gender: PlayerGender,
-        avatar_frame: AvatarFrameId,
+        economy: PublicEconomy,
     ) -> Self {
-        let mut game_profiles = profile.game_profiles().clone();
-        game_profiles.gender = gender;
-        game_profiles.avatar_frame = avatar_frame;
+        let mut public = profile.public_profile;
+        public.gender = gender;
+        public.economy = economy;
         Self {
             name: name.into(),
             avatar_png,
             identity: profile.identity.clone(),
             reference_points: profile.reference_points(),
             completed_games: profile.completed_games(),
-            game_profiles,
+            profile: JoinProfile {
+                public,
+                stats: profile.stats.clone(),
+            },
         }
     }
 
@@ -136,7 +137,7 @@ impl LocalPlayerConnection {
             identity: PlayerIdentity::generate().map_err(NetworkStartError::Worker)?,
             reference_points: 0,
             completed_games: 0,
-            game_profiles: PlayerGameProfiles::default(),
+            profile: JoinProfile::default(),
         })
     }
 }

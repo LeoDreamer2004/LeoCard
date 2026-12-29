@@ -4,8 +4,8 @@ use leocard_game_common::{ActionTimeStats, PlayerId};
 use leocard_host::{ConnectionId, Delivery, GameSetup, HostSession};
 use leocard_protocol::{
     ActionTimingSnapshot, BlackjackCommand, ClientCommand, ClientMessage, GameKind, GameRules,
-    GameSnapshot, JoinRequest, PlayerGameProfiles, PlayerInteractionKind, ProfileId,
-    ReconnectToken, RequestId, RoomId, SeatId, ServerEvent,
+    GameSnapshot, JoinProfile, JoinRequest, PlayerGameStats, PlayerInteractionKind, PlayerStats,
+    ProfileId, ReconnectToken, RequestId, RoomId, SeatId, ServerEvent,
 };
 use std::collections::HashMap;
 use std::time::Duration;
@@ -21,6 +21,7 @@ const ROOM: RoomId = RoomId(411);
 
 struct Table {
     session: HostSession,
+    stats: HashMap<PlayerId, PlayerStats>,
     requests: HashMap<u64, u64>,
 }
 
@@ -38,6 +39,7 @@ impl Table {
         let mut table = Self {
             session: HostSession::new(ROOM, GameSetup::shuffled(52300, rules)).unwrap(),
             requests: HashMap::new(),
+            stats: HashMap::new(),
         };
         for connection in 1..=4 {
             let key = SigningKey::from_bytes(&[connection as u8; 32]);
@@ -47,7 +49,7 @@ impl Table {
                 profile_id: ProfileId(key.verifying_key().to_bytes()),
                 reference_points: 0,
                 completed_games: 0,
-                game_profiles: PlayerGameProfiles::default(),
+                profile: JoinProfile::default(),
                 identity_signature: Vec::new(),
                 avatar_png: None,
             };
@@ -74,10 +76,21 @@ impl Table {
     fn send(&mut self, connection: u64, command: ClientCommand) -> Vec<Delivery> {
         let request = self.requests.entry(connection).or_default();
         *request += 1;
-        self.session.handle(
+        let deliveries = self.session.handle(
             ConnectionId(connection),
             ClientMessage::new(ROOM, RequestId(*request), command),
-        )
+        );
+        for delivery in &deliveries {
+            if delivery.recipient == ConnectionId(connection) {
+                for update in &delivery.message.stats {
+                    self.stats
+                        .entry(update.player)
+                        .or_default()
+                        .apply(update.change.clone());
+                }
+            }
+        }
+        deliveries
     }
 
     fn view(&mut self) -> (GameSnapshot, ActionTimingSnapshot) {
@@ -101,7 +114,7 @@ trait ProfileTiming {
     fn action_time(&self, game: GameKind) -> ActionTimeStats;
 }
 
-impl ProfileTiming for PlayerGameProfiles {
+impl ProfileTiming for PlayerGameStats {
     fn action_time(&self, game: GameKind) -> ActionTimeStats {
         match game {
             GameKind::DrawGuess => None,
@@ -164,18 +177,12 @@ fn only_an_accepted_human_decision_records_elapsed_time_and_replays_do_not_dupli
             .iter()
             .any(|delivery| matches!(delivery.message.event, ServerEvent::Rejected { .. }))
     );
-    let (snapshot, next) = table.view();
-    let stats = snapshot
-        .player(player)
-        .unwrap()
-        .game_profiles
-        .action_time(GameKind::Blackjack);
+    let (_, next) = table.view();
+    let stats = table.stats[&player].games.action_time(GameKind::Blackjack);
     assert_eq!((stats.total_millis, stats.completed_actions), (2000, 1));
     assert_eq!(
-        snapshot
-            .player(player)
-            .unwrap()
-            .game_profiles
+        table.stats[&player]
+            .games
             .action_time(GameKind::Texas)
             .completed_actions,
         0
@@ -191,13 +198,7 @@ fn only_an_accepted_human_decision_records_elapsed_time_and_replays_do_not_dupli
             .any(|delivery| matches!(delivery.message.event, ServerEvent::Rejected { .. }))
     );
     assert_eq!(
-        table
-            .view()
-            .0
-            .player(player)
-            .unwrap()
-            .game_profiles
-            .action_time(GameKind::Blackjack),
+        table.stats[&player].games.action_time(GameKind::Blackjack),
         stats
     );
 }
@@ -216,13 +217,9 @@ fn auto_play_and_timeout_do_not_count_as_human_thinking_samples() {
         table
             .session
             .advance_time(Duration::from_secs(if auto_play { 1 } else { 15 }));
-        let (snapshot, _) = table.view();
+        table.view();
         assert_eq!(
-            snapshot
-                .player(player)
-                .unwrap()
-                .game_profiles
-                .action_time(GameKind::Blackjack),
+            table.stats[&player].games.action_time(GameKind::Blackjack),
             Default::default()
         );
     }

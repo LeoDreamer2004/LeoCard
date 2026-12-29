@@ -2,9 +2,9 @@ use ed25519_dalek::{Signer, SigningKey};
 use leocard_host::{ConnectionId, GameSetup, HostSession};
 use leocard_mahjong::{MahjongRuleSet, build_deck as mahjong_deck};
 use leocard_protocol::{
-    ClientCommand, ClientMessage, GameEvent, JoinRequest, MahjongEvent, PlayerGameProfiles,
-    ProfileId, ReconnectToken, RequestId, RoomId, SeatId, ServerEvent, ShengjiEvent, TexasCommand,
-    TexasEvent, join_identity_payload,
+    ClientCommand, ClientMessage, GameEvent, JoinProfile, JoinRequest, MahjongEvent, ProfileId,
+    ReconnectToken, RequestId, RoomId, SeatId, ServerEvent, ShengjiEvent, TexasCommand, TexasEvent,
+    join_identity_payload,
 };
 use leocard_shengji::{ShengjiRuleSet, build_deck as shengji_deck};
 use leocard_texas_holdem::{TexasAction, TexasRuleSet, build_deck as texas_deck};
@@ -126,7 +126,7 @@ fn join(room: RoomId) -> ClientCommand {
     let key = SigningKey::from_bytes(&[17; 32]);
     let name = "模拟房主".to_owned();
     let token = ReconnectToken(1);
-    let profiles = PlayerGameProfiles::default();
+    let profiles = JoinProfile::default();
     let signature = key
         .sign(&join_identity_payload(room, token, &name, 0, 0, &profiles))
         .to_bytes()
@@ -137,7 +137,7 @@ fn join(room: RoomId) -> ClientCommand {
         profile_id: ProfileId(key.verifying_key().to_bytes()),
         reference_points: 0,
         completed_games: 0,
-        game_profiles: profiles,
+        profile: profiles,
         identity_signature: signature,
         avatar_png: None,
     })

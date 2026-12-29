@@ -12,6 +12,7 @@ mod readiness;
 mod seating;
 mod spectators;
 mod state;
+mod stats;
 
 use activity::RoomActivity;
 use entrance::RoomEntrance;

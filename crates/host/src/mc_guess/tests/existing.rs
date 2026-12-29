@@ -292,7 +292,7 @@ fn scoring_settles_profiles_once_at_match_end_and_resets_for_next_match() {
     );
     assert!(first.reference_changes.is_empty());
     assert_eq!(session.players[0].completed_games, 0);
-    let profile = session.players[0].game_profiles.mc_guess.as_ref().unwrap();
+    let profile = session.players[0].stats.games.mc_guess.as_ref().unwrap();
     assert_eq!((profile.completed_games, profile.total_score), (0, 0));
     send(&mut session, 1, ClientCommand::PlayAgain);
     send(&mut session, 2, ClientCommand::PlayAgain);
@@ -345,12 +345,7 @@ fn scoring_settles_profiles_once_at_match_end_and_resets_for_next_match() {
         (2, -2)
     );
     assert_eq!(session.players[0].completed_games, 1);
-    let first = last.players[0]
-        .player
-        .game_profiles
-        .mc_guess
-        .as_ref()
-        .unwrap();
+    let first = session.players[0].stats.games.mc_guess.as_ref().unwrap();
     assert_eq!(
         (
             first.completed_games,
@@ -369,12 +364,7 @@ fn scoring_settles_profiles_once_at_match_end_and_resets_for_next_match() {
         ),
         (2, 1, 2, 1)
     );
-    let second = last.players[1]
-        .player
-        .game_profiles
-        .mc_guess
-        .clone()
-        .unwrap();
+    let second = session.players[1].stats.games.mc_guess.clone().unwrap();
     assert_eq!(
         (
             second.small_games(),
@@ -394,7 +384,7 @@ fn scoring_settles_profiles_once_at_match_end_and_resets_for_next_match() {
     assert!(next.score_gains.is_empty());
     assert!(next.reference_changes.is_empty());
     assert_eq!(
-        next.players[1].player.game_profiles.mc_guess.as_ref(),
+        session.players[1].stats.games.mc_guess.as_ref(),
         Some(&second)
     );
 }

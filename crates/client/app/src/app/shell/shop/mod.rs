@@ -1,5 +1,5 @@
 mod actions;
-mod avatar_frames;
+mod cosmetics;
 #[cfg(feature = "developer")]
 mod developer;
 mod entry;
@@ -9,7 +9,6 @@ mod props;
 mod rarity;
 mod skin;
 mod state;
-mod win_skins;
 
 pub(crate) use actions::ShopUiAction;
 pub(crate) use entry::ShopEntry;

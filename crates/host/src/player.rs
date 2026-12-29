@@ -22,7 +22,7 @@ impl Participant {
                 avatar: self.avatar,
                 reference_points: self.reference_points,
                 completed_games: self.completed_games,
-                game_profiles: self.game_profiles.clone(),
+                public_profile: self.public_profile,
             },
             seat: self.seat,
             ready: self.ready,

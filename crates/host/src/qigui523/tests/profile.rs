@@ -93,7 +93,7 @@ fn finished_match_applies_reference_points_exactly_once() {
         .zip(scores.iter().copied())
         .zip(expected.iter().copied())
     {
-        let stats = player.game_profiles.qigui523.as_ref().unwrap();
+        let stats = player.stats.games.qigui523.as_ref().unwrap();
         assert_eq!(stats.completed_games, 1);
         assert_eq!(stats.total_score, u64::from(score));
         assert_eq!(stats.total_reference_delta, i64::from(delta));
@@ -144,7 +144,8 @@ fn finished_match_applies_reference_points_exactly_once() {
     );
     assert!(session.players.iter().all(|player| {
         player
-            .game_profiles
+            .stats
+            .games
             .qigui523
             .as_ref()
             .is_some_and(|stats| stats.completed_games == 1)

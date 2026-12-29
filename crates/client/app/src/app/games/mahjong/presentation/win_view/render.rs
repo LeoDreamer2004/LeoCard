@@ -79,7 +79,12 @@ pub(crate) fn render_mahjong_win_effects(
             .iter()
             .find(|player| player.player.id == winner.player)
             .map_or_else(Default::default, |player| {
-                player.player.game_profiles.mahjong_win_skin
+                player
+                    .player
+                    .public_profile
+                    .economy
+                    .cosmetics
+                    .mahjong_win_skin
             });
         if let Some(art) = assets.mahjong_win_skins.get(id) {
             WinSkinPlayback {

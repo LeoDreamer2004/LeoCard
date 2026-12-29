@@ -115,7 +115,8 @@ impl MatchSettlement for UnoSession {
             |participant, delta| {
                 let index = usize::from(participant.id.0);
                 let aggregate = participant
-                    .game_profiles
+                    .stats
+                    .games
                     .uno
                     .get_or_insert_with(UnoProfileStats::default);
                 aggregate.completed_games = aggregate.completed_games.saturating_add(1);

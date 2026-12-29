@@ -59,7 +59,7 @@ pub(super) fn add_uno_own_area(
                 avatar: own.player.avatar.and_then(|id| avatars.remote.get(&id)),
                 reference_points: own.player.reference_points,
                 completed_games: own.player.completed_games,
-                game_profiles: &own.player.game_profiles,
+                public_profile: &own.player.public_profile,
             },
             avatar_size: UNO_AVATAR_SIZE,
             auto_play: own.auto_play,

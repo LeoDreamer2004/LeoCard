@@ -11,16 +11,16 @@ use crate::app::presentation::{PAGE_FRAME_TITLE, add_title, page_frame_skin};
 use crate::app::runtime::{AvatarImages, ClientResource, ConnectionDraft, UiAssets};
 use bevy::prelude::*;
 use leocard_client::LocalPlayerProfile;
-use leocard_protocol::{PlayerGameProfiles, PlayerGender};
+use leocard_protocol::{PlayerStats, PublicProfile};
 use leocard_ui::{PageFrame, UiComposer, spawn_node};
 
 pub(crate) struct ProfileModal<'a> {
     player_name: &'a str,
-    gender: PlayerGender,
+    stats: Option<&'a PlayerStats>,
     avatar: Option<&'a Handle<Image>>,
     reference_points: i32,
     completed_games: u32,
-    game_profiles: &'a PlayerGameProfiles,
+    public_profile: PublicProfile,
     selected_game: ProfileGameTab,
     assets: &'a UiAssets,
 }
@@ -34,51 +34,37 @@ impl<'a> ProfileModal<'a> {
         profile: &'a LocalPlayerProfile,
         assets: &'a UiAssets,
     ) -> Self {
-        let local_profile = selection.player.as_ref().is_none_or(|player| {
-            client.is_some_and(|client| client.0.model().you() == Some(player.id))
-        });
-        let (name, gender, avatar, reference_points, completed_games, game_profiles) =
-            if let Some(player) = selection.player.as_ref() {
-                (
-                    player.name.as_str(),
-                    player.game_profiles.gender,
-                    if local_profile {
-                        avatars.local.as_ref()
-                    } else {
-                        client
-                            .and_then(|client| client.0.model().player_avatar(player.id))
-                            .and_then(|id| avatars.remote.get(&id))
-                            .or(player.avatar.as_ref())
-                    },
-                    player.reference_points,
-                    player.completed_games,
-                    client
-                        .and_then(|client| {
-                            if client.0.model().you() == Some(player.id) {
-                                Some(profile.game_profiles())
-                            } else {
-                                client.0.model().player_game_profiles(player.id)
-                            }
-                        })
-                        .unwrap_or(&player.game_profiles),
-                )
-            } else {
-                (
-                    connection.player_name.as_str(),
-                    connection.gender,
-                    avatars.local.as_ref(),
-                    profile.reference_points(),
-                    profile.completed_games(),
-                    profile.game_profiles(),
-                )
+        let model = client.map(|client| client.0.model());
+        if let Some(player) = &selection.player
+            && model.and_then(|m| m.you()) != Some(player.id)
+        {
+            return Self {
+                player_name: &player.name,
+                avatar: model
+                    .and_then(|m| m.player_avatar(player.id))
+                    .and_then(|id| avatars.remote.get(&id))
+                    .or(player.avatar.as_ref()),
+                reference_points: player.reference_points,
+                completed_games: player.completed_games,
+                public_profile: model
+                    .and_then(|m| m.player_public_profile(player.id))
+                    .copied()
+                    .unwrap_or(player.public_profile),
+                stats: model.and_then(|m| m.player_stats(player.id)),
+                selected_game: selection.game_tab,
+                assets,
             };
+        }
         Self {
-            player_name: name,
-            gender,
-            avatar,
-            reference_points,
-            completed_games,
-            game_profiles,
+            player_name: &connection.player_name,
+            avatar: avatars.local.as_ref(),
+            reference_points: profile.reference_points(),
+            completed_games: profile.completed_games(),
+            public_profile: PublicProfile {
+                gender: connection.gender,
+                ..profile.public_profile
+            },
+            stats: Some(&profile.stats),
             selected_game: selection.game_tab,
             assets,
         }
@@ -87,11 +73,11 @@ impl<'a> ProfileModal<'a> {
     pub(crate) fn render(self, commands: &mut UiComposer, root: Entity, motion: &ProfileMotion) {
         let Self {
             player_name,
-            gender,
+            stats,
             avatar,
             reference_points,
             completed_games,
-            game_profiles,
+            public_profile,
             selected_game,
             assets,
         } = self;
@@ -130,11 +116,11 @@ impl<'a> ProfileModal<'a> {
         let content = frame.content;
         ProfileIdentity::new(
             player_name,
-            gender,
+            stats.and_then(|s| s.interactions),
             avatar,
             reference_points,
             completed_games,
-            game_profiles,
+            public_profile,
             assets,
         )
         .render(commands, content);
@@ -148,6 +134,12 @@ impl<'a> ProfileModal<'a> {
             },
             Some(Color::srgba(0.70, 0.68, 0.78, 0.36)),
         );
-        ProfileArchive::new(game_profiles, selected_game, assets).render(commands, content);
+        let empty = default();
+        ProfileArchive::new(
+            stats.map(|s| &s.games).unwrap_or(&empty),
+            selected_game,
+            assets,
+        )
+        .render(commands, content);
     }
 }

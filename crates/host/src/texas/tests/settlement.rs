@@ -170,7 +170,12 @@ fn first_busted_player_finishes_the_tournament_and_applies_shared_rating_once() 
     assert_eq!(reference_changes.len(), 3);
     assert!(snapshot.players.iter().any(|player| player.stack == 0));
     for player in &snapshot.players {
-        let stats = player.player.game_profiles.texas.as_ref().unwrap();
+        let stats = session.room.players[player.player.id.index()]
+            .stats
+            .games
+            .texas
+            .as_ref()
+            .unwrap();
         let delta = reference_changes
             .iter()
             .find(|change| change.player == player.player.id)

@@ -245,7 +245,8 @@ impl HandSettlement for ShengjiSession {
             |participant, delta| {
                 let team = ShengjiTeamId(participant.id.0 % 2);
                 let aggregate = participant
-                    .game_profiles
+                    .stats
+                    .games
                     .shengji
                     .get_or_insert_with(ShengjiProfileStats::default);
                 aggregate.completed_games = aggregate.completed_games.saturating_add(1);

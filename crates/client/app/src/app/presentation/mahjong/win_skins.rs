@@ -1,15 +1,13 @@
 use bevy::image::{ImageLoaderSettings, ImageSampler};
 use bevy::prelude::*;
 use leocard_protocol::MahjongWinSkinId;
+use std::collections::BTreeMap;
 
 #[derive(Default)]
 pub(crate) struct MahjongWinSkinAssets {
-    sakura: MahjongWinSkinArt,
-    moon: MahjongWinSkinArt,
-    thunder: MahjongWinSkinArt,
+    active: BTreeMap<MahjongWinSkinId, MahjongWinSkinArt>,
 }
 
-#[derive(Default)]
 pub(crate) struct MahjongWinSkinArt {
     pub field: Handle<Image>,
     pub particles: Handle<Image>,
@@ -18,21 +16,30 @@ pub(crate) struct MahjongWinSkinArt {
 }
 
 impl MahjongWinSkinAssets {
-    pub fn load(server: &AssetServer) -> Self {
-        Self {
-            sakura: MahjongWinSkinArt::load(server, "sakura"),
-            moon: MahjongWinSkinArt::load(server, "moon"),
-            thunder: MahjongWinSkinArt::load(server, "thunder"),
+    pub fn matches(&self, skins: &[MahjongWinSkinId]) -> bool {
+        self.active.keys().all(|id| skins.contains(id))
+            && skins
+                .iter()
+                .all(|id| *id == MahjongWinSkinId::Default || self.active.contains_key(id))
+    }
+
+    pub fn prepare(&mut self, server: &AssetServer, skins: &[MahjongWinSkinId]) {
+        self.active.retain(|id, _| skins.contains(id));
+        for &id in skins {
+            let name = match id {
+                MahjongWinSkinId::Default => continue,
+                MahjongWinSkinId::Sakura => "sakura",
+                MahjongWinSkinId::Moon => "moon",
+                MahjongWinSkinId::Thunder => "thunder",
+            };
+            self.active
+                .entry(id)
+                .or_insert_with(|| MahjongWinSkinArt::load(server, name));
         }
     }
 
     pub fn get(&self, id: MahjongWinSkinId) -> Option<&MahjongWinSkinArt> {
-        match id {
-            MahjongWinSkinId::Default => None,
-            MahjongWinSkinId::Sakura => Some(&self.sakura),
-            MahjongWinSkinId::Moon => Some(&self.moon),
-            MahjongWinSkinId::Thunder => Some(&self.thunder),
-        }
+        self.active.get(&id)
     }
 }
 

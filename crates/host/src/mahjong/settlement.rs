@@ -26,7 +26,8 @@ impl MatchSettlement for MahjongSession {
                     .position(|candidate| *candidate == index)
                     .unwrap();
                 let aggregate = player
-                    .game_profiles
+                    .stats
+                    .games
                     .mahjong
                     .get_or_insert_with(MahjongProfileStats::default);
                 aggregate.completed_games = aggregate.completed_games.saturating_add(1);

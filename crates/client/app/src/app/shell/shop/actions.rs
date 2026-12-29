@@ -1,4 +1,5 @@
 use super::ShopCategory;
+use super::cosmetics::Cosmetic;
 use crate::app::achievements::LocalAchievementTrigger;
 use crate::app::runtime::PageErrorState;
 use crate::app::shell::{
@@ -8,20 +9,16 @@ use crate::app::shell::{
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use leocard_achievements::{AchievementTrigger, PersonalEvent};
-use leocard_client::{PlayerEconomy, PropId, ShopAvatarFrame, ShopWinSkin};
-use leocard_protocol::{AvatarFrameId, MahjongWinSkinId};
+use leocard_client::{PlayerEconomy, PropId};
 
 #[derive(Clone)]
 pub(crate) enum ShopUiAction {
     SelectCategory(ShopCategory),
     BuyProp(PropId),
     ConfirmPropPurchase { prop: PropId, extend: bool },
-    BuyFrame(AvatarFrameId),
-    ConfirmFramePurchase(AvatarFrameId),
-    EquipFrame(AvatarFrameId),
-    BuyWinSkin(MahjongWinSkinId),
-    ConfirmWinSkinPurchase(MahjongWinSkinId),
-    EquipWinSkin(MahjongWinSkinId),
+    BuyCosmetic(Cosmetic),
+    ConfirmCosmeticPurchase(Cosmetic),
+    EquipCosmetic(Cosmetic),
 }
 
 impl DomainUiAction for ShopUiAction {
@@ -98,53 +95,34 @@ impl UiActionHandler<ShopActionContext<'_>> for ShopUiAction {
                     Err(error) => context.error.error = Some(error),
                 }
             }
-            Self::BuyFrame(frame) => {
-                let listing = ShopAvatarFrame::definition(*frame);
+            Self::BuyCosmetic(item) => {
                 context.confirmation.show(
                     "确认购买".to_owned(),
-                    format!(
-                        "花费 {} 金币购买{}？\n购买后永久拥有，可随时选用。",
-                        listing.price, listing.name
-                    ),
-                    UiAction::Shop(Self::ConfirmFramePurchase(*frame)),
+                    item.purchase_message(),
+                    UiAction::Shop(Self::ConfirmCosmeticPurchase(*item)),
                 );
             }
-            Self::ConfirmFramePurchase(frame) => {
+            Self::ConfirmCosmeticPurchase(item) => {
                 context.ui.dirty = true;
-                context.error.error = context.economy.buy_frame(*frame).err();
+                context.error.error = match *item {
+                    Cosmetic::Frame(id) => context.economy.buy_frame(id),
+                    Cosmetic::WinSkin(id) => context.economy.buy_win_skin(id),
+                }
+                .err();
             }
-            Self::EquipFrame(frame) => {
+            Self::EquipCosmetic(item) => {
                 context.ui.dirty = true;
-                match context.economy.equip_frame(*frame) {
-                    Ok(changed) => {
-                        context.error.error = None;
+                context.error.error = match *item {
+                    Cosmetic::Frame(id) => context.economy.equip_frame(id).map(|changed| {
                         if changed {
                             context.achievements.write(LocalAchievementTrigger(
                                 AchievementTrigger::Personal(PersonalEvent::AvatarFrameChanged),
                             ));
                         }
-                    }
-                    Err(error) => context.error.error = Some(error),
+                    }),
+                    Cosmetic::WinSkin(id) => context.economy.equip_win_skin(id),
                 }
-            }
-            Self::BuyWinSkin(id) => {
-                let listing = ShopWinSkin::definition(*id);
-                context.confirmation.show(
-                    "确认购买".to_owned(),
-                    format!(
-                        "花费 {} 金币购买「{}」？\n购买后永久拥有，可随时选用，不影响麻将计分。",
-                        listing.price, listing.name
-                    ),
-                    UiAction::Shop(Self::ConfirmWinSkinPurchase(*id)),
-                );
-            }
-            Self::ConfirmWinSkinPurchase(id) => {
-                context.ui.dirty = true;
-                context.error.error = context.economy.buy_win_skin(*id).err();
-            }
-            Self::EquipWinSkin(id) => {
-                context.ui.dirty = true;
-                context.error.error = context.economy.equip_win_skin(*id).err();
+                .err();
             }
         }
     }

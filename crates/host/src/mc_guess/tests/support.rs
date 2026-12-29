@@ -2,7 +2,7 @@ use super::super::McGuessSession;
 use crate::{ConnectionId, Delivery};
 use ed25519_dalek::{Signer, SigningKey};
 use leocard_protocol::{
-    ClientCommand, ClientMessage, GameSnapshot, JoinRequest, McGuessSnapshot, PlayerGameProfiles,
+    ClientCommand, ClientMessage, GameSnapshot, JoinProfile, JoinRequest, McGuessSnapshot,
     ProfileId, ReconnectToken, RequestId, RoomId, ServerEvent,
 };
 
@@ -31,7 +31,7 @@ pub(super) fn join(session: &mut McGuessSession, connection: u64) {
         profile_id: ProfileId(key.verifying_key().to_bytes()),
         reference_points: 0,
         completed_games: 0,
-        game_profiles: PlayerGameProfiles::default(),
+        profile: JoinProfile::default(),
         identity_signature: Vec::new(),
         avatar_png: None,
     };

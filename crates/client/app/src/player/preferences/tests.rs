@@ -1,5 +1,5 @@
 use super::files::PreferenceFiles;
-use super::{GlobalPreferences, SavedPreferences, migration};
+use super::{GlobalPreferences, SavedPreferences};
 use leocard_doudizhu::DoudizhuMode;
 use std::env;
 use std::fs;
@@ -45,101 +45,12 @@ fn saved_preferences() -> SavedPreferences {
     preferences
 }
 
-fn legacy_global_bytes(preferences: &SavedPreferences) -> Vec<u8> {
-    let global = &preferences.global;
-    postcard::to_allocvec(&(
-        &global.player_name,
-        &global.avatar_png,
-        &global.host_port,
-        &global.join_address,
-        &global.table_felt_path,
-        global.table_brightness,
-        global.table_vignette,
-        global.audio_volume,
-        global.gender,
-        global.mahjong_action_voices,
-        global.mahjong_fan_voices,
-        global.texas_action_voices,
-    ))
-    .unwrap()
-}
-
-fn legacy_bytes(version: u8, preferences: &SavedPreferences) -> Vec<u8> {
-    let mut bytes = format!("LeoCard/prefs/v{version}\0").into_bytes();
-    bytes.extend(legacy_global_bytes(preferences));
-    if version == 4 {
-        let rules = preferences.games.texas.host_rules;
-        bytes.extend(
-            postcard::to_allocvec(&(
-                &preferences.games.qigui523,
-                ((
-                    rules.player_count,
-                    rules.starting_chips,
-                    rules.squid_markers,
-                    rules.short_deck,
-                    rules.ignore_kickers,
-                    rules.omaha,
-                    rules.fixed_limit,
-                ),),
-                &preferences.games.shengji,
-                &preferences.games.uno,
-                &preferences.games.mahjong,
-                &preferences.games.mc_guess,
-            ))
-            .unwrap(),
-        );
-    } else {
-        bytes.extend(
-            postcard::to_allocvec(&(
-                &preferences.games.qigui523,
-                &preferences.games.texas,
-                &preferences.games.shengji,
-                &preferences.games.uno,
-                &preferences.games.mahjong,
-                &preferences.games.mc_guess,
-            ))
-            .unwrap(),
-        );
-    }
-    bytes
-}
-
-#[test]
-fn migration_persists_both_legacy_versions_and_needs_no_legacy_reader_afterwards() {
-    for version in [4, 5] {
-        let directory = TestFiles::new();
-        let mut saved = saved_preferences();
-        saved.games.texas.host_rules.deepseek_squid_double = version == 5;
-        let bytes = legacy_bytes(version, &saved);
-        fs::write(directory.files.legacy_path(), &bytes).unwrap();
-        for name in ["profile.dat", "achievements.dat", "economy.dat"] {
-            fs::write(directory.root.join(name), b"untouched").unwrap();
-        }
-        migration::migrate(&directory.files).unwrap();
-        assert!(!directory.files.legacy_path().exists());
-        let backup = directory.root.join("client.prefs.migrated");
-        assert_eq!(fs::read(&backup).unwrap(), bytes);
-        fs::remove_file(backup).unwrap();
-        // Read the new files directly, without invoking any migration code.
-        let restored = directory.files.load().unwrap();
-        if version == 4 {
-            saved.games.texas = SavedPreferences::default().games.texas;
-        }
-        assert_eq!(
-            serde_json::to_value(&restored).unwrap(),
-            serde_json::to_value(saved).unwrap()
-        );
-        for name in ["profile.dat", "achievements.dat", "economy.dat"] {
-            assert_eq!(fs::read(directory.root.join(name)).unwrap(), b"untouched");
-        }
-    }
-}
-
 #[test]
 fn invalid_game_rules_reset_only_that_game_and_rule_saves_leave_global_bytes_unchanged() {
     let directory = TestFiles::new();
     let saved = saved_preferences();
-    directory.files.import(&saved).unwrap();
+    directory.files.save_global(&saved.global).unwrap();
+    directory.files.save_games(&saved.games).unwrap();
     let global = fs::read(directory.path("global.json")).unwrap();
     fs::write(
         directory.path("games/texas_holdem.json"),
@@ -164,7 +75,8 @@ fn invalid_game_rules_reset_only_that_game_and_rule_saves_leave_global_bytes_unc
 fn doudizhu_preferences_default_and_persist_without_changing_existing_files() {
     let directory = TestFiles::new();
     let saved = saved_preferences();
-    directory.files.import(&saved).unwrap();
+    directory.files.save_global(&saved.global).unwrap();
+    directory.files.save_games(&saved.games).unwrap();
     fs::remove_file(directory.path("games/doudizhu.json")).unwrap();
     let global = fs::read(directory.path("global.json")).unwrap();
     let texas = fs::read(directory.path("games/texas_holdem.json")).unwrap();
@@ -190,41 +102,6 @@ fn doudizhu_preferences_default_and_persist_without_changing_existing_files() {
     assert_eq!(
         fs::read(directory.path("games/texas_holdem.json")).unwrap(),
         texas
-    );
-}
-
-#[test]
-fn interrupted_migration_resumes_without_overwriting_already_saved_preferences() {
-    let directory = TestFiles::new();
-    let saved = saved_preferences();
-    fs::write(directory.files.legacy_path(), legacy_bytes(4, &saved)).unwrap();
-    fs::create_dir_all(directory.path("games/uno.json")).unwrap();
-    assert!(migration::migrate(&directory.files).is_err());
-    assert!(directory.files.legacy_path().exists());
-    let mut updated_global = saved.global;
-    updated_global.player_name = "新设置".to_owned();
-    directory.files.save_global(&updated_global).unwrap();
-    fs::remove_dir(directory.path("games/uno.json")).unwrap();
-    migration::migrate(&directory.files).unwrap();
-    let restored = directory.files.load().unwrap();
-    assert_eq!(restored.global.player_name, "新设置");
-    assert!(restored.games.shengji.host_rules.bottom_copy);
-    assert!(!directory.files.legacy_path().exists());
-}
-
-#[test]
-fn undecodable_legacy_rules_still_migrate_avatar_and_global_settings() {
-    let directory = TestFiles::new();
-    let saved = saved_preferences();
-    let mut bytes = b"LeoCard/prefs/v4\0".to_vec();
-    bytes.extend(legacy_global_bytes(&saved));
-    bytes.extend([255, 255]);
-    fs::write(directory.files.legacy_path(), bytes).unwrap();
-    migration::migrate(&directory.files).unwrap();
-    let restored = directory.files.load().unwrap();
-    assert_eq!(
-        serde_json::to_value(restored.global).unwrap(),
-        serde_json::to_value(saved.global).unwrap()
     );
 }
 

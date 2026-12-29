@@ -40,7 +40,8 @@ impl MatchSettlement for QiGui523Session {
                 let score = scores[index];
                 let placement = 1 + scores.iter().filter(|other| **other > score).count();
                 let aggregate = player
-                    .game_profiles
+                    .stats
+                    .games
                     .qigui523
                     .get_or_insert_with(QiGui523ProfileStats::default);
                 aggregate.completed_games = aggregate.completed_games.saturating_add(1);

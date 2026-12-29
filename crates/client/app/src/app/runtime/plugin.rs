@@ -10,9 +10,7 @@ use bevy::audio::{GlobalVolume, Volume};
 use bevy::log::{DEFAULT_FILTER, LogPlugin};
 use bevy::prelude::*;
 use bevy::window::WindowResizeConstraints;
-use leocard_client::{LocalPlayerProfile, PlayerEconomy, PlayerIdentity, PlayerRatingProfile};
-use leocard_protocol::PlayerGameProfiles;
-use std::collections::HashSet;
+use leocard_client::{LocalPlayerProfile, PlayerEconomy, PlayerIdentity};
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, SystemSet)]
 pub(crate) enum ClientUpdateSet {
@@ -41,17 +39,9 @@ impl Plugin for RuntimePlugin {
         let mut page_error = PageErrorState::default();
         let mut profile = LocalPlayerProfile::load_or_create().unwrap_or_else(|error| {
             page_error.error = Some(error);
-            LocalPlayerProfile {
-                identity: PlayerIdentity::generate()
-                    .expect("the operating system provides entropy"),
-                rating: PlayerRatingProfile {
-                    reference_points: 0,
-                    completed_games: 0,
-                    applied_matches: HashSet::new(),
-                    last_change: None,
-                },
-                game_profiles: PlayerGameProfiles::default(),
-            }
+            LocalPlayerProfile::new(
+                PlayerIdentity::generate().expect("the operating system provides entropy"),
+            )
         });
         let audio_volume = preferences.appearance.audio_volume;
         let present_mode = preferences.appearance.present_mode();
@@ -61,8 +51,7 @@ impl Plugin for RuntimePlugin {
                 page_error.error = Some(error.clone());
                 PlayerEconomy::unavailable(profile_id, error)
             });
-        profile.game_profiles.coins = economy.coins();
-        profile.game_profiles.avatar_frame = economy.equipped_frame();
+        profile.public_profile.economy = economy.public_economy();
 
         let plugins = DefaultPlugins;
         #[cfg(feature = "android")]

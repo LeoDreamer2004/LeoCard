@@ -19,7 +19,8 @@ impl MatchSettlement for GuandanSession {
             (0..4).map(|index| (PlayerId(index), 0)),
             |player, delta| {
                 let aggregate = player
-                    .game_profiles
+                    .stats
+                    .games
                     .guandan
                     .get_or_insert_with(GuandanProfileStats::default);
                 self.statistics

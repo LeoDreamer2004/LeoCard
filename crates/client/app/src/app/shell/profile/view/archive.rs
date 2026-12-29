@@ -15,7 +15,7 @@ use leocard_guandan::GuandanProfileStats;
 use leocard_mahjong::MahjongProfileStats;
 use leocard_mahjong_link::MahjongLinkProfileStats;
 use leocard_mc_guess::McGuessProfileStats;
-use leocard_protocol::PlayerGameProfiles;
+use leocard_protocol::PlayerGameStats;
 use leocard_qigui523::QiGui523ProfileStats;
 use leocard_shengji::ShengjiProfileStats;
 use leocard_texas_holdem::TexasProfileStats;
@@ -33,19 +33,19 @@ const CONTENT_HEIGHT: f32 =
     2.0 * CONTENT_PADDING + ROWS_PER_COLUMN as f32 * (ROW_HEIGHT + ROW_GAP) - ROW_GAP;
 
 pub(super) struct ProfileArchive<'a> {
-    game_profiles: &'a PlayerGameProfiles,
+    games: &'a PlayerGameStats,
     selected_game: ProfileGameTab,
     assets: &'a UiAssets,
 }
 
 impl<'a> ProfileArchive<'a> {
     pub(super) fn new(
-        game_profiles: &'a PlayerGameProfiles,
+        games: &'a PlayerGameStats,
         selected_game: ProfileGameTab,
         assets: &'a UiAssets,
     ) -> Self {
         Self {
-            game_profiles,
+            games,
             selected_game,
             assets,
         }
@@ -174,31 +174,17 @@ impl<'a> ProfileArchive<'a> {
             );
         }
         let rows = match self.selected_game {
-            ProfileGameTab::Blackjack => {
-                BlackjackProfileStats::rows(self.game_profiles.blackjack.as_ref())
-            }
-            ProfileGameTab::Doudizhu => {
-                DoudizhuProfileStats::rows(self.game_profiles.doudizhu.as_ref())
-            }
-            ProfileGameTab::Guandan => {
-                GuandanProfileStats::rows(self.game_profiles.guandan.as_ref())
-            }
-            ProfileGameTab::QiGui523 => {
-                QiGui523ProfileStats::rows(self.game_profiles.qigui523.as_ref())
-            }
-            ProfileGameTab::Texas => TexasProfileStats::rows(self.game_profiles.texas.as_ref()),
-            ProfileGameTab::Shengji => {
-                ShengjiProfileStats::rows(self.game_profiles.shengji.as_ref())
-            }
-            ProfileGameTab::Uno => UnoProfileStats::rows(self.game_profiles.uno.as_ref()),
-            ProfileGameTab::Mahjong => {
-                MahjongProfileStats::rows(self.game_profiles.mahjong.as_ref())
-            }
-            ProfileGameTab::McGuess => {
-                McGuessProfileStats::rows(self.game_profiles.mc_guess.as_ref())
-            }
+            ProfileGameTab::Blackjack => BlackjackProfileStats::rows(self.games.blackjack.as_ref()),
+            ProfileGameTab::Doudizhu => DoudizhuProfileStats::rows(self.games.doudizhu.as_ref()),
+            ProfileGameTab::Guandan => GuandanProfileStats::rows(self.games.guandan.as_ref()),
+            ProfileGameTab::QiGui523 => QiGui523ProfileStats::rows(self.games.qigui523.as_ref()),
+            ProfileGameTab::Texas => TexasProfileStats::rows(self.games.texas.as_ref()),
+            ProfileGameTab::Shengji => ShengjiProfileStats::rows(self.games.shengji.as_ref()),
+            ProfileGameTab::Uno => UnoProfileStats::rows(self.games.uno.as_ref()),
+            ProfileGameTab::Mahjong => MahjongProfileStats::rows(self.games.mahjong.as_ref()),
+            ProfileGameTab::McGuess => McGuessProfileStats::rows(self.games.mc_guess.as_ref()),
             ProfileGameTab::MahjongLink => {
-                MahjongLinkProfileStats::rows(self.game_profiles.mahjong_link.as_ref())
+                MahjongLinkProfileStats::rows(self.games.mahjong_link.as_ref())
             }
         };
         for (label, value) in rows {

@@ -159,7 +159,7 @@ impl GameClient {
             reconnect_token,
             player.reference_points,
             player.completed_games,
-            player.game_profiles,
+            player.profile,
         );
         if let ClientCommand::Join(request) = &mut command {
             request.avatar_png = player.avatar_png;
@@ -229,7 +229,7 @@ impl GameClient {
                 command,
                 ClientCommand::RequestSnapshot
                     | ClientCommand::LeaveRoom
-                    | ClientCommand::PublishEconomy { .. }
+                    | ClientCommand::PublishEconomy(_)
                     | ClientCommand::PublishAchievements { .. }
                     | ClientCommand::Interact { .. }
                     | ClientCommand::SpectatePlayer { .. }

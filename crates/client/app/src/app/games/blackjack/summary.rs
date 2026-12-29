@@ -43,7 +43,7 @@ impl BlackjackTable<'_> {
                                 .and_then(|id| self.avatars.remote.get(&id)),
                             reference_points: view.player.reference_points,
                             completed_games: view.player.completed_games,
-                            game_profiles: &view.player.game_profiles,
+                            public_profile: &view.player.public_profile,
                         },
                         ready: view.ready,
                     })

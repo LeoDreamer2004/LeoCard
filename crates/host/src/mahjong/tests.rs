@@ -10,10 +10,10 @@ use leocard_mahjong::{
     MahjongSuit, MahjongTile, MahjongTileKind, MahjongWallBreak, MahjongWinRecord, build_deck,
 };
 use leocard_protocol::{
-    ClientCommand, ClientMessage, GameCommand, GameEvent, GameSnapshot, JoinRequest,
+    ClientCommand, ClientMessage, GameCommand, GameEvent, GameSnapshot, JoinProfile, JoinRequest,
     MahjongCommand, MahjongEvent, MahjongHandResultView, MahjongPhaseView, MahjongSnapshot,
-    MatchId, PlayerGameProfiles, ProfileId, ReconnectToken, RequestId, RoomId, SeatId, ServerEvent,
-    ServerMessage, decode_frame, encode_frame, join_identity_payload,
+    MatchId, ProfileId, ReconnectToken, RequestId, RoomId, SeatId, ServerEvent, ServerMessage,
+    decode_frame, encode_frame, join_identity_payload,
 };
 use std::collections::HashSet;
 use std::thread;
@@ -123,12 +123,12 @@ fn match_profile_counts_major_fan_draw_and_false_win_once() {
         if cfg!(feature = "developer") {
             assert_eq!(changes.len(), 4);
             assert!(with_bot.room.players.iter().all(|player| {
-                player.game_profiles.mahjong.is_some() && player.completed_games == 1
+                player.stats.games.mahjong.is_some() && player.completed_games == 1
             }));
         } else {
             assert!(changes.is_empty());
             assert!(with_bot.room.players.iter().all(|player| {
-                player.game_profiles == PlayerGameProfiles::default()
+                player.stats == Default::default()
                     && player.reference_points == 0
                     && player.completed_games == 0
             }));
@@ -137,7 +137,8 @@ fn match_profile_counts_major_fan_draw_and_false_win_once() {
 
     session.record_statistics(&events);
     let winner = session.room.players[0]
-        .game_profiles
+        .stats
+        .games
         .mahjong
         .as_ref()
         .unwrap();
@@ -152,7 +153,8 @@ fn match_profile_counts_major_fan_draw_and_false_win_once() {
     );
     assert_eq!(
         session.room.players[1]
-            .game_profiles
+            .stats
+            .games
             .mahjong
             .as_ref()
             .unwrap()
@@ -161,7 +163,8 @@ fn match_profile_counts_major_fan_draw_and_false_win_once() {
     );
     assert_eq!(
         session.room.players[2]
-            .game_profiles
+            .stats
+            .games
             .mahjong
             .as_ref()
             .unwrap()
@@ -173,12 +176,18 @@ fn match_profile_counts_major_fan_draw_and_false_win_once() {
         4
     );
     assert_eq!(
-        session.room.players[0].game_profiles.achievements.by_tier(),
+        session.room.players[0]
+            .public_profile
+            .achievements
+            .by_tier(),
         [0, 0, 0]
     );
     session.record_statistics(&events[1..]);
     assert_eq!(
-        session.room.players[0].game_profiles.achievements.by_tier(),
+        session.room.players[0]
+            .public_profile
+            .achievements
+            .by_tier(),
         [0, 0, 0]
     );
 }
@@ -193,15 +202,15 @@ fn join_command(name: &str, token: u64) -> ClientCommand {
     secret[8] = 14;
     let key = SigningKey::from_bytes(&secret);
     let reconnect_token = ReconnectToken(token);
-    let game_profiles = PlayerGameProfiles::default();
-    let payload = join_identity_payload(ROOM, reconnect_token, name, 0, 0, &game_profiles);
+    let profile = JoinProfile::default();
+    let payload = join_identity_payload(ROOM, reconnect_token, name, 0, 0, &profile);
     ClientCommand::join(JoinRequest {
         name: name.to_owned(),
         reconnect_token,
         profile_id: ProfileId(key.verifying_key().to_bytes()),
         reference_points: 0,
         completed_games: 0,
-        game_profiles,
+        profile,
         identity_signature: key.sign(&payload).to_bytes().to_vec(),
         avatar_png: None,
     })
@@ -380,7 +389,7 @@ fn four_clients_receive_private_views_and_continue_at_the_table() {
     assert!(result.match_complete);
     assert_eq!(result.reference_changes.len(), 4);
     for player in &session.room.players {
-        let stats = player.game_profiles.mahjong.as_ref().unwrap();
+        let stats = player.stats.games.mahjong.as_ref().unwrap();
         assert_eq!(stats.completed_games, 1);
         assert_eq!(stats.hands_played, 1);
         assert_eq!(stats.wins, u32::from(player.id == PlayerId(0)));

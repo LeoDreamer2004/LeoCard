@@ -1,6 +1,9 @@
 pub(super) type ProfileRow = (&'static str, String);
 
 pub(super) fn average_reference_delta(total: i64, completed_games: u32) -> String {
+    if completed_games == 0 {
+        return "--".to_owned();
+    }
     format!("{:+.3}", total as f64 / f64::from(completed_games))
 }
 
@@ -28,6 +31,12 @@ impl ProfileRowsBuilder {
         placement_counts: &[u32],
         placement_labels: &[&'static str],
     ) -> Self {
+        if completed_games == 0 {
+            let mut rows = Self::plain(completed_games, total_reference_delta);
+            rows.extend(Self::unavailable(&[average_label, "平均顺位"], []));
+            rows.extend(Self::unavailable(placement_labels, []));
+            return rows;
+        }
         let games = f64::from(completed_games);
         let placement_total = placement_counts
             .iter()

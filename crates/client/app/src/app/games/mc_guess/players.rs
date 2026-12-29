@@ -51,7 +51,7 @@ impl GuessTable<'_> {
                         avatar,
                         reference_points: player.player.reference_points,
                         completed_games: player.player.completed_games,
-                        game_profiles: &player.player.game_profiles,
+                        public_profile: &player.player.public_profile,
                     },
                     avatar_size,
                     auto_play: false,

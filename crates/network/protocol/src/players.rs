@@ -3,7 +3,7 @@
 use crate::{
     AvatarId, BlackjackPlayerView, DoudizhuPlayerView, DrawGuessPlayerView, GuandanPlayerView,
     HeiwuPlayerView, LobbyPlayerView, MahjongLinkPlayerView, MahjongPlayerView, MatchId,
-    McGuessPlayerView, PlayerGameProfiles, ProfileId, QiGui523PlayerView, ShengjiPlayerView,
+    McGuessPlayerView, ProfileId, PublicProfile, QiGui523PlayerView, ShengjiPlayerView,
     TexasPlayerView, UnoPlayerView,
 };
 use leocard_game_common::PlayerId;
@@ -18,7 +18,7 @@ pub struct PlayerPublicInfo {
     pub avatar: Option<AvatarId>,
     pub reference_points: i32,
     pub completed_games: u32,
-    pub game_profiles: PlayerGameProfiles,
+    pub public_profile: PublicProfile,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]

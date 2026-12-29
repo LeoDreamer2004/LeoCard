@@ -59,7 +59,7 @@ pub(super) fn play_feedback(
                 .iter()
                 .find(|view| view.player.id == event.player)
         {
-            voices.announce(context, view.player.game_profiles.gender, voice);
+            voices.announce(context, view.player.public_profile.gender, voice);
         }
     }
 }

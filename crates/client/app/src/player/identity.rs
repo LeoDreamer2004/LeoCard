@@ -1,6 +1,6 @@
 use ed25519_dalek::{Signer, SigningKey};
 use leocard_protocol::{
-    ClientCommand, JoinRequest, PlayerGameProfiles, ProfileId, ReconnectToken, RoomId,
+    ClientCommand, JoinProfile, JoinRequest, ProfileId, ReconnectToken, RoomId,
     join_identity_payload,
 };
 use std::io;
@@ -39,7 +39,7 @@ impl PlayerIdentity {
         reconnect_token: ReconnectToken,
         reference_points: i32,
         completed_games: u32,
-        game_profiles: PlayerGameProfiles,
+        profile: JoinProfile,
     ) -> ClientCommand {
         let payload = join_identity_payload(
             room_id,
@@ -47,7 +47,7 @@ impl PlayerIdentity {
             name,
             reference_points,
             completed_games,
-            &game_profiles,
+            &profile,
         );
         ClientCommand::join(JoinRequest {
             name: name.to_owned(),
@@ -55,7 +55,7 @@ impl PlayerIdentity {
             profile_id: self.profile_id(),
             reference_points,
             completed_games,
-            game_profiles,
+            profile,
             identity_signature: self.signing_key.sign(&payload).to_bytes().to_vec(),
             avatar_png: None,
         })

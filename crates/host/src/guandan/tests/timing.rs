@@ -30,7 +30,8 @@ fn tribute_return_and_play_are_separate_private_safe_human_decisions() {
         let actor = game.current_player().unwrap();
         let action = auto_play_action(game, actor).unwrap();
         let before = session.room.players[actor.index()]
-            .game_profiles
+            .stats
+            .games
             .guandan
             .as_ref()
             .map(|stats| stats.action_time)
@@ -53,19 +54,18 @@ fn tribute_return_and_play_are_separate_private_safe_human_decisions() {
                 .iter()
                 .any(|d| matches!(d.message.event, ServerEvent::Rejected { .. }))
         );
+        let stats = session.room.players[actor.index()]
+            .stats
+            .games
+            .guandan
+            .as_ref()
+            .unwrap()
+            .action_time;
+        assert_eq!(stats.completed_actions, before.completed_actions + 1);
+        assert_eq!(stats.total_millis, before.total_millis + 61_000);
+        assert_eq!(stats.longest_millis, 61_000);
         for delivery in deliveries {
-            if let ServerEvent::GameSnapshot(snapshot) = delivery.message.event {
-                let stats = snapshot
-                    .player(actor)
-                    .unwrap()
-                    .game_profiles
-                    .guandan
-                    .as_ref()
-                    .unwrap()
-                    .action_time;
-                assert_eq!(stats.completed_actions, before.completed_actions + 1);
-                assert_eq!(stats.total_millis, before.total_millis + 61_000);
-                assert_eq!(stats.longest_millis, 61_000);
+            if let ServerEvent::GameSnapshot(_) = delivery.message.event {
                 assert!(
                     delivery
                         .message

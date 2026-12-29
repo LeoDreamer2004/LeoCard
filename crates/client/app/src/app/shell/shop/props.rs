@@ -86,10 +86,7 @@ pub(super) fn render_prop(
     } else {
         let image = match id {
             PropId::ObservationLens => assets.props.observation_lens.clone(),
-            PropId::CardCounter
-            | PropId::ShengjiCardCounter
-            | PropId::QiGui523CardCounter
-            | PropId::DoudizhuCardCounter => assets.props.card_counter.clone(),
+            PropId::CardCounter => assets.props.card_counter.clone(),
             PropId::ShengjiMissingSuitCard => assets.props.missing_suit_card.clone(),
             PropId::UnoJumpInDevice => assets.props.uno_jump_in_device.clone(),
             PropId::MahjongFanCalculator => assets.props.mahjong_fan_calculator.clone(),

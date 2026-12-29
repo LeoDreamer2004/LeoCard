@@ -1,9 +1,8 @@
-use super::avatar_frames::render_frame;
+use super::cosmetics::Cosmetic;
 #[cfg(feature = "developer")]
 use super::developer::add_coin_input;
 use super::props::render_prop;
 use super::skin::{PRODUCT_CARD_WIDTH, add_categories};
-use super::win_skins::render_win_skin;
 use super::{ShopCategory, ShopUiState};
 use crate::app::presentation::{MUTED, add_coin_balance, add_title, page_frame_skin};
 use crate::app::runtime::UiAssets;
@@ -170,12 +169,12 @@ impl ShopPage<'_> {
                 let mut frames = ShopAvatarFrame::ALL;
                 frames.sort_by_key(|frame| frame.rarity);
                 for frame in frames {
-                    render_frame(commands, list, frame, self.economy, self.assets);
+                    Cosmetic::Frame(frame.id).render(commands, list, self.economy, self.assets);
                 }
             }
             ShopCategory::WinSkins => {
                 for skin in ShopWinSkin::ALL {
-                    render_win_skin(commands, list, skin, self.economy, self.assets);
+                    Cosmetic::WinSkin(skin.id).render(commands, list, self.economy, self.assets);
                 }
             }
         }

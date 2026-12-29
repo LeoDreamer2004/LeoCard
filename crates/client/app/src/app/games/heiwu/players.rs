@@ -27,7 +27,7 @@ pub(super) fn profile<'a>(
         },
         reference_points: player.reference_points,
         completed_games: player.completed_games,
-        game_profiles: &player.game_profiles,
+        public_profile: &player.public_profile,
     }
 }
 

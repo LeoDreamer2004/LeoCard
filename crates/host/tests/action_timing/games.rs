@@ -6,7 +6,7 @@ use leocard_mahjong_link::MahjongLinkAction;
 use leocard_protocol::{
     DoudizhuCommand, DrawGuessCommand, GameCommand, GuandanCommand, HeiwuCommand, MahjongCommand,
     MahjongLinkCommand, McGuessCommand, QiGui523Command, ShengjiCommand, ShengjiPhaseView,
-    TexasCommand, UnoCommand,
+    StatsChange, TexasCommand, UnoCommand,
 };
 use leocard_qigui523::QiGuiRuleSet;
 use leocard_texas_holdem::TexasAction;
@@ -127,28 +127,32 @@ fn all_ten_dispatchers_record_only_the_required_human_and_publish_committed_stat
                 .any(|d| matches!(d.message.event, ServerEvent::Rejected { .. })),
             "{kind:?}: {accepted:?}"
         );
-        // This must already be in the command's own snapshots, not just a later poll.
-        for delivery in &accepted {
-            if let ServerEvent::GameSnapshot(snapshot) = &delivery.message.event {
-                let stats = snapshot
-                    .player(actor)
-                    .unwrap()
-                    .game_profiles
-                    .action_time(kind);
-                assert_eq!(
-                    (
-                        stats.total_millis,
-                        stats.completed_actions,
-                        stats.longest_millis
-                    ),
-                    (before + 750, 1, before + 750),
-                    "{kind:?}"
-                );
-            }
+        // Each recipient gets the actor's updated game statistics once with the accepted action.
+        for recipient in 1..=4 {
+            let mut updates = accepted
+                .iter()
+                .filter(|d| d.recipient == ConnectionId(recipient))
+                .flat_map(|d| &d.message.stats)
+                .filter(|u| u.player == actor);
+            let mut stats = PlayerStats::default();
+            let update = updates.next().unwrap();
+            assert!(!matches!(update.change, StatsChange::Full(_)));
+            stats.apply(update.change.clone());
+            assert!(updates.next().is_none());
+            let stats = stats.games.action_time(kind);
+            assert_eq!(
+                (
+                    stats.total_millis,
+                    stats.completed_actions,
+                    stats.longest_millis
+                ),
+                (before + 750, 1, before + 750),
+                "{kind:?}"
+            );
         }
         let (snapshot, clocks) = table.view();
         for player in snapshot.players() {
-            let stats = player.game_profiles.action_time(kind);
+            let stats = table.stats[&player.id].games.action_time(kind);
             assert_eq!(
                 stats.completed_actions,
                 u64::from(player.id == actor),
@@ -197,12 +201,8 @@ fn simultaneous_shengji_confirmations_keep_other_players_elapsed_windows() {
         u64::from(second.player.0) + 1,
         ClientCommand::Game(ShengjiCommand::ConfirmBidPass.into()),
     );
-    let stats = table
-        .view()
-        .0
-        .player(second.player)
-        .unwrap()
-        .game_profiles
+    let stats = table.stats[&second.player]
+        .games
         .action_time(GameKind::Shengji);
     assert_eq!(
         (stats.total_millis, stats.completed_actions),

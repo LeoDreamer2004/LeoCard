@@ -13,7 +13,7 @@ use bevy::picking::Pickable;
 use bevy::prelude::*;
 use bevy::ui_widgets::Button;
 use leocard_game_common::PlayerId;
-use leocard_protocol::PlayerGameProfiles;
+use leocard_protocol::PublicProfile;
 use leocard_ui::{AnchoredPopup, UiComposer, spawn_node};
 
 /// 结算窗口中的下一局准备状态。保持德州扑克原有的绿色头像环和右下角对钩，
@@ -123,7 +123,7 @@ pub(crate) struct PlayerMenuProfile<'a> {
     pub avatar: Option<&'a Handle<Image>>,
     pub reference_points: i32,
     pub completed_games: u32,
-    pub game_profiles: &'a PlayerGameProfiles,
+    pub public_profile: &'a PublicProfile,
 }
 
 pub(crate) fn add_interaction_menu(
@@ -138,7 +138,7 @@ pub(crate) fn add_interaction_menu(
         avatar,
         reference_points,
         completed_games,
-        game_profiles,
+        public_profile,
     } = profile;
     let node = Node {
         position_type: PositionType::Absolute,
@@ -216,7 +216,7 @@ pub(crate) fn add_interaction_menu(
                 avatar: avatar.cloned(),
                 reference_points,
                 completed_games,
-                game_profiles: game_profiles.clone(),
+                public_profile: *public_profile,
             },
         ))),
         assets,

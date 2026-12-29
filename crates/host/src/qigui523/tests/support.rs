@@ -3,9 +3,9 @@ pub(super) use crate::{ConnectionId, Delivery};
 use ed25519_dalek::{Signer, SigningKey};
 use leocard_game_common::PlayerId;
 use leocard_protocol::{
-    ClientCommand, ClientMessage, GameEvent, JoinRequest, PlayerGameProfiles, ProfileId,
-    QiGui523Event, QiGui523PublicPlay, QiGui523Snapshot, ReconnectToken, RejectReason, RequestId,
-    RoomId, SeatId, ServerEvent, join_identity_payload,
+    ClientCommand, ClientMessage, GameEvent, JoinProfile, JoinRequest, ProfileId, QiGui523Event,
+    QiGui523PublicPlay, QiGui523Snapshot, ReconnectToken, RejectReason, RequestId, RoomId, SeatId,
+    ServerEvent, join_identity_payload,
 };
 use leocard_qigui523::{QiGuiPhase, QiGuiRuleSet, can_beat, classify};
 pub(super) use std::time::Duration;
@@ -47,15 +47,15 @@ pub(super) fn join_command(name: &str, token: ReconnectToken) -> ClientCommand {
     secret[..8].copy_from_slice(&token.0.to_be_bytes());
     secret[8] = 1;
     let key = SigningKey::from_bytes(&secret);
-    let game_profiles = PlayerGameProfiles::default();
-    let payload = join_identity_payload(ROOM, token, name, 0, 0, &game_profiles);
+    let profile = JoinProfile::default();
+    let payload = join_identity_payload(ROOM, token, name, 0, 0, &profile);
     ClientCommand::join(JoinRequest {
         name: name.to_owned(),
         reconnect_token: token,
         profile_id: ProfileId(key.verifying_key().to_bytes()),
         reference_points: 0,
         completed_games: 0,
-        game_profiles,
+        profile,
         identity_signature: key.sign(&payload).to_bytes().to_vec(),
         avatar_png: None,
     })

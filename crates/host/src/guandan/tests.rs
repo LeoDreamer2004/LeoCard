@@ -13,7 +13,7 @@ use leocard_guandan::{
 };
 use leocard_protocol::{
     ClientCommand, ClientMessage, GameEvent, GameSnapshot, GameViolation, GuandanCommand,
-    GuandanEvent, GuandanSnapshot, GuandanViolation, JoinRequest, PlayerGameProfiles, ProfileId,
+    GuandanEvent, GuandanSnapshot, GuandanViolation, JoinProfile, JoinRequest, ProfileId,
     ReconnectToken, RejectReason, RequestId, RoomId, SeatId, ServerEvent,
 };
 
@@ -38,7 +38,7 @@ fn join(connection: u64) -> ClientCommand {
         profile_id: ProfileId(key.verifying_key().to_bytes()),
         reference_points: 0,
         completed_games: 0,
-        game_profiles: PlayerGameProfiles::default(),
+        profile: JoinProfile::default(),
         identity_signature: Vec::new(),
         avatar_png: None,
     };
@@ -289,7 +289,7 @@ fn complete_match_merges_all_hands_and_unknown_places_once() {
         hands_played: 5,
         ..Default::default()
     };
-    session.room.players[0].game_profiles.guandan = Some(prior.clone());
+    session.room.players[0].stats.games.guandan = Some(prior.clone());
     session.match_state = Some(GuandanMatchState::new(13, PlayerId(0)).unwrap());
     let double = GuandanGameResult {
         known_positions: 2,
@@ -317,11 +317,7 @@ fn complete_match_merges_all_hands_and_unknown_places_once() {
     let play = classify(&cards, 14).unwrap();
     session.statistics.observe_play(PlayerId(0), &play);
     session.commit_match(&());
-    let saved = session.room.players[0]
-        .game_profiles
-        .guandan
-        .clone()
-        .unwrap();
+    let saved = session.room.players[0].stats.games.guandan.clone().unwrap();
     assert_eq!(saved.completed_games, prior.completed_games + 1);
     assert_eq!(saved.hands_played, prior.hands_played + 2);
     assert_eq!(saved.hands_won, 2);
@@ -331,7 +327,8 @@ fn complete_match_merges_all_hands_and_unknown_places_once() {
     assert_eq!(saved.double_finish_hands, 2);
     assert_eq!(saved.straight_flush_plays, 1);
     let loser = session.room.players[1]
-        .game_profiles
+        .stats
+        .games
         .guandan
         .as_ref()
         .unwrap();
@@ -340,7 +337,7 @@ fn complete_match_merges_all_hands_and_unknown_places_once() {
     let completed_games = session.room.players[0].completed_games;
     session.commit_match(&());
     assert_eq!(
-        session.room.players[0].game_profiles.guandan.as_ref(),
+        session.room.players[0].stats.games.guandan.as_ref(),
         Some(&saved)
     );
     assert_eq!(session.room.players[0].completed_games, completed_games);

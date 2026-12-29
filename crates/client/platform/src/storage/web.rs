@@ -31,10 +31,6 @@ pub fn is_file(path: impl AsRef<Path>) -> bool {
     browser::file_exists(&path.as_ref().to_string_lossy())
 }
 
-pub fn try_exists(path: impl AsRef<Path>) -> io::Result<bool> {
-    Ok(is_file(path.as_ref()) || !list_files(path)?.is_empty())
-}
-
 pub fn create_dir_all(_path: impl AsRef<Path>) -> io::Result<()> {
     Ok(())
 }

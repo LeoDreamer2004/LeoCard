@@ -39,7 +39,8 @@ impl MatchSettlement for TexasSession {
                 let current_profile_stats = match_profile_stats.get(usize::from(player_id.0));
                 let placement = 1 + scores.iter().filter(|other| **other > final_chips).count();
                 let aggregate = participant
-                    .game_profiles
+                    .stats
+                    .games
                     .texas
                     .get_or_insert_with(TexasProfileStats::default);
                 aggregate.completed_games = aggregate.completed_games.saturating_add(1);

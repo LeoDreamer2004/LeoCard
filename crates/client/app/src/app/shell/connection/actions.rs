@@ -381,7 +381,7 @@ fn create_room(game_kind: GameKind, context: &mut ConnectionActionContext<'_, '_
             context.appearance.avatar_png.clone(),
             &context.profile,
             context.connection.gender,
-            context.economy.frame_for_name(&name),
+            context.economy.public_economy_for_name(&name),
         );
         GameClient::host_with_profile(port, context.host_rules.game_rules(game_kind), player)
             .map_err(|error| error.to_string())
@@ -414,7 +414,7 @@ fn join_room(context: &mut ConnectionActionContext<'_, '_>) {
             context.appearance.avatar_png.clone(),
             &context.profile,
             context.connection.gender,
-            context.economy.frame_for_name(&name),
+            context.economy.public_economy_for_name(&name),
         );
         GameClient::join_with_profile(context.connection.join_address.trim(), player)
             .map_err(|error| error.to_string())

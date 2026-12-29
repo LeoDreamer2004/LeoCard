@@ -41,7 +41,7 @@ pub(super) fn sync_qigui_voices(
                 .iter()
                 .find(|profile| profile.player.id == player)
         {
-            voices.announce(context, profile.player.game_profiles.gender, pattern);
+            voices.announce(context, profile.player.public_profile.gender, pattern);
         }
     }
 }

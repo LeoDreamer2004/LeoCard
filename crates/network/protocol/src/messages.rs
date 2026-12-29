@@ -1,12 +1,12 @@
 use crate::{
-    AchievementAnnouncement, ActionTimingSnapshot, AvatarFrameId, AvatarId, BlackjackSnapshot,
-    ChatContent, ChatMessage, DoudizhuSnapshot, DrawGuessSnapshot, EscapeSettlement, GameCommand,
-    GameEvent, GameKind, GameRules, GuandanSnapshot, HeiwuSnapshot, MahjongLinkSnapshot,
-    MahjongPhaseView, MahjongSnapshot, MahjongWinSkinId, MatchId, McGuessSnapshot,
-    PROTOCOL_VERSION, PlayerGameProfiles, PlayerInteraction, PlayerInteractionKind,
-    PlayerPublicInfo, ProfileId, QiGui523PhaseView, QiGui523Snapshot, ReconnectToken, RejectReason,
-    RequestId, Revision, RoomId, RoomInfo, RoomModerationSnapshot, SeatId, ShengjiSnapshot,
-    TexasPhaseView, TexasSnapshot, UnoPhaseView, UnoSnapshot,
+    AchievementAnnouncement, ActionTimingSnapshot, AvatarId, BlackjackSnapshot, ChatContent,
+    ChatMessage, DoudizhuSnapshot, DrawGuessSnapshot, EscapeSettlement, GameCommand, GameEvent,
+    GameKind, GameRules, GuandanSnapshot, HeiwuSnapshot, JoinProfile, MahjongLinkSnapshot,
+    MahjongPhaseView, MahjongSnapshot, MatchId, McGuessSnapshot, PROTOCOL_VERSION,
+    PlayerInteraction, PlayerInteractionKind, PlayerPublicInfo, ProfileId, PublicEconomy,
+    QiGui523PhaseView, QiGui523Snapshot, ReconnectToken, RejectReason, RequestId, Revision, RoomId,
+    RoomInfo, RoomModerationSnapshot, SeatId, ShengjiSnapshot, StatsUpdate, TexasPhaseView,
+    TexasSnapshot, UnoPhaseView, UnoSnapshot,
 };
 use leocard_achievements::TrophyCounts;
 use leocard_game_common::{DevicePreference, ModelId, PlayerId};
@@ -38,12 +38,12 @@ pub fn join_identity_payload(
     name: &str,
     reference_points: i32,
     completed_games: u32,
-    game_profiles: &PlayerGameProfiles,
+    profile: &JoinProfile,
 ) -> Vec<u8> {
     const DOMAIN: &[u8] = b"leocard/join-identity/v2";
     let name = name.as_bytes();
-    let profiles = postcard::to_allocvec(game_profiles)
-        .expect("player game profiles always have a canonical postcard encoding");
+    let profiles = postcard::to_allocvec(profile)
+        .expect("join profiles always have a canonical postcard encoding");
     let mut payload =
         Vec::with_capacity(DOMAIN.len() + 8 + 8 + 4 + 4 + 4 + name.len() + 4 + profiles.len());
     payload.extend_from_slice(DOMAIN);
@@ -65,7 +65,7 @@ pub struct JoinRequest {
     pub profile_id: ProfileId,
     pub reference_points: i32,
     pub completed_games: u32,
-    pub game_profiles: PlayerGameProfiles,
+    pub profile: JoinProfile,
     pub identity_signature: Vec<u8>,
     /// Avatar fixed at room entry; reconnects retain the room identity.
     pub avatar_png: Option<Vec<u8>>,
@@ -79,7 +79,7 @@ impl JoinRequest {
             self.name.trim(),
             self.reference_points,
             self.completed_games,
-            &self.game_profiles,
+            &self.profile,
         )
     }
 }
@@ -89,11 +89,7 @@ pub enum ClientCommand {
     SpectatePlayer {
         player: PlayerId,
     },
-    PublishEconomy {
-        coins: u32,
-        avatar_frame: AvatarFrameId,
-        mahjong_win_skin: MahjongWinSkinId,
-    },
+    PublishEconomy(PublicEconomy),
     /// Aggregate profile synchronization; IDs announce only newly earned awards.
     PublishAchievements {
         counts: TrophyCounts,
@@ -165,7 +161,6 @@ pub struct GameEventContext {
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct ServerMessage {
-    pub action_timing: Option<ActionTimingSnapshot>,
     pub protocol_version: u16,
     pub room_id: RoomId,
     pub revision: Revision,
@@ -173,7 +168,16 @@ pub struct ServerMessage {
     pub game_context: Option<GameEventContext>,
     /// 对主动请求者设置，其他客户端收到同一次广播时为 `None`。
     pub in_reply_to: Option<RequestId>,
+    pub action_timing: Option<ActionTimingSnapshot>,
+    /// 同批消息只在其中一帧附带统计变化。
+    pub stats: Vec<StatsUpdate>,
     pub event: ServerEvent,
+}
+
+impl ServerMessage {
+    pub fn is_empty_heartbeat(&self) -> bool {
+        self.stats.is_empty() && matches!(self.event, ServerEvent::Heartbeat)
+    }
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -181,6 +185,10 @@ pub struct ServerMessage {
 #[allow(clippy::large_enum_variant)]
 pub enum ServerEvent {
     AchievementUnlocked(AchievementAnnouncement),
+    EconomyChanged {
+        player: PlayerId,
+        economy: PublicEconomy,
+    },
     Heartbeat,
     Joined {
         you: PlayerId,

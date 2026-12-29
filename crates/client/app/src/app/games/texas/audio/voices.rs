@@ -101,7 +101,7 @@ pub(crate) fn sync_texas_voices(
                         .iter()
                         .find(|profile| profile.player.id == player)
                     && let Some(cue) = action.feedback((
-                        profile.player.game_profiles.gender,
+                        profile.player.public_profile.gender,
                         voices.serial.wrapping_mul(17),
                     ))
                 {

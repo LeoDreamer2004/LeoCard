@@ -3,7 +3,10 @@ use super::storage::{EconomyArchive, unix_seconds};
 use super::{PropId, ShopAvatarFrame};
 use bevy::prelude::Resource;
 use leocard_achievements::AchievementDefinition;
-use leocard_protocol::{AvatarFrameId, MatchId, PlayerReferenceChange, ProfileId};
+use leocard_protocol::{
+    AvatarFrameId, EquippedCosmetics, MahjongWinSkinId, MatchId, PlayerReferenceChange, ProfileId,
+    PublicEconomy,
+};
 use std::mem;
 
 #[derive(Resource)]
@@ -37,12 +40,41 @@ impl PlayerEconomy {
         self.load_error.as_deref()
     }
 
+    pub fn public_economy(&self) -> PublicEconomy {
+        PublicEconomy {
+            coins: self.coins(),
+            cosmetics: EquippedCosmetics {
+                avatar_frame: self.equipped_frame(),
+                mahjong_win_skin: self.equipped_win_skin(),
+            },
+        }
+    }
+
     pub fn coins(&self) -> u32 {
         self.archive.ledger.coins
     }
 
     pub fn owns_frame(&self, frame: AvatarFrameId) -> bool {
         self.archive.owns_frame(frame)
+    }
+
+    pub fn owns_win_skin(&self, id: MahjongWinSkinId) -> bool {
+        self.archive.win_skins.owns(id)
+    }
+
+    pub fn equipped_win_skin(&self) -> MahjongWinSkinId {
+        self.archive.win_skins.equipped()
+    }
+
+    pub fn buy_win_skin(&mut self, id: MahjongWinSkinId) -> Result<(), String> {
+        self.transact(|archive| archive.buy_win_skin(id))
+    }
+
+    pub fn equip_win_skin(&mut self, id: MahjongWinSkinId) -> Result<(), String> {
+        if self.equipped_win_skin() == id {
+            return Ok(());
+        }
+        self.transact(|archive| archive.equip_win_skin(id))
     }
 
     pub fn is_exclusive_frame(&self, frame: AvatarFrameId) -> bool {
@@ -54,12 +86,14 @@ impl PlayerEconomy {
             .frame_for_exclusive(self.archive.exclusive_frame)
     }
 
-    pub fn frame_for_name(&self, player_name: &str) -> AvatarFrameId {
-        if self.load_error.is_some() {
-            return self.equipped_frame();
+    pub fn public_economy_for_name(&self, player_name: &str) -> PublicEconomy {
+        let mut economy = self.public_economy();
+        if self.load_error.is_none() {
+            economy.cosmetics.avatar_frame = self
+                .archive
+                .frame_for_exclusive(ShopAvatarFrame::exclusive_for_name(player_name));
         }
-        self.archive
-            .frame_for_exclusive(ShopAvatarFrame::exclusive_for_name(player_name))
+        economy
     }
 
     pub fn sync_exclusive_frame(&mut self, player_name: &str) -> Result<(), String> {
@@ -188,7 +222,7 @@ impl PlayerEconomy {
         self.archive
             .ledger
             .active_props
-            .get(&prop.canonical())
+            .get(&prop)
             .copied()
             .unwrap_or(0)
             .saturating_sub(unix_seconds())
@@ -202,7 +236,6 @@ impl PlayerEconomy {
         if prop.is_consumable() {
             return self.transact(|archive| archive.buy_consumable(prop));
         }
-        let prop = prop.canonical();
         if self.active(prop) {
             return Err("道具已生效，到期后可再次购买".to_owned());
         }
@@ -213,7 +246,6 @@ impl PlayerEconomy {
     }
 
     pub fn extend_prop(&mut self, prop: PropId) -> Result<(), String> {
-        let prop = prop.canonical();
         if !self.active(prop) {
             return Err("道具已到期，请重新购买".to_owned());
         }
@@ -226,10 +258,7 @@ impl PlayerEconomy {
     fn purchase_until(&mut self, prop: PropId, expires: u64) -> Result<(), String> {
         self.transact(|archive| {
             archive.ledger.spend(prop.definition().price)?;
-            archive
-                .ledger
-                .active_props
-                .insert(prop.canonical(), expires);
+            archive.ledger.active_props.insert(prop, expires);
             Ok(())
         })
     }

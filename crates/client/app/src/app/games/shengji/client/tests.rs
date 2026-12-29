@@ -2,7 +2,7 @@ use super::*;
 use crate::app::runtime::GameProjection;
 use leocard_game_common::PlayerId;
 use leocard_protocol::{
-    GameEvent, GameSnapshot, MatchId, PlayerGameProfiles, PlayerPublicInfo, ProfileId, SeatId,
+    GameEvent, GameSnapshot, MatchId, PlayerPublicInfo, ProfileId, PublicProfile, SeatId,
     ServerEvent, ShengjiEvent, ShengjiPhaseView, ShengjiPlayerView, ShengjiPublicPlay,
     ShengjiSnapshot, ShengjiTrickView,
 };
@@ -29,7 +29,7 @@ fn shengji_score_snapshot(trick: Option<ShengjiTrickView>) -> ShengjiSnapshot {
                     avatar: None,
                     reference_points: 0,
                     completed_games: 0,
-                    game_profiles: PlayerGameProfiles::default(),
+                    public_profile: PublicProfile::default(),
                 },
                 seat: SeatId(id),
                 missing_suits: Vec::new(),

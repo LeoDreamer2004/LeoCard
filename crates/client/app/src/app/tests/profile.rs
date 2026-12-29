@@ -1,23 +1,15 @@
 use super::prelude::*;
 use leocard_client::PlayerIdentity;
 use leocard_game_common::PlayerId;
-use leocard_protocol::{EscapeSettlement, MatchId, PlayerGameProfiles, PlayerReferenceChange};
-use std::collections::HashSet;
+use leocard_protocol::{EscapeSettlement, MatchId, PlayerReferenceChange};
 
 #[test]
 fn local_profile_applies_each_finished_match_once() {
     let identity = PlayerIdentity::from_secret_bytes([7; 32]);
     let profile_id = identity.profile_id();
-    let mut profile = LocalPlayerProfile {
-        identity,
-        rating: PlayerRatingProfile {
-            reference_points: 10,
-            completed_games: 4,
-            applied_matches: HashSet::new(),
-            last_change: None,
-        },
-        game_profiles: PlayerGameProfiles::default(),
-    };
+    let mut profile = LocalPlayerProfile::new(identity);
+    profile.rating.reference_points = 10;
+    profile.rating.completed_games = 4;
     let match_id = MatchId([3; 16]);
     let changes = [PlayerReferenceChange {
         player: PlayerId(0),

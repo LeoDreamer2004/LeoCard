@@ -85,11 +85,7 @@ fn accepted_interactions_share_host_timing_and_accounting_but_replays_do_not() {
     assert!(events.iter().all(|event| *event == events[0]));
     let request = session.last_requests[&HOST].0;
     session.handle(HOST, message(request, command));
-    let stats = session.players[1]
-        .game_profiles
-        .interactions
-        .as_ref()
-        .unwrap();
+    let stats = session.players[1].stats.interactions.as_ref().unwrap();
     assert_eq!(stats.flowers_received, 10);
     let later = send_next(
         &mut session,
@@ -109,7 +105,7 @@ fn accepted_interactions_share_host_timing_and_accounting_but_replays_do_not() {
     assert!(later.elapsed_millis >= events[0].elapsed_millis);
     assert_eq!(
         session.players[1]
-            .game_profiles
+            .stats
             .interactions
             .as_ref()
             .unwrap()

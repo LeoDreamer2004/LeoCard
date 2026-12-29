@@ -5,7 +5,7 @@ use ed25519_dalek::{Signer, SigningKey};
 use leocard_game_common::PlayerId;
 use leocard_mc_guess::{McGuessCatalogue, McGuessEntryKind, McGuessGameState, McGuessRuleSet};
 use leocard_protocol::{
-    ClientCommand, JoinRequest, McGuessCommand, PlayerGameProfiles, ProfileId, ReconnectToken,
+    ClientCommand, JoinProfile, JoinRequest, McGuessCommand, ProfileId, ReconnectToken,
     RejectReason, RoomId, RoomViolation, SeatId, ServerEvent,
 };
 
@@ -35,7 +35,7 @@ fn eight_players_take_every_first_turn_and_record_all_eight_placements() {
         profile_id: ProfileId(key.verifying_key().to_bytes()),
         reference_points: 0,
         completed_games: 0,
-        game_profiles: PlayerGameProfiles::default(),
+        profile: JoinProfile::default(),
         identity_signature: Vec::new(),
         avatar_png: None,
     };
@@ -87,7 +87,12 @@ fn eight_players_take_every_first_turn_and_record_all_eight_placements() {
                 vec![-5, -3, -2, 0, 1, 2, 3, 5]
             );
             for (index, player) in view.players.iter().enumerate() {
-                let stats = player.player.game_profiles.mc_guess.as_ref().unwrap();
+                let stats = session.players[player.player.id.index()]
+                    .stats
+                    .games
+                    .mc_guess
+                    .as_ref()
+                    .unwrap();
                 assert_eq!(stats.completed_games, 1);
                 assert_eq!(stats.categories.block.games, 8);
                 assert_eq!(stats.categories.block.wins, 1);

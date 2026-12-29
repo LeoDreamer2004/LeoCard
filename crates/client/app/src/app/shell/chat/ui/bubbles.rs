@@ -39,7 +39,7 @@ pub(crate) fn sync_chat_messages(
                 let Some(text) = QUICK_VOICES.get(usize::from(index)) else {
                     continue;
                 };
-                if let Some(profile) = model.player_game_profiles(source)
+                if let Some(profile) = model.player_public_profile(source)
                     && let Some(sound) = assets.audio.quick_voices.get(profile.gender, index)
                 {
                     commands.effect((AudioPlayer::new(sound.clone()), PlaybackSettings::DESPAWN));

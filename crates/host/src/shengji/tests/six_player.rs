@@ -130,6 +130,6 @@ fn assert_six_player_session(deck_count: u8) {
             .room
             .players
             .iter()
-            .all(|player| player.completed_games == 1 && player.game_profiles.shengji.is_some())
+            .all(|player| player.completed_games == 1 && player.stats.games.shengji.is_some())
     );
 }

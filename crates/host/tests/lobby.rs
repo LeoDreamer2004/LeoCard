@@ -2,7 +2,7 @@ use ed25519_dalek::{Signer, SigningKey};
 use leocard_game_common::PlayerId;
 use leocard_host::{ConnectionId, Delivery, GameSetup, HostSession};
 use leocard_protocol::{
-    ClientCommand, ClientMessage, GameKind, GameRules, JoinRequest, PlayerGameProfiles, ProfileId,
+    ClientCommand, ClientMessage, GameKind, GameRules, JoinProfile, JoinRequest, ProfileId,
     ReconnectToken, RequestId, RoomId, SeatId, ServerEvent,
 };
 
@@ -16,7 +16,7 @@ fn fresh_hosts_receive_a_valid_seat_and_can_start_every_game_without_selecting_a
         profile_id: ProfileId(key.verifying_key().to_bytes()),
         reference_points: 0,
         completed_games: 0,
-        game_profiles: PlayerGameProfiles::default(),
+        profile: JoinProfile::default(),
         identity_signature: Vec::new(),
         avatar_png: None,
     };

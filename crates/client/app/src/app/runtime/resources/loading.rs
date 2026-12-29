@@ -204,7 +204,14 @@ pub(crate) fn load_ui_assets(
             tab_selected: load_shop_tab("middle-selected"),
             coin: asset_server.load("ui/shop/coin.png"),
             icon: asset_server.load("ui/shop/shop.png"),
+            default_win_glyph: asset_server
+                .load_builder()
+                .with_settings(|settings: &mut ImageLoaderSettings| {
+                    settings.sampler = ImageSampler::linear();
+                })
+                .load("ui/mahjong/calligraphy/win.png"),
         },
+        mahjong_win_skins: default(),
         props: PropAssets {
             observation_lens: asset_server.load("ui/props/observation-lens.png"),
             card_counter: asset_server.load("ui/props/card-counter.png"),

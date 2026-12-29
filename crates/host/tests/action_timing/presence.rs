@@ -11,7 +11,7 @@ fn reconnect(connection: u64) -> ClientCommand {
         reference_points: 0,
         completed_games: 0,
         // Reconnect must retain host-owned statistics rather than replace them.
-        game_profiles: PlayerGameProfiles::default(),
+        profile: JoinProfile::default(),
         identity_signature: Vec::new(),
         avatar_png: None,
     };
@@ -76,13 +76,7 @@ fn reconnect_restarts_the_human_window_and_preserves_host_owned_samples() {
             new_connection,
             ClientCommand::Game(GuandanCommand::Act(action).into()),
         );
-        let stats = table
-            .view()
-            .0
-            .player(actor)
-            .unwrap()
-            .game_profiles
-            .action_time(GameKind::Guandan);
+        let stats = table.stats[&actor].games.action_time(GameKind::Guandan);
         assert_eq!(
             (
                 stats.total_millis,
@@ -104,13 +98,7 @@ fn reconnect_restarts_the_human_window_and_preserves_host_owned_samples() {
             "{rejoined:?}"
         );
         assert_eq!(
-            table
-                .view()
-                .0
-                .player(actor)
-                .unwrap()
-                .game_profiles
-                .action_time(GameKind::Guandan),
+            table.stats[&actor].games.action_time(GameKind::Guandan),
             stats
         );
     }

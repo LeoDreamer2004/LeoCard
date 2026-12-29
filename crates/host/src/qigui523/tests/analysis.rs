@@ -90,7 +90,7 @@ fn automatic_actions_share_statistics_and_completed_profiles_settle_once() {
     let progress = session.statistics.as_ref().unwrap().players();
     assert!(progress.iter().map(|p| p.plays).sum::<u32>() > 0);
     for (participant, progress) in session.players.iter().zip(progress) {
-        let profile = participant.game_profiles.qigui523.as_ref().unwrap();
+        let profile = participant.stats.games.qigui523.as_ref().unwrap();
         assert_eq!(profile.completed_games, 1);
         assert_eq!(profile.straight_plays, progress.straight_plays);
         assert_eq!(profile.bomb_plays, progress.bomb_plays);
@@ -101,6 +101,6 @@ fn automatic_actions_share_statistics_and_completed_profiles_settle_once() {
         session
             .players
             .iter()
-            .all(|p| p.game_profiles.qigui523.as_ref().unwrap().completed_games == 1)
+            .all(|p| p.stats.games.qigui523.as_ref().unwrap().completed_games == 1)
     );
 }

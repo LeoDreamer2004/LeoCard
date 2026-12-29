@@ -1,6 +1,7 @@
 mod audio;
 mod common;
 mod context;
+mod cosmetics;
 mod high;
 mod major;
 mod render;
@@ -13,6 +14,7 @@ pub(crate) use audio::{
 };
 pub(crate) use common::*;
 use context::WinShowcaseContext;
+pub(crate) use cosmetics::animate_mahjong_win_skins;
 use high::render_high_win_showcase;
 pub(crate) use high::{
     MAHJONG_INK_SHOWCASE_DURATION, MahjongWinInkMaterial, MahjongWinShowcaseAssets,

@@ -31,7 +31,9 @@ impl GameProfileRows for GuandanProfileStats {
                 stats.and_then(|stats| stats.action_time_stats().average_seconds()),
             ),
         );
-        let Some(stats) = stats.filter(|stats| stats.completed_games() > 0) else {
+        let Some(stats) =
+            stats.filter(|stats| stats.completed_games() > 0 || stats.hands_played > 0)
+        else {
             return ProfileRowsBuilder::unavailable(&LABELS, [action_time]);
         };
         let mut rows =

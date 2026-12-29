@@ -1,7 +1,7 @@
 use super::GameProfileRows;
 use super::rows::{
-    ProfileRow, ProfileRowsBuilder, average_or_placeholder, average_reference_delta,
-    rate_or_placeholder, seconds_or_placeholder,
+    ProfileRow, ProfileRowsBuilder, average_or_placeholder, rate_or_placeholder,
+    seconds_or_placeholder,
 };
 use leocard_game_common::{ActionTimeProfile, GameCountStats, PlacementStats, ReferenceStats};
 use leocard_mahjong::{MAHJONG_MAJOR_FANS, MahjongProfileStats};
@@ -33,43 +33,33 @@ impl GameProfileRows for MahjongProfileStats {
                 stats.and_then(|stats| stats.action_time_stats().average_seconds()),
             ),
         );
-        let Some(stats) = stats.filter(|stats| stats.completed_games() > 0) else {
+        let Some(stats) =
+            stats.filter(|stats| stats.completed_games() > 0 || stats.hands_played > 0)
+        else {
             return ProfileRowsBuilder::unavailable(&labels, [action_time]);
         };
-        let games = f64::from(stats.completed_games());
         let hands = stats.hands_played;
-        let average_placement = stats
-            .placement_counts()
-            .iter()
-            .enumerate()
-            .map(|(index, count)| (index + 1) as u64 * u64::from(*count))
-            .sum::<u64>() as f64
-            / games;
-        let mut rows = vec![
-            ("对局数", stats.completed_games().to_string()),
-            (
-                "分数增减",
-                average_reference_delta(stats.total_reference_delta(), stats.completed_games()),
-            ),
-            (
-                "场得分",
-                format!("{:.1}", stats.total_match_score as f64 / games),
-            ),
-            (
-                "平均番数",
-                average_or_placeholder(stats.total_win_fan, stats.wins),
-            ),
-            (
-                "平均和牌巡数",
-                average_or_placeholder(stats.total_win_turns, stats.wins_with_turns),
-            ),
-            ("平均顺位", format!("{average_placement:.2}")),
-        ];
-        rows.extend(
-            ["一位率", "二位率", "三位率", "四位率"]
-                .into_iter()
-                .zip(stats.placement_counts().iter().copied())
-                .map(|(label, count)| (label, format!("{:.1}%", f64::from(count) * 100.0 / games))),
+        let mut rows = ProfileRowsBuilder::ranked(
+            stats.completed_games(),
+            stats.total_reference_delta(),
+            "场得分",
+            stats.total_match_score as f64,
+            stats.placement_counts(),
+            &LABELS[6..10],
+        )
+        .finish();
+        rows.splice(
+            3..3,
+            [
+                (
+                    "平均番数",
+                    average_or_placeholder(stats.total_win_fan, stats.wins),
+                ),
+                (
+                    "平均和牌巡数",
+                    average_or_placeholder(stats.total_win_turns, stats.wins_with_turns),
+                ),
+            ],
         );
         rows.extend(
             [

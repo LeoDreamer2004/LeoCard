@@ -116,7 +116,7 @@ pub(super) fn add_uno_player_panel(
                 avatar: avatar_handle,
                 reference_points: player.player.reference_points,
                 completed_games: player.player.completed_games,
-                game_profiles: &player.player.game_profiles,
+                public_profile: &player.player.public_profile,
             },
             avatar_size: UNO_AVATAR_SIZE,
             auto_play: player.auto_play,

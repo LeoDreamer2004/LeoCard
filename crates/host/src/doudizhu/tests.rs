@@ -7,9 +7,8 @@ use leocard_doudizhu::{
 };
 use leocard_game_common::PlayerId;
 use leocard_protocol::{
-    ClientCommand, ClientMessage, DoudizhuCommand, DoudizhuViolation, GameViolation, JoinRequest,
-    PlayerGameProfiles, ProfileId, ReconnectToken, RejectReason, RequestId, RoomId, SeatId,
-    ServerEvent,
+    ClientCommand, ClientMessage, DoudizhuCommand, DoudizhuViolation, GameViolation, JoinProfile,
+    JoinRequest, ProfileId, ReconnectToken, RejectReason, RequestId, RoomId, SeatId, ServerEvent,
 };
 use std::time::Duration;
 mod achievements;
@@ -37,7 +36,7 @@ fn join(connection: u64) -> ClientCommand {
         profile_id: ProfileId(key.verifying_key().to_bytes()),
         reference_points: 0,
         completed_games: 0,
-        game_profiles: PlayerGameProfiles::default(),
+        profile: JoinProfile::default(),
         identity_signature: Vec::new(),
         avatar_png: None,
     };
@@ -221,7 +220,7 @@ fn all_passes_redeal_without_advancing_and_profiles_settle_only_at_match_end() {
             .room
             .players
             .iter()
-            .map(|player| player.game_profiles.doudizhu.clone().unwrap())
+            .map(|player| player.stats.games.doudizhu.clone().unwrap())
             .collect::<Vec<_>>();
         assert_eq!(
             archived
@@ -243,7 +242,7 @@ fn all_passes_redeal_without_advancing_and_profiles_settle_only_at_match_end() {
                 .room
                 .players
                 .iter()
-                .map(|player| player.game_profiles.doudizhu.clone().unwrap())
+                .map(|player| player.stats.games.doudizhu.clone().unwrap())
                 .collect::<Vec<_>>(),
             archived
         );

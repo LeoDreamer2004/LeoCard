@@ -57,6 +57,17 @@ impl GameSnapshot {
         self.players().find(|player| player.id == id)
     }
 
+    pub fn player_mut(&mut self, id: PlayerId) -> Option<&mut PlayerPublicInfo> {
+        snapshot_field!(
+            self,
+            game,
+            game.players
+                .iter_mut()
+                .map(|p| &mut p.player)
+                .find(|p| p.id == id)
+        )
+    }
+
     pub const fn host(&self) -> PlayerId {
         match self {
             Self::QiGui523(snapshot) => snapshot.host,

@@ -2,9 +2,10 @@ use super::{NETWORK_ROOM_ID, normalize_server_address};
 use crate::{ClientModel, ClientPhaseRef};
 use leocard_game_common::PlayerId;
 use leocard_protocol::{
-    AvatarId, GameKind, GameRules, LobbyPlayerView, LobbySnapshot, PROTOCOL_VERSION,
-    PlayerGameProfiles, PlayerGender, PlayerPublicInfo, ProfileId, Revision,
-    RoomModerationSnapshot, RoomParticipant, SeatId, ServerEvent, ServerMessage,
+    AvatarId, EquippedCosmetics, GameKind, GameRules, LobbyPlayerView, LobbySnapshot,
+    MahjongWinSkinId, PROTOCOL_VERSION, PlayerGender, PlayerInteractionStats, PlayerPublicInfo,
+    PlayerStats, ProfileId, PublicEconomy, PublicProfile, Revision, RoomModerationSnapshot,
+    RoomParticipant, SeatId, ServerEvent, ServerMessage, StatsChange, StatsUpdate,
 };
 
 #[test]
@@ -48,7 +49,7 @@ fn spectator_interaction_controls_follow_authoritative_room_updates() {
                 avatar: None,
                 reference_points: 0,
                 completed_games: 0,
-                game_profiles: Default::default(),
+                public_profile: Default::default(),
             },
             seat: Some(SeatId(0)),
             ready: true,
@@ -69,7 +70,7 @@ fn spectator_interaction_controls_follow_authoritative_room_updates() {
                 avatar: Some(AvatarId(7)),
                 reference_points: 100,
                 completed_games: 3,
-                game_profiles: PlayerGameProfiles {
+                public_profile: PublicProfile {
                     gender: PlayerGender::Female,
                     ..Default::default()
                 },
@@ -83,9 +84,21 @@ fn spectator_interaction_controls_follow_authoritative_room_updates() {
     assert_eq!(model.player_name(PlayerId(128)), Some("旁观者"));
     assert_eq!(model.player_avatar(PlayerId(128)), Some(AvatarId(7)));
     assert_eq!(
-        model.local_game_profiles().unwrap().gender,
+        model.local_public_profile().unwrap().gender,
         PlayerGender::Female
     );
+    let economy = PublicEconomy {
+        coins: 523,
+        cosmetics: EquippedCosmetics {
+            mahjong_win_skin: MahjongWinSkinId::Moon,
+            ..Default::default()
+        },
+    };
+    model.apply(message(ServerEvent::EconomyChanged {
+        player: PlayerId(128),
+        economy,
+    }));
+    assert_eq!(model.local_public_profile().unwrap().economy, economy);
     assert!(!model.is_host());
     assert!(!model.can_send_interactions());
     model.apply(lobby);
@@ -98,6 +111,37 @@ fn spectator_interaction_controls_follow_authoritative_room_updates() {
     model.apply(message(ServerEvent::Joined { you: PlayerId(0) }));
     assert!(model.is_host());
     assert!(model.can_send_interactions());
+}
+
+#[test]
+fn partial_stats_updates_preserve_other_games_and_a_new_seat_replaces_the_cache() {
+    let mut model = ClientModel::new(NETWORK_ROOM_ID);
+    let player = PlayerId(128);
+    let mut stats = PlayerStats::default();
+    stats.games.mahjong.get_or_insert_default().wins = 5;
+    let mut joined = message(ServerEvent::Joined { you: player });
+    joined.stats.push(StatsUpdate::full(player, &stats));
+    model.apply(joined);
+
+    let mut update = message(ServerEvent::Heartbeat);
+    stats.interactions = Some(PlayerInteractionStats {
+        flowers_received: 4,
+        eggs_received: 100,
+    });
+    update.stats.push(StatsUpdate {
+        player,
+        change: StatsChange::Interactions(stats.interactions),
+    });
+    assert!(!update.is_empty_heartbeat());
+    model.apply(update.clone());
+    model.apply(update);
+    assert_eq!(model.local_stats(), Some(&stats));
+
+    let mut seated = message(ServerEvent::Joined { you: PlayerId(2) });
+    seated.stats.push(StatsUpdate::full(PlayerId(2), &stats));
+    model.apply(seated);
+    assert_eq!(model.local_stats(), Some(&stats));
+    assert!(model.player_stats(player).is_none());
 }
 
 #[test]
@@ -122,6 +166,7 @@ fn kick_announcements_and_the_kicked_clients_exit_have_distinct_state() {
 
 fn message(event: ServerEvent) -> ServerMessage {
     ServerMessage {
+        stats: Vec::new(),
         action_timing: None,
         protocol_version: PROTOCOL_VERSION,
         room_id: NETWORK_ROOM_ID,

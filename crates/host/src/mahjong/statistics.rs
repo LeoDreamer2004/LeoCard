@@ -30,7 +30,8 @@ impl MahjongSession {
         let mut discarded_into_win = [false; 4];
         for participant in &mut self.room.players {
             let stats = participant
-                .game_profiles
+                .stats
+                .games
                 .mahjong
                 .get_or_insert_with(MahjongProfileStats::default);
             stats.hands_played = stats.hands_played.saturating_add(1);
@@ -75,7 +76,8 @@ impl MahjongSession {
             .iter_mut()
             .find(|participant| participant.id == player)
             .expect("麻将玩家属于当前房间")
-            .game_profiles
+            .stats
+            .games
             .mahjong
             .get_or_insert_with(MahjongProfileStats::default)
     }

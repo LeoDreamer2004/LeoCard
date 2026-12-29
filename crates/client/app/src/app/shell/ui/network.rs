@@ -46,6 +46,12 @@ pub(crate) struct NetworkUiContext<'w, 's> {
     commands: Commands<'w, 's>,
 }
 impl NetworkUiContext<'_, '_> {
+    pub(crate) fn refresh_open_profile(&mut self) {
+        if self.ui.profile.open {
+            self.ui.dirty = true;
+        }
+    }
+
     pub(crate) fn before_poll(&self, client: &GameClient) -> NetworkUiSnapshot {
         NetworkUiSnapshot {
             previous_state: client.state().clone(),

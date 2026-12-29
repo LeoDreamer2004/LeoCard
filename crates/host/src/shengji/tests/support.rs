@@ -6,7 +6,7 @@ pub(super) use super::super::{
 pub(super) use crate::{ConnectionId, Delivery};
 use ed25519_dalek::{Signer, SigningKey};
 use leocard_protocol::{
-    ClientCommand, ClientMessage, GameSnapshot, JoinRequest, PlayerGameProfiles, ProfileId,
+    ClientCommand, ClientMessage, GameSnapshot, JoinProfile, JoinRequest, ProfileId,
     ReconnectToken, RequestId, RoomId, SeatId, ServerEvent, ShengjiSnapshot, join_identity_payload,
 };
 use leocard_shengji::{ShengjiCard, ShengjiRank, ShengjiRuleSet, ShengjiSuit, build_deck};
@@ -25,16 +25,9 @@ pub(super) fn join_command(index: u8) -> ClientCommand {
     let mut secret = [0; 32];
     secret[0] = index + 1;
     let key = SigningKey::from_bytes(&secret);
-    let game_profiles = PlayerGameProfiles::default();
+    let profile = JoinProfile::default();
     let signature = key
-        .sign(&join_identity_payload(
-            ROOM,
-            token,
-            &name,
-            0,
-            0,
-            &game_profiles,
-        ))
+        .sign(&join_identity_payload(ROOM, token, &name, 0, 0, &profile))
         .to_bytes()
         .to_vec();
     ClientCommand::join(JoinRequest {
@@ -43,7 +36,7 @@ pub(super) fn join_command(index: u8) -> ClientCommand {
         profile_id: ProfileId(key.verifying_key().to_bytes()),
         reference_points: 0,
         completed_games: 0,
-        game_profiles,
+        profile,
         identity_signature: signature,
         avatar_png: None,
     })

@@ -43,7 +43,8 @@ impl MatchSettlement for McGuessSession {
                     .expect("match statistics")
                     .1;
                 let aggregate = player
-                    .game_profiles
+                    .stats
+                    .games
                     .mc_guess
                     .get_or_insert_with(McGuessProfileStats::default);
                 aggregate.completed_games = aggregate.completed_games.saturating_add(1);

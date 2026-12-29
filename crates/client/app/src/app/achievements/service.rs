@@ -31,7 +31,7 @@ pub(super) fn setup_book(
             None,
         );
     }
-    profile.game_profiles.achievements = book.counts();
+    profile.public_profile.achievements = book.counts();
     commands.insert_resource(book);
 }
 
@@ -84,8 +84,8 @@ pub(super) fn commit_progress(
         });
     }
     let counts = book.counts();
-    if profile.game_profiles.achievements != counts {
-        profile.game_profiles.achievements = counts;
+    if profile.public_profile.achievements != counts {
+        profile.public_profile.achievements = counts;
         ui.dirty = true;
     }
 }
@@ -104,10 +104,10 @@ pub(super) fn publish_progress(
     let Some(client) = client.as_deref_mut() else {
         return;
     };
-    let Some(profiles) = client.0.model().local_game_profiles() else {
+    let Some(profiles) = client.0.model().local_public_profile() else {
         return;
     };
-    let counts = profile.game_profiles.achievements;
+    let counts = profile.public_profile.achievements;
     if profiles.achievements == counts {
         publication.unlocked.clear();
         return;

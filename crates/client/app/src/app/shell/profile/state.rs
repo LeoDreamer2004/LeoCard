@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 use leocard_game_common::PlayerId;
-use leocard_protocol::PlayerGameProfiles;
+use leocard_protocol::PublicProfile;
 use leocard_ui::CustomButtonMotion;
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -40,7 +40,7 @@ pub(crate) struct PlayerProfilePage {
     pub avatar: Option<Handle<Image>>,
     pub reference_points: i32,
     pub completed_games: u32,
-    pub game_profiles: PlayerGameProfiles,
+    pub public_profile: PublicProfile,
 }
 
 #[derive(Component)]

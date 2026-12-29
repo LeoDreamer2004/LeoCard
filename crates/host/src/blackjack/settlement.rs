@@ -24,7 +24,8 @@ impl MatchSettlement for BlackjackSession {
                     .expect("match participant");
                 let current = &game.players()[index];
                 let aggregate = participant
-                    .game_profiles
+                    .stats
+                    .games
                     .blackjack
                     .get_or_insert_with(Default::default);
                 aggregate.completed_games = aggregate.completed_games.saturating_add(1);

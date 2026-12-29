@@ -3,8 +3,8 @@ use crate::ConnectionId;
 use ed25519_dalek::{Signer, SigningKey};
 use leocard_game_common::PlayerId;
 use leocard_protocol::{
-    ClientCommand, ClientMessage, JoinRequest, PlayerGameProfiles, ProfileId, ReconnectToken,
-    RequestId, RoomId, join_identity_payload,
+    ClientCommand, ClientMessage, JoinProfile, JoinRequest, ProfileId, ReconnectToken, RequestId,
+    RoomId, join_identity_payload,
 };
 use leocard_uno::UnoPlayerStatistics;
 
@@ -21,15 +21,15 @@ pub(super) fn join_command(name: &str, token: u64) -> ClientCommand {
     secret[8] = 7;
     let key = SigningKey::from_bytes(&secret);
     let reconnect_token = ReconnectToken(token);
-    let game_profiles = PlayerGameProfiles::default();
-    let payload = join_identity_payload(ROOM, reconnect_token, name, 0, 0, &game_profiles);
+    let profile = JoinProfile::default();
+    let payload = join_identity_payload(ROOM, reconnect_token, name, 0, 0, &profile);
     ClientCommand::join(JoinRequest {
         name: name.to_owned(),
         reconnect_token,
         profile_id: ProfileId(key.verifying_key().to_bytes()),
         reference_points: 0,
         completed_games: 0,
-        game_profiles,
+        profile,
         identity_signature: key.sign(&payload).to_bytes().to_vec(),
         avatar_png: None,
     })

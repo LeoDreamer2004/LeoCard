@@ -2,9 +2,8 @@ use super::prelude::*;
 use crate::app::games::qigui523::{next_time_control, previous_time_control};
 use leocard_game_common::PlayerId;
 use leocard_protocol::{
-    MatchId, PlayerGameProfiles, PlayerPublicInfo, ProfileId, QiGui523PhaseView,
-    QiGui523PlayerView, QiGui523Snapshot, QiGui523StartingCardView, QiGui523TrickView,
-    QiGui523TurnTimerView, SeatId,
+    MatchId, PlayerPublicInfo, ProfileId, PublicProfile, QiGui523PhaseView, QiGui523PlayerView,
+    QiGui523Snapshot, QiGui523StartingCardView, QiGui523TrickView, QiGui523TurnTimerView, SeatId,
 };
 use leocard_qigui523::{
     QiGui523Bot, QiGuiCard, QiGuiRank, QiGuiRuleSet, QiGuiSuit, QiGuiTimeControl, classify,
@@ -117,7 +116,7 @@ fn auto_playing_current_player_does_not_show_a_turn_clock() {
                 avatar: None,
                 reference_points: 0,
                 completed_games: 0,
-                game_profiles: PlayerGameProfiles::default(),
+                public_profile: PublicProfile::default(),
             },
             seat: SeatId(0),
             hand_len: 1,

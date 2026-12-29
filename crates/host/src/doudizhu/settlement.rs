@@ -22,7 +22,8 @@ impl MatchSettlement for DoudizhuSession {
                     .map(|(player, delta)| (PlayerId(player as u8), delta)),
                 |player, delta| {
                     let stats = player
-                        .game_profiles
+                        .stats
+                        .games
                         .doudizhu
                         .get_or_insert_with(DoudizhuProfileStats::default);
                     self.statistics.merge_into(player.id, stats, delta);

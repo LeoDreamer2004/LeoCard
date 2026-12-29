@@ -163,6 +163,7 @@ fn omaha_snapshots_deal_and_reveal_four_cards_with_an_evaluated_hand() {
     );
 
     let message = ServerMessage {
+        stats: Vec::new(),
         game_context: None,
         protocol_version: PROTOCOL_VERSION,
         room_id: RoomId(523),
@@ -283,6 +284,7 @@ fn next_hand_keeps_stacks_and_rotates_the_dealer() {
 fn private_snapshot_round_trips_through_the_wire_frame() {
     let snapshot = adapter().snapshot(HOST).unwrap();
     let message = ServerMessage {
+        stats: Vec::new(),
         game_context: None,
         protocol_version: PROTOCOL_VERSION,
         room_id: RoomId(523),

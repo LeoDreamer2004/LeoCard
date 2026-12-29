@@ -4,20 +4,33 @@ use leocard_protocol::{AvatarFrameId, GameKind};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
+#[repr(u8)]
+#[serde(try_from = "u8", into = "u8")]
 pub enum PropId {
-    ObservationLens,
-    /// 旧钱包中的道具 ID，保留枚举顺序以读取历史存档。
-    #[doc(hidden)]
-    ShengjiCardCounter,
-    ShengjiMissingSuitCard,
-    #[doc(hidden)]
-    QiGui523CardCounter,
-    UnoJumpInDevice,
-    MahjongFanCalculator,
-    #[doc(hidden)]
-    DoudizhuCardCounter,
-    CardCounter,
-    AutoEggThrower,
+    // 固定 0.13.7 钱包中的道具编号，已停用的编号不再分配。
+    ObservationLens = 0,
+    ShengjiMissingSuitCard = 2,
+    UnoJumpInDevice = 4,
+    MahjongFanCalculator = 5,
+    CardCounter = 7,
+    AutoEggThrower = 8,
+}
+
+impl From<PropId> for u8 {
+    fn from(prop: PropId) -> Self {
+        prop as u8
+    }
+}
+
+impl TryFrom<u8> for PropId {
+    type Error = &'static str;
+
+    fn try_from(value: u8) -> Result<Self, Self::Error> {
+        Self::ALL
+            .into_iter()
+            .find(|id| *id as u8 == value)
+            .ok_or("未知道具编号")
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -123,15 +136,6 @@ impl PropId {
         matches!(self, Self::AutoEggThrower)
     }
 
-    pub(crate) const fn canonical(self) -> Self {
-        match self {
-            Self::ShengjiCardCounter | Self::QiGui523CardCounter | Self::DoudizhuCardCounter => {
-                Self::CardCounter
-            }
-            _ => self,
-        }
-    }
-
     pub const fn definition(self) -> ShopProp {
         match self {
             Self::AutoEggThrower => ShopProp {
@@ -143,10 +147,7 @@ impl PropId {
                 price: 40,
                 duration_seconds: 0,
             },
-            Self::CardCounter
-            | Self::ShengjiCardCounter
-            | Self::QiGui523CardCounter
-            | Self::DoudizhuCardCounter => ShopProp {
+            Self::CardCounter => ShopProp {
                 id: Self::CardCounter,
                 games: &[
                     GameKind::Shengji,

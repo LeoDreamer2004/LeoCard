@@ -7,8 +7,8 @@ use leocard_blackjack::{
 };
 use leocard_protocol::{
     BlackjackCommand, BlackjackViolation, ClientCommand, ClientMessage, GameSnapshot,
-    GameViolation, JoinRequest, PlayerGameProfiles, ProfileId, ReconnectToken, RejectReason,
-    RequestId, RoomId, SeatId, ServerEvent,
+    GameViolation, JoinProfile, JoinRequest, ProfileId, ReconnectToken, RejectReason, RequestId,
+    RoomId, SeatId, ServerEvent,
 };
 use std::time::Duration;
 
@@ -67,7 +67,7 @@ fn started(robots: bool) -> BlackjackSession {
             profile_id: ProfileId(key.verifying_key().to_bytes()),
             reference_points: 0,
             completed_games: 0,
-            game_profiles: PlayerGameProfiles::default(),
+            profile: JoinProfile::default(),
             identity_signature: Vec::new(),
             avatar_png: None,
         };
@@ -154,7 +154,8 @@ fn host_rejects_out_of_turn_actions_without_resetting_time_and_keeps_hole_card_p
     assert!(finished.match_complete);
     assert!(session.room.players.iter().all(|player| {
         player
-            .game_profiles
+            .stats
+            .games
             .blackjack
             .as_ref()
             .unwrap()

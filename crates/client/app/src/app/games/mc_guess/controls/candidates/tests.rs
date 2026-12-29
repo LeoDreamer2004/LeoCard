@@ -5,8 +5,7 @@ use leocard_mc_guess::{
     McGuessMatchState, McGuessMode, McGuessRoundView, McGuessRuleSet,
 };
 use leocard_protocol::{
-    MatchId, McGuessPlayerView, McGuessSnapshot, PlayerGameProfiles, PlayerPublicInfo, ProfileId,
-    SeatId,
+    MatchId, McGuessPlayerView, McGuessSnapshot, PlayerPublicInfo, ProfileId, PublicProfile, SeatId,
 };
 
 fn snapshot() -> McGuessSnapshot {
@@ -27,7 +26,7 @@ fn snapshot() -> McGuessSnapshot {
                 avatar: None,
                 reference_points: 0,
                 completed_games: 0,
-                game_profiles: PlayerGameProfiles::default(),
+                public_profile: PublicProfile::default(),
             },
             seat: SeatId(0),
             ready: false,

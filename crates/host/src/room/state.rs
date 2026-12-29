@@ -8,8 +8,8 @@ use leocard_game_common::PlayerId;
 use leocard_protocol::{
     AvatarId, ChatContent, ChatMessage, ClientCommand, ClientMessage, EscapeSettlement, GameEvent,
     GameEventContext, GameKind, GameRules, GameViolation, LobbySnapshot, MAX_CHAT_MESSAGE_CHARS,
-    MatchId, PROTOCOL_VERSION, PlayerGameProfiles, PlayerInteraction, PlayerInteractionKind,
-    PlayerInteractionStats, PlayerViolation, ProfileId, QUICK_VOICE_COUNT, ReconnectToken,
+    MatchId, PROTOCOL_VERSION, PlayerInteraction, PlayerInteractionKind, PlayerInteractionStats,
+    PlayerStats, PlayerViolation, ProfileId, PublicProfile, QUICK_VOICE_COUNT, ReconnectToken,
     RejectReason, RequestId, RequestViolation, Revision, RoomId, RoomViolation, SeatId,
     ServerEvent, ServerMessage, TABLE_SEAT_COUNT,
 };
@@ -34,7 +34,9 @@ pub(crate) struct Participant {
     pub left: bool,
     pub reference_points: i32,
     pub completed_games: u32,
-    pub game_profiles: PlayerGameProfiles,
+    pub public_profile: PublicProfile,
+    pub stats: PlayerStats,
+    pub(super) published_stats: Option<Box<(PlayerId, PlayerStats)>>,
 }
 
 /// 不理解具体棋牌游戏规则的房间状态。
@@ -133,7 +135,7 @@ impl RoomSession {
             return;
         };
         let stats = participant
-            .game_profiles
+            .stats
             .interactions
             .get_or_insert_with(PlayerInteractionStats::default);
         stats.flowers_received = stats.flowers_received.saturating_add(kind.flower_count());
@@ -184,7 +186,7 @@ impl RoomSession {
             && !matches!(
                 message.command,
                 ClientCommand::Join(_)
-                    | ClientCommand::PublishEconomy { .. }
+                    | ClientCommand::PublishEconomy(_)
                     | ClientCommand::PublishAchievements { .. }
                     | ClientCommand::Ping
                     | ClientCommand::RequestSnapshot
@@ -321,6 +323,7 @@ impl RoomSession {
         Delivery {
             recipient,
             message: ServerMessage {
+                stats: Vec::new(),
                 action_timing: self.action_timing.snapshot(),
                 game_context: None,
                 protocol_version: PROTOCOL_VERSION,

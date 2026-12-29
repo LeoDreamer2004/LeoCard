@@ -8,7 +8,7 @@ mod spectator;
 mod word_libraries;
 
 pub use achievements::PlayerAchievements;
-pub use economy::{PlayerEconomy, PropId, ShopAvatarFrame, ShopProp, ShopRarity};
+pub use economy::{PlayerEconomy, PropId, ShopAvatarFrame, ShopProp, ShopRarity, ShopWinSkin};
 pub use identity::*;
 pub(crate) use paths::config_file;
 pub use preferences::*;

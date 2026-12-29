@@ -396,7 +396,7 @@ pub(super) fn add_shengji_self_panel(
                 avatar: player.player.avatar.and_then(|id| avatars.remote.get(&id)),
                 reference_points: player.player.reference_points,
                 completed_games: player.player.completed_games,
-                game_profiles: &player.player.game_profiles,
+                public_profile: &player.player.public_profile,
             },
             avatar_size: 52.0 * 1.17,
             auto_play: player.auto_play,

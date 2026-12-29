@@ -5,7 +5,6 @@ mod controls;
 mod files;
 mod games;
 mod global;
-mod migration;
 mod state;
 mod storage;
 

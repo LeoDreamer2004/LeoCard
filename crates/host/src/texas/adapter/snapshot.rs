@@ -54,7 +54,7 @@ impl TexasAdapter {
                     avatar: participant.avatar,
                     reference_points: participant.reference_points,
                     completed_games: participant.completed_games,
-                    game_profiles: Default::default(),
+                    public_profile: Default::default(),
                 },
                 seat: participant.seat,
                 stack: state.stack(),

@@ -58,7 +58,7 @@ fn finished_game_merges_uno_profile_statistics_once() {
         session.commit_match(&());
 
         for (index, participant) in session.room.players.iter().enumerate() {
-            let stats = participant.game_profiles.uno.as_ref().unwrap();
+            let stats = participant.stats.games.uno.as_ref().unwrap();
             assert_eq!(stats.completed_games, 1);
             assert_eq!(
                 stats.total_reference_delta,
@@ -74,7 +74,7 @@ fn finished_game_merges_uno_profile_statistics_once() {
                 1
             );
         }
-        let first = session.room.players[0].game_profiles.uno.as_ref().unwrap();
+        let first = session.room.players[0].stats.games.uno.as_ref().unwrap();
         let recorded = statistics(&session, 0);
         assert_eq!(first.max_hand_cards, recorded.peak_hand);
         assert_eq!(first.max_penalty_cards, recorded.max_penalty_cards);

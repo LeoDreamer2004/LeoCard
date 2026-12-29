@@ -3,8 +3,9 @@ use super::core::RoomExitReason;
 use leocard_game_common::PlayerId;
 use leocard_protocol::{
     ActionTimingSnapshot, AvatarId, ChatMessage, GameCommand, GameKind, GameRules, GameSnapshot,
-    LobbySnapshot, MatchId, PlayerGameProfiles, PlayerInteraction, PlayerPublicInfo,
-    PlayerReferenceChange, RejectReason, Revision, RoomId, RoomModerationSnapshot, UnoPhaseView,
+    LobbySnapshot, MatchId, PlayerInteraction, PlayerPublicInfo, PlayerReferenceChange,
+    PlayerStats, PublicProfile, RejectReason, Revision, RoomId, RoomModerationSnapshot,
+    UnoPhaseView,
 };
 use std::collections::HashMap;
 
@@ -158,12 +159,20 @@ impl ClientModel {
         self.player(id)?.avatar
     }
 
-    pub fn player_game_profiles(&self, id: PlayerId) -> Option<&PlayerGameProfiles> {
-        Some(&self.player(id)?.game_profiles)
+    pub fn player_public_profile(&self, id: PlayerId) -> Option<&PublicProfile> {
+        Some(&self.player(id)?.public_profile)
     }
 
-    pub fn local_game_profiles(&self) -> Option<&PlayerGameProfiles> {
-        self.player_game_profiles(self.you()?)
+    pub fn local_public_profile(&self) -> Option<&PublicProfile> {
+        self.player_public_profile(self.you()?)
+    }
+
+    pub fn player_stats(&self, id: PlayerId) -> Option<&PlayerStats> {
+        self.stats.get(&id)
+    }
+
+    pub fn local_stats(&self) -> Option<&PlayerStats> {
+        self.player_stats(self.you()?)
     }
 
     pub fn game_rules(&self) -> Option<&GameRules> {

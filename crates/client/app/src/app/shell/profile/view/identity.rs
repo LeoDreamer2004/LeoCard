@@ -5,36 +5,38 @@ use crate::app::presentation::{
 use crate::app::runtime::UiAssets;
 use bevy::picking::Pickable;
 use bevy::prelude::*;
-use leocard_protocol::{AvatarFrameId, PlayerGameProfiles, PlayerGender, PlayerInteractionKind};
+use leocard_protocol::{
+    AvatarFrameId, PlayerGender, PlayerInteractionKind, PlayerInteractionStats, PublicProfile,
+};
 use leocard_ui::{UiComposer, spawn_node};
 
 pub(super) struct ProfileIdentity<'a> {
     player_name: &'a str,
-    gender: PlayerGender,
+    interactions: Option<PlayerInteractionStats>,
     avatar: Option<&'a Handle<Image>>,
     reference_points: i32,
     completed_games: u32,
-    game_profiles: &'a PlayerGameProfiles,
+    public_profile: PublicProfile,
     assets: &'a UiAssets,
 }
 
 impl<'a> ProfileIdentity<'a> {
     pub(super) fn new(
         player_name: &'a str,
-        gender: PlayerGender,
+        interactions: Option<PlayerInteractionStats>,
         avatar: Option<&'a Handle<Image>>,
         reference_points: i32,
         completed_games: u32,
-        game_profiles: &'a PlayerGameProfiles,
+        public_profile: PublicProfile,
         assets: &'a UiAssets,
     ) -> Self {
         Self {
             player_name,
-            gender,
+            interactions,
             avatar,
             reference_points,
             completed_games,
-            game_profiles,
+            public_profile,
             assets,
         }
     }
@@ -69,7 +71,7 @@ impl<'a> ProfileIdentity<'a> {
             },
             None,
         );
-        let frame = self.game_profiles.avatar_frame;
+        let frame = self.public_profile.economy.cosmetics.avatar_frame;
         if frame == AvatarFrameId::Default {
             add_avatar(
                 commands,
@@ -123,7 +125,7 @@ impl<'a> ProfileIdentity<'a> {
             TEXT,
             self.assets,
         );
-        let (symbol, color) = match self.gender {
+        let (symbol, color) = match self.public_profile.gender {
             PlayerGender::Male => ("♂", Color::srgb(0.42, 0.70, 1.0)),
             PlayerGender::Female => ("♀", Color::srgb(1.0, 0.58, 0.76)),
         };
@@ -167,7 +169,7 @@ impl<'a> ProfileIdentity<'a> {
             None,
         );
         for (index, count) in self
-            .game_profiles
+            .public_profile
             .achievements
             .by_tier()
             .into_iter()
@@ -209,7 +211,7 @@ impl<'a> ProfileIdentity<'a> {
     }
 
     fn add_interaction_totals(&self, commands: &mut UiComposer, parent: Entity) {
-        let stats = self.game_profiles.interactions.clone().unwrap_or_default();
+        let stats = self.interactions.unwrap_or_default();
         let row = spawn_node(
             commands,
             parent,
@@ -225,7 +227,7 @@ impl<'a> ProfileIdentity<'a> {
         add_coin_balance(
             commands,
             row,
-            self.game_profiles.coins,
+            self.public_profile.economy.coins,
             24.0,
             16.0,
             self.assets,

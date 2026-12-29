@@ -2,6 +2,7 @@
 
 use super::quick_voices::QuickVoiceAssets;
 use super::{AvatarFrameAssets, PlayingCardAssets, PokerChipAssets, TableAssets, TabletopAssets};
+use crate::app::presentation::mahjong::MahjongWinSkinAssets;
 use bevy::prelude::*;
 use leocard_protocol::{AvatarId, ChatEmoji, PlayerInteractionKind};
 use std::collections::HashMap;
@@ -23,6 +24,7 @@ pub(crate) struct UiAssets {
     pub home: HomeAssets,
     pub achievements: AchievementAssets,
     pub shop: ShopAssets,
+    pub mahjong_win_skins: MahjongWinSkinAssets,
     pub props: PropAssets,
     pub social: SocialAssets,
     pub audio: CommonAudioAssets,
@@ -40,6 +42,7 @@ pub(crate) struct ShopAssets {
     pub tab_selected: Handle<Image>,
     pub coin: Handle<Image>,
     pub icon: Handle<Image>,
+    pub default_win_glyph: Handle<Image>,
 }
 
 #[derive(Default)]

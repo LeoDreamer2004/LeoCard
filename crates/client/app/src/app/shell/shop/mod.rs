@@ -1,5 +1,5 @@
 mod actions;
-mod avatar_frames;
+mod cosmetics;
 #[cfg(feature = "developer")]
 mod developer;
 mod entry;

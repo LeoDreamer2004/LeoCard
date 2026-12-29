@@ -4,9 +4,9 @@ use crate::{ConnectionId, Delivery};
 use ed25519_dalek::{Signer, SigningKey};
 use leocard_draw_guess::{CanvasPoint, DrawAction, DrawGuessPhase, DrawGuessRuleSet, Ink};
 use leocard_protocol::{
-    ClientCommand, ClientMessage, DrawGuessCommand, GameEvent, GameSnapshot, JoinRequest,
-    PlayerGameProfiles, ProfileId, ReconnectToken, RequestId, RoomId, SeatId, ServerEvent,
-    ServerMessage, decode_frame, encode_frame,
+    ClientCommand, ClientMessage, DrawGuessCommand, GameEvent, GameSnapshot, JoinProfile,
+    JoinRequest, ProfileId, ReconnectToken, RequestId, RoomId, SeatId, ServerEvent, ServerMessage,
+    decode_frame, encode_frame,
 };
 use std::time::Duration;
 
@@ -43,7 +43,7 @@ fn join(session: &mut DrawGuessSession, connection: u64) {
         profile_id: ProfileId(key.verifying_key().to_bytes()),
         reference_points: 0,
         completed_games: 0,
-        game_profiles: PlayerGameProfiles::default(),
+        profile: JoinProfile::default(),
         identity_signature: Vec::new(),
         avatar_png: None,
     };

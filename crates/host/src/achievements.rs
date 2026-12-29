@@ -26,9 +26,9 @@ impl RoomSession {
             .participants()
             .find(|player| player.connection == connection && !player.left)
             .ok_or(RejectReason::Player(PlayerViolation::NotJoined))?;
-        let old = player.game_profiles.achievements.by_tier();
+        let old = player.public_profile.achievements.by_tier();
         let name = player.name.clone();
-        let changed = player.game_profiles.achievements != counts;
+        let changed = player.public_profile.achievements != counts;
         let profile_id = player.profile_id;
         let new = counts.by_tier();
         let maximum = ACHIEVEMENT_REGISTRY
@@ -67,7 +67,7 @@ impl RoomSession {
         self.participants_mut()
             .find(|player| player.connection == connection && !player.left)
             .expect("validated participant")
-            .game_profiles
+            .public_profile
             .achievements = counts;
         let mut announcements = Vec::new();
         for id in unlocked {

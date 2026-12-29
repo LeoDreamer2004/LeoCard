@@ -73,7 +73,7 @@ fn hand_rating_is_applied_once_and_updates_every_player() {
         let expected = if participant.id.0 % 2 == 1 { 4 } else { -3 };
         assert_eq!(participant.reference_points, expected);
         assert_eq!(participant.completed_games, 1);
-        let stats = participant.game_profiles.shengji.as_ref().unwrap();
+        let stats = participant.stats.games.shengji.as_ref().unwrap();
         assert_eq!(stats.completed_games, 1);
         assert_eq!(stats.total_reference_delta, i64::from(expected));
         if participant.id.0 % 2 == 0 {
@@ -96,7 +96,8 @@ fn hand_rating_is_applied_once_and_updates_every_player() {
         );
     }
     let dealer_stats = session.room.players[0]
-        .game_profiles
+        .stats
+        .games
         .shengji
         .as_ref()
         .unwrap();

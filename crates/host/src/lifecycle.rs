@@ -405,7 +405,7 @@ pub(crate) fn dispatch_client_command<S: HostedGameLifecycle>(
                 | ClientCommand::Interact { .. }
                 | ClientCommand::Chat { .. }
                 | ClientCommand::LeaveRoom
-                | ClientCommand::PublishEconomy { .. }
+                | ClientCommand::PublishEconomy(_)
                 | ClientCommand::PublishAchievements { .. }
         )
     {
@@ -457,24 +457,10 @@ fn dispatch_joined_command<S: HostedGameLifecycle>(
                 Err(reason) => session.room().reject(connection, request_id, reason),
             }
         }
-        ClientCommand::PublishEconomy {
-            coins,
-            avatar_frame,
-        } => {
-            match session
-                .room_mut()
-                .publish_economy(connection, coins, avatar_frame)
-            {
-                Ok(()) => {
-                    if session.game_started() {
-                        session.broadcast_game(Some((connection, request_id)))
-                    } else {
-                        session.broadcast_lobby(Some((connection, request_id)))
-                    }
-                }
-                Err(reason) => session.room().reject(connection, request_id, reason),
-            }
-        }
+        ClientCommand::PublishEconomy(economy) => session
+            .room_mut()
+            .publish_economy(connection, request_id, economy)
+            .unwrap_or_else(|reason| session.room().reject(connection, request_id, reason)),
         ClientCommand::PublishAchievements { counts, unlocked } => {
             match session
                 .room_mut()

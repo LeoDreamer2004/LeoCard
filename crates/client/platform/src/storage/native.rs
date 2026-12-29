@@ -10,10 +10,6 @@ pub fn is_file(path: impl AsRef<Path>) -> bool {
     path.as_ref().is_file()
 }
 
-pub fn try_exists(path: impl AsRef<Path>) -> io::Result<bool> {
-    path.as_ref().try_exists()
-}
-
 pub fn list_files(path: impl AsRef<Path>) -> io::Result<Vec<PathBuf>> {
     fs::read_dir(path)?
         .filter_map(|entry| match entry {

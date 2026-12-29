@@ -3,7 +3,7 @@ use crate::{ConnectionId, Delivery};
 use leocard_game_common::PlayerId;
 use leocard_protocol::{
     AvatarId, JoinRequest, MAX_PLAYER_NAME_CHARS, PlayerViolation, RejectReason, RequestId,
-    RoomViolation, ServerEvent,
+    RoomViolation, SeatId, ServerEvent,
 };
 
 impl RoomSession {
@@ -37,24 +37,16 @@ impl RoomSession {
         {
             return Err(RejectReason::Player(PlayerViolation::InvalidAvatar));
         }
-        let validated_request = request.clone();
-        let JoinRequest {
-            name,
-            reconnect_token,
-            profile_id,
-            reference_points,
-            completed_games,
-            game_profiles,
-            identity_signature: _,
-            avatar_png,
-        } = request;
-        let name = name.trim();
+        let profile_id = request.profile_id;
+        let reconnect_token = request.reconnect_token;
         if let Some(index) = self
             .players
             .iter()
             .position(|player| player.reconnect_token == reconnect_token && !player.left)
         {
-            if self.players[index].name != name || self.players[index].profile_id != profile_id {
+            if self.players[index].name != normalized_name
+                || self.players[index].profile_id != profile_id
+            {
                 return Err(RejectReason::Player(PlayerViolation::AlreadyJoined));
             }
             return Ok(self.reconnect(index, connection, request_id, game_started));
@@ -89,7 +81,7 @@ impl RoomSession {
             return Ok(self.join_deliveries(connection, request_id, player));
         }
         if game_started {
-            return self.join_spectator(connection, request_id, validated_request);
+            return self.join_spectator(connection, request_id, request);
         }
         if self.players.iter().filter(|player| !player.left).count() >= usize::from(capacity) {
             return Err(RejectReason::Room(RoomViolation::RoomFull));
@@ -109,29 +101,7 @@ impl RoomSession {
         let seat = self
             .random_available_seat()
             .expect("a non-full room always has an available seat");
-        let avatar = avatar_png.as_ref().map(|_| {
-            let id = AvatarId(self.next_avatar_id);
-            self.next_avatar_id += 1;
-            id
-        });
-        let participant = Participant {
-            id: player,
-            profile_id,
-            connection,
-            name: name.to_owned(),
-            avatar,
-            avatar_png,
-            reconnect_token,
-            seat: Some(seat),
-            ready: joining_as_host,
-            connected: true,
-            auto_play: false,
-            is_bot: false,
-            left: false,
-            reference_points,
-            completed_games,
-            game_profiles,
-        };
+        let participant = self.new_participant(connection, player, Some(seat), request);
         if let Some(index) = vacant {
             self.players[index] = participant;
         } else {
@@ -140,6 +110,40 @@ impl RoomSession {
         self.bump_revision();
         self.welcome_new_player(player);
         Ok(self.new_join_deliveries(connection, request_id, player))
+    }
+
+    pub(super) fn new_participant(
+        &mut self,
+        connection: ConnectionId,
+        id: PlayerId,
+        seat: Option<SeatId>,
+        request: JoinRequest,
+    ) -> Participant {
+        let avatar = request.avatar_png.as_ref().map(|_| {
+            let id = AvatarId(self.next_avatar_id);
+            self.next_avatar_id += 1;
+            id
+        });
+        Participant {
+            id,
+            profile_id: request.profile_id,
+            connection,
+            name: request.name.trim().to_owned(),
+            avatar,
+            avatar_png: request.avatar_png,
+            reconnect_token: request.reconnect_token,
+            seat,
+            ready: self.host_connection == Some(connection),
+            connected: true,
+            auto_play: false,
+            is_bot: false,
+            left: false,
+            reference_points: request.reference_points,
+            completed_games: request.completed_games,
+            public_profile: request.profile.public,
+            stats: request.profile.stats,
+            published_stats: None,
+        }
     }
 
     fn reconnect(

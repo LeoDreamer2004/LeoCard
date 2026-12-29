@@ -47,7 +47,7 @@ pub(super) fn add_game_summary_modal(
                         avatar: player.player.avatar.and_then(|id| avatars.remote.get(&id)),
                         reference_points: player.player.reference_points,
                         completed_games: player.player.completed_games,
-                        game_profiles: &player.player.game_profiles,
+                        public_profile: &player.player.public_profile,
                     },
                     ready: player.ready,
                 })

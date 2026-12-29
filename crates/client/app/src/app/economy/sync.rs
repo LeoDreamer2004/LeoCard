@@ -6,7 +6,7 @@ use leocard_achievements::{AchievementTrigger, PersonalEvent};
 use leocard_client::{LocalPlayerProfile, PlayerEconomy};
 use leocard_protocol::ClientCommand;
 
-/// 钱包提供余额和已选头像框，公开档案用于展示。
+/// 钱包提供余额和已选外观，公开档案用于展示。
 pub(super) fn sync_economy(
     economy: Res<PlayerEconomy>,
     mut profile: ResMut<LocalPlayerProfile>,
@@ -21,10 +21,9 @@ pub(super) fn sync_economy(
             PersonalEvent::CoinBalance { coins },
         )));
     }
-    let avatar_frame = economy.equipped_frame();
-    if profile.game_profiles.coins != coins || profile.game_profiles.avatar_frame != avatar_frame {
-        profile.game_profiles.coins = coins;
-        profile.game_profiles.avatar_frame = avatar_frame;
+    let current = economy.public_economy();
+    if profile.public_profile.economy != current {
+        profile.public_profile.economy = current;
         ui.dirty = true;
     }
 }
@@ -39,17 +38,13 @@ pub(super) fn publish_economy(
     let Some(client) = client.as_deref_mut() else {
         return;
     };
-    let Some(profiles) = client.0.model().local_game_profiles() else {
+    let Some(profiles) = client.0.model().local_public_profile() else {
         return;
     };
-    let coins = economy.coins();
-    let avatar_frame = economy.equipped_frame();
-    if (profiles.coins != coins || profiles.avatar_frame != avatar_frame)
+    let current = economy.public_economy();
+    if profiles.economy != current
         && *since_send >= 0.5
-        && client.0.send(ClientCommand::PublishEconomy {
-            coins,
-            avatar_frame,
-        })
+        && client.0.send(ClientCommand::PublishEconomy(current))
     {
         *since_send = 0.0;
     }

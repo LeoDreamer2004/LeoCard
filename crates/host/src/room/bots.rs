@@ -2,8 +2,7 @@ use super::{Participant, RoomSession};
 use crate::ConnectionId;
 use leocard_game_common::PlayerId;
 use leocard_protocol::{
-    GameViolation, PlayerGameProfiles, PlayerViolation, ProfileId, ReconnectToken, RejectReason,
-    RoomViolation, SeatId,
+    GameViolation, PlayerViolation, ProfileId, ReconnectToken, RejectReason, RoomViolation, SeatId,
 };
 
 impl RoomSession {
@@ -75,7 +74,9 @@ impl RoomSession {
             left: false,
             reference_points: 0,
             completed_games: 0,
-            game_profiles: PlayerGameProfiles::default(),
+            public_profile: Default::default(),
+            published_stats: None,
+            stats: Default::default(),
         };
         if let Some(index) = vacant {
             self.players[index] = participant;

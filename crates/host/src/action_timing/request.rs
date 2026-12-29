@@ -1,7 +1,7 @@
 use crate::{ConnectionId, Delivery, RoomSession};
 use leocard_game_common::PlayerId;
 use leocard_protocol::{
-    ClientCommand, ClientMessage, PlayerGameProfiles, RequestId, Revision, ServerEvent,
+    ClientCommand, ClientMessage, PlayerGameStats, RequestId, Revision, ServerEvent,
 };
 
 pub(crate) struct ActionTimingRequest {
@@ -46,7 +46,7 @@ impl ActionTimingRequest {
         self,
         room: &'a mut RoomSession,
         deliveries: &[Delivery],
-    ) -> Option<(&'a mut PlayerGameProfiles, u64)> {
+    ) -> Option<(&'a mut PlayerGameStats, u64)> {
         let rejected = deliveries.iter().any(|delivery| {
             delivery.recipient == self.connection
                 && delivery.message.in_reply_to == Some(self.request)
@@ -68,6 +68,6 @@ impl ActionTimingRequest {
             .iter_mut()
             .find(|participant| participant.id == player)
             .expect("joined decision player");
-        Some((&mut participant.game_profiles, millis))
+        Some((&mut participant.stats.games, millis))
     }
 }

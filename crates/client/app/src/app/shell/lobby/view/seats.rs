@@ -210,9 +210,15 @@ impl<'a> OccupiedLobbySeat<'a> {
             "avatar",
             &self.player.player.name,
             handle,
-            self.assets
-                .avatar_frames
-                .frame(self.player.player.game_profiles.avatar_frame, 58.0),
+            self.assets.avatar_frames.frame(
+                self.player
+                    .player
+                    .public_profile
+                    .economy
+                    .cosmetics
+                    .avatar_frame,
+                58.0,
+            ),
             self.assets,
         );
         let avatar_ring = framed.frame;
@@ -249,7 +255,7 @@ impl<'a> OccupiedLobbySeat<'a> {
                 avatar: handle,
                 reference_points: self.player.player.reference_points,
                 completed_games: self.player.player.completed_games,
-                game_profiles: &self.player.player.game_profiles,
+                public_profile: &self.player.player.public_profile,
             },
             self.assets,
         );

@@ -11,12 +11,13 @@ use super::{
     animate_mahjong_flower_presentations, animate_mahjong_major_showcases,
     animate_mahjong_response_indicators, animate_mahjong_settlement,
     animate_mahjong_showcase_tiles, animate_mahjong_turn_sector, animate_mahjong_win_effects,
-    animate_mahjong_win_showcases, animate_mahjong_win_tile_shakes, animate_mahjong_winning_hands,
-    animate_own_discard, animate_remote_discard, apply_automatic_mahjong_action, assets,
-    capture_remote_discard_source, play_mahjong_action_prompt, play_mahjong_fan_voices,
-    play_mahjong_hand_selection_sounds, play_mahjong_showcase_sounds, play_mahjong_tile_sounds,
-    sync_mahjong_claim_presentation, sync_mahjong_fan_guide, sync_mahjong_hand_tile_materials,
-    sync_mahjong_hover_hints, sync_mahjong_ready_hand_peek,
+    animate_mahjong_win_showcases, animate_mahjong_win_skins, animate_mahjong_win_tile_shakes,
+    animate_mahjong_winning_hands, animate_own_discard, animate_remote_discard,
+    apply_automatic_mahjong_action, assets, capture_remote_discard_source,
+    play_mahjong_action_prompt, play_mahjong_fan_voices, play_mahjong_hand_selection_sounds,
+    play_mahjong_showcase_sounds, play_mahjong_tile_sounds, sync_mahjong_claim_presentation,
+    sync_mahjong_fan_guide, sync_mahjong_hand_tile_materials, sync_mahjong_hover_hints,
+    sync_mahjong_ready_hand_peek,
 };
 use crate::app::presentation::mahjong::MahjongAssetsSet;
 use crate::app::presentation::start_game_intro_finished;
@@ -143,6 +144,7 @@ impl Plugin for MahjongPlugin {
                     animate_mahjong_claim_presentation,
                     animate_mahjong_flower_presentations,
                     animate_mahjong_win_effects,
+                    animate_mahjong_win_skins,
                     animate_mahjong_win_showcases,
                     animate_mahjong_major_showcases,
                     animate_mahjong_showcase_tiles,

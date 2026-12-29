@@ -2,7 +2,7 @@ use ed25519_dalek::{Signer, SigningKey};
 use leocard_game_common::PlayerId;
 use leocard_host::{ConnectionId, Delivery, GameSetup, HostSession};
 use leocard_protocol::{
-    ClientCommand, ClientMessage, GameRules, JoinRequest, LobbySnapshot, PlayerGameProfiles,
+    ClientCommand, ClientMessage, GameRules, JoinProfile, JoinRequest, LobbySnapshot,
     PlayerViolation, ProfileId, ReconnectToken, RejectReason, RequestId, RoomId, RoomViolation,
     SeatId, ServerEvent,
 };
@@ -31,7 +31,7 @@ fn joined_room(rules: GameRules) -> HostSession {
             profile_id: ProfileId(key.verifying_key().to_bytes()),
             reference_points: 123,
             completed_games: 10,
-            game_profiles: PlayerGameProfiles::default(),
+            profile: JoinProfile::default(),
             identity_signature: Vec::new(),
             avatar_png: None,
         };

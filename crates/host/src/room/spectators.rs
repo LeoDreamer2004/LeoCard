@@ -2,7 +2,7 @@ use super::{Participant, RoomSession};
 use crate::{ConnectionId, Delivery};
 use leocard_game_common::PlayerId;
 use leocard_protocol::{
-    AvatarId, JoinRequest, PlayerViolation, RejectReason, RequestId, RoomViolation, ServerEvent,
+    JoinRequest, PlayerViolation, RejectReason, RequestId, RoomViolation, ServerEvent,
 };
 
 const MAX_SPECTATORS: usize = 8;
@@ -109,29 +109,7 @@ impl RoomSession {
         }
         let id = PlayerId(FIRST_SPECTATOR_ID + index as u8);
         self.spectator_views.remove(&id);
-        let avatar = request.avatar_png.as_ref().map(|_| {
-            let id = AvatarId(self.next_avatar_id);
-            self.next_avatar_id += 1;
-            id
-        });
-        let participant = Participant {
-            id,
-            profile_id: request.profile_id,
-            connection,
-            name: request.name.trim().to_owned(),
-            avatar,
-            avatar_png: request.avatar_png,
-            reconnect_token: request.reconnect_token,
-            seat: None,
-            ready: false,
-            connected: true,
-            auto_play: false,
-            is_bot: false,
-            left: false,
-            reference_points: request.reference_points,
-            completed_games: request.completed_games,
-            game_profiles: request.game_profiles,
-        };
+        let participant = self.new_participant(connection, id, None, request);
         if let Some(index) = vacant {
             self.spectators[index] = participant;
         } else {

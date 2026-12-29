@@ -6,8 +6,8 @@ use leocard_mahjong_link::{
     LinkCell, MahjongLinkAction, MahjongLinkError, MahjongLinkRuleSet, PushSide, build_deck,
 };
 use leocard_protocol::{
-    ClientCommand, ClientMessage, GameSnapshot, GameViolation, JoinRequest, MahjongLinkCommand,
-    MahjongLinkViolation, PlayerGameProfiles, ProfileId, ReconnectToken, RejectReason, RequestId,
+    ClientCommand, ClientMessage, GameSnapshot, GameViolation, JoinProfile, JoinRequest,
+    MahjongLinkCommand, MahjongLinkViolation, ProfileId, ReconnectToken, RejectReason, RequestId,
     RoomId, RoomViolation, SeatId, ServerEvent,
 };
 use std::time::Duration;
@@ -41,7 +41,7 @@ fn join_as(session: &mut MahjongLinkSession, connection: u64, identity: u64) {
         profile_id: ProfileId(key.verifying_key().to_bytes()),
         reference_points: 0,
         completed_games: 0,
-        game_profiles: PlayerGameProfiles::default(),
+        profile: JoinProfile::default(),
         identity_signature: Vec::new(),
         avatar_png: None,
     };

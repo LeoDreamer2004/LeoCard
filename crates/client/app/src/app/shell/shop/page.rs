@@ -1,4 +1,4 @@
-use super::avatar_frames::render_frame;
+use super::cosmetics::Cosmetic;
 #[cfg(feature = "developer")]
 use super::developer::add_coin_input;
 use super::props::render_prop;
@@ -9,7 +9,7 @@ use crate::app::runtime::UiAssets;
 use crate::app::shell::{NavigationUiAction, PageTransitionElement, UiAction, add_page_back_title};
 use bevy::prelude::*;
 use bevy::ui::RelativeCursorPosition;
-use leocard_client::{PlayerEconomy, PropId, ShopAvatarFrame};
+use leocard_client::{PlayerEconomy, PropId, ShopAvatarFrame, ShopWinSkin};
 use leocard_platform::is_mobile;
 use leocard_ui::{PageFrame, Scrollbar, ScrollbarSkin, UiComposer, spawn_node};
 
@@ -169,7 +169,12 @@ impl ShopPage<'_> {
                 let mut frames = ShopAvatarFrame::ALL;
                 frames.sort_by_key(|frame| frame.rarity);
                 for frame in frames {
-                    render_frame(commands, list, frame, self.economy, self.assets);
+                    Cosmetic::Frame(frame.id).render(commands, list, self.economy, self.assets);
+                }
+            }
+            ShopCategory::WinSkins => {
+                for skin in ShopWinSkin::ALL {
+                    Cosmetic::WinSkin(skin.id).render(commands, list, self.economy, self.assets);
                 }
             }
         }

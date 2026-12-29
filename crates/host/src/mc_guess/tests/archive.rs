@@ -33,7 +33,8 @@ fn completed_graph_merges_node_statistics_into_existing_archives_once() {
         .iter_mut()
         .find(|record| record.id == player)
         .unwrap()
-        .game_profiles
+        .stats
+        .games
         .mc_guess
         .get_or_insert_with(Default::default);
     previous.categories.block.games = 12;
@@ -89,7 +90,8 @@ fn completed_graph_merges_node_statistics_into_existing_archives_once() {
         .iter()
         .find(|record| record.id == player)
         .unwrap()
-        .game_profiles
+        .stats
+        .games
         .mc_guess
         .as_ref()
         .unwrap();
@@ -118,7 +120,8 @@ fn completed_graph_merges_node_statistics_into_existing_archives_once() {
             .iter()
             .find(|record| record.id == player)
             .unwrap()
-            .game_profiles
+            .stats
+            .games
             .mc_guess
             .as_ref(),
         Some(&settled)

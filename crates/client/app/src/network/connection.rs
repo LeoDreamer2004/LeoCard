@@ -48,7 +48,7 @@ pub(super) async fn run_connected(
                 let message = message.map_err(|error| format!("与房间的连接已断开：{error}"))?;
                 validate_message(&message)?;
                 heartbeat_timeout.as_mut().reset(Instant::now() + CONNECTION_HEARTBEAT_TIMEOUT);
-                if matches!(&message.event, ServerEvent::Heartbeat) {
+                if message.is_empty_heartbeat() {
                     continue;
                 }
                 let finished = matches!(&message.event, ServerEvent::RoomClosed | ServerEvent::LeftRoom | ServerEvent::KickedFromRoom);

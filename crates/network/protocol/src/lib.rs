@@ -24,6 +24,7 @@ pub mod moderation;
 pub mod players;
 pub mod qigui523;
 pub mod shengji;
+mod stats;
 #[cfg(test)]
 mod tests;
 pub mod texas;
@@ -50,11 +51,12 @@ pub use moderation::*;
 pub use players::*;
 pub use qigui523::*;
 pub use shengji::*;
+pub use stats::*;
 pub use texas::*;
 pub use uno::*;
 pub use violations::*;
 
-pub const PROTOCOL_VERSION: u16 = 127;
+pub const PROTOCOL_VERSION: u16 = 128;
 pub const MAX_FRAME_PAYLOAD: usize = 1024 * 1024;
 pub const MAX_PLAYER_NAME_CHARS: usize = 7;
 pub const AVATAR_DIMENSION: u32 = 64;

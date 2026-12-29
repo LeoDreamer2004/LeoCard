@@ -342,7 +342,7 @@ fn add_shengji_settlement_modal(
                 avatar,
                 reference_points: player.player.reference_points,
                 completed_games: player.player.completed_games,
-                game_profiles: &player.player.game_profiles,
+                public_profile: &player.player.public_profile,
             },
             28.0,
             player.ready,

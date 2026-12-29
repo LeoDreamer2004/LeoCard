@@ -70,7 +70,7 @@ pub(super) fn sync_mahjong_tile_voice(
     else {
         return;
     };
-    let Some(sound) = assets.tile_voice(profile.player.game_profiles.gender, tile) else {
+    let Some(sound) = assets.tile_voice(profile.player.public_profile.gender, tile) else {
         return;
     };
     commands.effect((

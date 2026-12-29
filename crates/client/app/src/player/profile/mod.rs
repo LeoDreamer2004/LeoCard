@@ -1,5 +1,5 @@
 mod migration;
 mod state;
+mod storage;
 
 pub use state::{LocalPlayerProfile, PlayerRatingProfile};
-use state::{PROFILE_HEADER, StoredGameProfiles, StoredPlayerProfile, StoredRatingProfile};

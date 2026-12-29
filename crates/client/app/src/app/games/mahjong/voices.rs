@@ -33,7 +33,7 @@ pub(super) fn queue_mahjong_action_voice(
     else {
         return;
     };
-    let sound = action.feedback((assets, profile.player.game_profiles.gender));
+    let sound = action.feedback((assets, profile.player.public_profile.gender));
     commands.effect((
         AudioPlayer::new(sound.clone()),
         PlaybackSettings {
@@ -569,7 +569,7 @@ pub(crate) fn play_mahjong_fan_voices(
                 .players
                 .iter()
                 .find(|player| player.player.id == winner.player)
-                .map(|player| player.player.game_profiles.gender)
+                .map(|player| player.player.public_profile.gender)
                 .unwrap_or_default();
             winner
                 .score

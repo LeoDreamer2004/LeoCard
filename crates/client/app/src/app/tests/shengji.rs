@@ -1,7 +1,7 @@
 use super::prelude::*;
 use leocard_game_common::PlayerId;
 use leocard_protocol::{
-    MatchId, PlayerGameProfiles, PlayerPublicInfo, ProfileId, SeatId, ShengjiDeclarationView,
+    MatchId, PlayerPublicInfo, ProfileId, PublicProfile, SeatId, ShengjiDeclarationView,
     ShengjiPhaseView, ShengjiPlayerView, ShengjiPublicPlay, ShengjiSnapshot, ShengjiTrickView,
 };
 use leocard_shengji::{
@@ -29,7 +29,7 @@ fn shengji_ui_snapshot(
                     avatar: None,
                     reference_points: 0,
                     completed_games: 0,
-                    game_profiles: PlayerGameProfiles::default(),
+                    public_profile: PublicProfile::default(),
                 },
                 seat: SeatId(id),
                 missing_suits: Vec::new(),

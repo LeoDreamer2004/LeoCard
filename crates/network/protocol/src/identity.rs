@@ -1,15 +1,5 @@
 use leocard_achievements::TrophyCounts;
-use leocard_blackjack::BlackjackProfileStats;
-use leocard_doudizhu::DoudizhuProfileStats;
 use leocard_game_common::PlayerId;
-use leocard_guandan::GuandanProfileStats;
-use leocard_mahjong::MahjongProfileStats;
-use leocard_mahjong_link::MahjongLinkProfileStats;
-use leocard_mc_guess::McGuessProfileStats;
-use leocard_qigui523::QiGui523ProfileStats;
-use leocard_shengji::ShengjiProfileStats;
-use leocard_texas_holdem::TexasProfileStats;
-use leocard_uno::UnoProfileStats;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
@@ -52,33 +42,37 @@ pub enum AvatarFrameId {
     Chemistry,
 }
 
-/// 可随玩家身份公开的各游戏长期档案。`None` 表示旧版本没有采集过该游戏的
-/// 明细，展示层必须与真实的零次记录区分开来。
-#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
-pub struct PlayerGameProfiles {
-    /// 仅公开各等级已解锁成就数量，不公开成就条目及日期。
-    pub achievements: TrophyCounts,
-    /// 由本地钱包公开的金币余额，不随游戏档案存档。
-    pub coins: u32,
-    /// Public profile attribute shared with other players and future voice lines.
-    pub gender: PlayerGender,
-    /// The equipped cosmetic; ownership stays in the local wallet.
-    pub avatar_frame: AvatarFrameId,
-    pub qigui523: Option<QiGui523ProfileStats>,
-    pub texas: Option<TexasProfileStats>,
-    pub shengji: Option<ShengjiProfileStats>,
-    pub uno: Option<UnoProfileStats>,
-    /// 玩家收到互动时累计的鲜花与鸡蛋数量。
-    pub interactions: Option<PlayerInteractionStats>,
-    pub mahjong: Option<MahjongProfileStats>,
-    pub mc_guess: Option<McGuessProfileStats>,
-    pub blackjack: Option<BlackjackProfileStats>,
-    pub doudizhu: Option<DoudizhuProfileStats>,
-    pub guandan: Option<GuandanProfileStats>,
-    pub mahjong_link: Option<MahjongLinkProfileStats>,
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
+pub enum MahjongWinSkinId {
+    #[default]
+    Default,
+    Sakura,
+    Moon,
+    Thunder,
 }
 
-#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+/// 仅同步已装备的外观，购买记录留在本地钱包。
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+pub struct EquippedCosmetics {
+    pub avatar_frame: AvatarFrameId,
+    pub mahjong_win_skin: MahjongWinSkinId,
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+pub struct PublicEconomy {
+    pub coins: u32,
+    pub cosmetics: EquippedCosmetics,
+}
+
+/// 随座位和房间名单发送的公开信息，不包含各游戏的长期统计。
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+pub struct PublicProfile {
+    pub gender: PlayerGender,
+    pub achievements: TrophyCounts,
+    pub economy: PublicEconomy,
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 pub struct PlayerInteractionStats {
     pub flowers_received: u32,
     pub eggs_received: u32,

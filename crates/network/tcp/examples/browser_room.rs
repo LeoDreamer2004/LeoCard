@@ -56,7 +56,7 @@ fn join(avatar_png: Option<Vec<u8>>) -> ClientCommand {
         profile_id: ProfileId(key.verifying_key().to_bytes()),
         reference_points: 0,
         completed_games: 0,
-        game_profiles: Default::default(),
+        profile: Default::default(),
         identity_signature: Vec::new(),
         avatar_png,
     };

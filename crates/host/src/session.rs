@@ -271,6 +271,7 @@ macro_rules! impl_host_backend {
             fn advance_time(&mut self, elapsed: Duration) -> Vec<Delivery> {
                 let mut deliveries = <$session>::advance_time(self, elapsed);
                 self.room_mut().advance_leave_vote(elapsed, &mut deliveries);
+                self.room_mut().attach_stats(&mut deliveries, None);
                 deliveries
             }
 
@@ -279,11 +280,17 @@ macro_rules! impl_host_backend {
                 connection: ConnectionId,
                 message: ClientMessage,
             ) -> Vec<Delivery> {
-                <$session>::handle(self, connection, message)
+                let snapshot =
+                    matches!(message.command, ClientCommand::RequestSnapshot).then_some(connection);
+                let mut deliveries = <$session>::handle(self, connection, message);
+                self.room_mut().attach_stats(&mut deliveries, snapshot);
+                deliveries
             }
 
             fn disconnect(&mut self, connection: ConnectionId) -> Vec<Delivery> {
-                <$session>::disconnect(self, connection)
+                let mut deliveries = <$session>::disconnect(self, connection);
+                self.room_mut().attach_stats(&mut deliveries, None);
+                deliveries
             }
         }
     };
@@ -460,6 +467,7 @@ impl HostSession {
             return vec![Delivery {
                 recipient: connection,
                 message: ServerMessage {
+                    stats: Vec::new(),
                     action_timing: None,
                     protocol_version: PROTOCOL_VERSION,
                     room_id: self.room_id(),
@@ -474,6 +482,7 @@ impl HostSession {
             return vec![Delivery {
                 recipient: connection,
                 message: ServerMessage {
+                    stats: Vec::new(),
                     action_timing: self.backend().action_timing(),
                     game_context: None,
                     protocol_version: PROTOCOL_VERSION,

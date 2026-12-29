@@ -55,14 +55,7 @@ fn all_in_players_get_separate_human_decision_times_for_runout_votes() {
         assert_eq!(timing.clocks.len(), 1);
         assert_eq!(timing.clocks[0].player, actor);
         assert_eq!(timing.clocks[0].elapsed_millis, 0);
-        let before = snapshot
-            .players
-            .iter()
-            .find(|p| p.player.id == actor)
-            .unwrap()
-            .player
-            .game_profiles
-            .action_time(GameKind::Texas);
+        let before = table.stats[&actor].games.action_time(GameKind::Texas);
         table.session.advance_time(Duration::from_millis(750));
         let deliveries = table.send(
             u64::from(actor.0) + 1,
@@ -73,12 +66,8 @@ fn all_in_players_get_separate_human_decision_times_for_runout_votes() {
                 .iter()
                 .any(|d| matches!(d.message.event, ServerEvent::Rejected { .. }))
         );
-        let (snapshot, _) = table.view();
-        let after = snapshot
-            .player(actor)
-            .unwrap()
-            .game_profiles
-            .action_time(GameKind::Texas);
+        table.view();
+        let after = table.stats[&actor].games.action_time(GameKind::Texas);
         assert_eq!(after.completed_actions, before.completed_actions + 1);
         assert_eq!(after.total_millis, before.total_millis + 750);
     }

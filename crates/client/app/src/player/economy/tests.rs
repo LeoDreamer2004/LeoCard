@@ -1,12 +1,14 @@
 use super::rewards::login_day;
 use super::storage::{EconomyArchive, FORMAT_VERSION};
-use super::{PropId, ShopAvatarFrame, migration};
+use super::{PropId, ShopAvatarFrame, ShopWinSkin, migration};
 use AvatarFrameId::{Cattail, Default as DefaultFrame, Horse, Host, IronBasin, Orange};
 use leocard_achievements::AchievementTier;
 use leocard_game_common::PlayerId;
 use leocard_protocol::{
-    ACHIEVEMENT_REGISTRY, AvatarFrameId, MatchId, PlayerReferenceChange, ProfileId,
+    ACHIEVEMENT_REGISTRY, AvatarFrameId, MahjongWinSkinId, MatchId, PlayerReferenceChange,
+    ProfileId,
 };
+use std::collections::BTreeMap;
 
 fn changes(deltas: &[i16]) -> Vec<PlayerReferenceChange> {
     deltas
@@ -90,8 +92,6 @@ fn reloading_preserves_reward_and_settlement_receipts() {
         FORMAT_VERSION,
         &postcard::to_allocvec(&wallet).unwrap(),
         wallet.ledger.profile_id,
-        None,
-        0,
     )
     .unwrap();
     assert!(!reloaded.ledger.reward_daily(12));
@@ -101,40 +101,59 @@ fn reloading_preserves_reward_and_settlement_receipts() {
 }
 
 #[test]
-fn adding_avatar_frames_preserves_the_v3_wallet_ledger() {
+fn win_skins_charge_once_and_keep_the_equipped_choice_on_reload() {
     let profile_id = ProfileId([1; 32]);
-    let mut old = EconomyArchive::new(profile_id).ledger;
-    old.reward_daily(12);
-    old.reward_achievement(&ACHIEVEMENT_REGISTRY[0]);
-    old.settled_matches.insert(MatchId([7; 16]));
-    old.active_props.insert(PropId::ObservationLens, 12345);
-    old.rewards_initialized = true;
-    old.coins = 5233;
-    let payload = postcard::to_allocvec(&old).unwrap();
-    let migrated =
-        migration::decode(3, &payload, profile_id, Some(AvatarFrameId::Host), 0).unwrap();
-    assert_eq!(postcard::to_allocvec(&migrated.ledger).unwrap(), payload);
-    assert!(migrated.owns_frame(AvatarFrameId::Default));
-    assert!(migrated.owned_frames.is_empty());
-    assert_eq!(migrated.equipped_frame, AvatarFrameId::Host);
-    assert!(migrated.can_use_frame(AvatarFrameId::Host));
-    assert!(!migrated.owns_frame(AvatarFrameId::Host));
-    assert!(migration::decode(3, &payload, ProfileId([2; 32]), None, 0).is_err());
+    let mut wallet = EconomyArchive::new(profile_id);
+    assert_eq!(wallet.win_skins.equipped(), MahjongWinSkinId::Default);
+    assert!(wallet.equip_win_skin(MahjongWinSkinId::Sakura).is_err());
+    assert!(wallet.buy_win_skin(MahjongWinSkinId::Sakura).is_err());
+    assert!(!wallet.win_skins.owns(MahjongWinSkinId::Sakura));
+
+    wallet.ledger.coins = 6_200;
+    for (listing, price) in ShopWinSkin::ALL
+        .into_iter()
+        .skip(1)
+        .zip([700, 2_000, 3_500])
+    {
+        let balance = wallet.ledger.coins;
+        assert_eq!(listing.price, price);
+        wallet.buy_win_skin(listing.id).unwrap();
+        assert!(wallet.buy_win_skin(listing.id).is_err());
+        assert_eq!(wallet.ledger.coins, balance - price);
+        wallet.equip_win_skin(listing.id).unwrap();
+    }
+    let payload = postcard::to_allocvec(&wallet).unwrap();
+    let mut reloaded = migration::decode(FORMAT_VERSION, &payload, profile_id).unwrap();
+    assert_eq!(reloaded.ledger.coins, 0);
+    assert_eq!(reloaded.win_skins.equipped(), MahjongWinSkinId::Thunder);
+    assert!(reloaded.win_skins.owns(MahjongWinSkinId::Sakura));
+    assert!(reloaded.win_skins.owns(MahjongWinSkinId::Moon));
+    reloaded.equip_win_skin(MahjongWinSkinId::Default).unwrap();
+    assert_eq!(reloaded.win_skins.equipped(), MahjongWinSkinId::Default);
 }
 
 #[test]
-fn upgrading_a_wallet_with_a_frame_preserves_the_equipped_choice() {
+fn upgrading_v7_wallet_keeps_balance_frames_and_consumables() {
     let profile_id = ProfileId([1; 32]);
     let mut old = EconomyArchive::new(profile_id);
+    old.ledger.coins = 5233;
     old.owned_frames.insert(AvatarFrameId::Study);
-    let payload =
-        postcard::to_allocvec(&(&old.ledger, &old.owned_frames, AvatarFrameId::Study)).unwrap();
-    let mut migrated =
-        migration::decode(4, &payload, profile_id, Some(AvatarFrameId::Cattail), 0).unwrap();
-    assert!(!migrated.update_exclusive_frame(Some(AvatarFrameId::Cattail)));
-    assert_eq!(migrated.equipped_frame, AvatarFrameId::Study);
-    assert!(migrated.can_use_frame(AvatarFrameId::Cattail));
+    old.equipped_frame = AvatarFrameId::Study;
+    old.consumables.insert(PropId::AutoEggThrower, 3);
+    let payload = postcard::to_allocvec(&(
+        &old.ledger,
+        &old.owned_frames,
+        old.equipped_frame,
+        old.exclusive_frame,
+        BTreeMap::from([(8_u8, 3_u32)]),
+    ))
+    .unwrap();
+    let migrated = migration::decode(7, &payload, profile_id).unwrap();
+    assert_eq!(migrated.ledger.coins, 5233);
     assert_eq!(migrated.owned_frames, old.owned_frames);
+    assert_eq!(migrated.equipped_frame, old.equipped_frame);
+    assert_eq!(migrated.consumables, old.consumables);
+    assert_eq!(migrated.win_skins.equipped(), MahjongWinSkinId::Default);
 }
 
 #[test]
@@ -167,106 +186,11 @@ fn persona_changes_equip_the_new_frame_and_only_keep_departed_frames_if_owned() 
 }
 
 #[test]
-fn old_wallets_restart_and_unknown_or_wrong_identity_archives_are_rejected() {
-    let profile_id = ProfileId([1; 32]);
-    for version in [1, 2] {
-        let wallet = migration::decode(version, &[], profile_id, None, 0).unwrap();
-        assert_eq!(wallet.ledger.coins, 0);
-        assert!(wallet.ledger.active_props.is_empty());
-        assert_eq!(wallet.ledger.last_login_day, None);
+fn unsupported_versions_and_wrong_identity_are_rejected() {
+    let id = ProfileId([1; 32]);
+    let bytes = postcard::to_allocvec(&EconomyArchive::new(id)).unwrap();
+    for version in [6, FORMAT_VERSION + 1] {
+        assert!(migration::decode(version, &bytes, id).is_err());
     }
-    assert!(migration::decode(FORMAT_VERSION + 1, &[], profile_id, None, 0).is_err());
-    let wallet = EconomyArchive::new(ProfileId([2; 32]));
-    assert!(
-        migration::decode(
-            FORMAT_VERSION,
-            &postcard::to_allocvec(&wallet).unwrap(),
-            profile_id,
-            None,
-            0,
-        )
-        .is_err()
-    );
-}
-
-#[test]
-fn old_card_counters_merge_paid_time_into_one_shared_entitlement() {
-    let profile_id = ProfileId([1; 32]);
-    let now = 10_000;
-    let mut old = EconomyArchive::new(profile_id);
-    old.ledger
-        .active_props
-        .insert(PropId::ShengjiCardCounter, now + 1_200);
-    old.ledger
-        .active_props
-        .insert(PropId::QiGui523CardCounter, now - 1);
-    old.ledger
-        .active_props
-        .insert(PropId::DoudizhuCardCounter, now + 1_800);
-    old.ledger
-        .active_props
-        .insert(PropId::ObservationLens, now + 500);
-    let payload = postcard::to_allocvec(&(
-        &old.ledger,
-        &old.owned_frames,
-        old.equipped_frame,
-        old.exclusive_frame,
-    ))
-    .unwrap();
-    let migrated = migration::decode(5, &payload, profile_id, None, now).unwrap();
-    assert_eq!(
-        migrated.ledger.active_props[&PropId::CardCounter],
-        now + 3_000
-    );
-    assert_eq!(
-        migrated.ledger.active_props[&PropId::ObservationLens],
-        now + 500
-    );
-    for legacy in [
-        PropId::ShengjiCardCounter,
-        PropId::QiGui523CardCounter,
-        PropId::DoudizhuCardCounter,
-    ] {
-        assert!(!migrated.ledger.active_props.contains_key(&legacy));
-    }
-    let reloaded = migration::decode(
-        FORMAT_VERSION,
-        &postcard::to_allocvec(&migrated).unwrap(),
-        profile_id,
-        None,
-        now + 100,
-    )
-    .unwrap();
-    assert_eq!(
-        reloaded.ledger.active_props, migrated.ledger.active_props,
-        "a current wallet must not add inherited time a second time"
-    );
-}
-
-#[test]
-fn merging_card_counters_saturates_at_the_latest_representable_expiry() {
-    let profile_id = ProfileId([1; 32]);
-    let now = u64::MAX - 100;
-    let mut old = EconomyArchive::new(profile_id);
-    old.ledger
-        .active_props
-        .insert(PropId::ShengjiCardCounter, u64::MAX);
-    old.ledger
-        .active_props
-        .insert(PropId::DoudizhuCardCounter, u64::MAX);
-    let migrated = migration::decode(
-        5,
-        &postcard::to_allocvec(&(
-            &old.ledger,
-            &old.owned_frames,
-            old.equipped_frame,
-            old.exclusive_frame,
-        ))
-        .unwrap(),
-        profile_id,
-        None,
-        now,
-    )
-    .unwrap();
-    assert_eq!(migrated.ledger.active_props[&PropId::CardCounter], u64::MAX);
+    assert!(migration::decode(FORMAT_VERSION, &bytes, ProfileId([2; 32])).is_err());
 }

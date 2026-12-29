@@ -88,7 +88,7 @@ pub(super) fn sync_shengji_voices(
         else {
             continue;
         };
-        let gender = player.player.game_profiles.gender;
+        let gender = player.player.public_profile.gender;
         let kinds = [
             event.play.play.feedback(event.is_lead),
             event.trump_kill.then_some(ShengjiVoiceKind::TrumpKill),

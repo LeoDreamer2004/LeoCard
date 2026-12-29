@@ -141,10 +141,8 @@ impl ClientModel {
         };
         player.or_else(|| {
             self.room_moderation()?
-                .participants
-                .iter()
-                .find(|participant| participant.spectating && participant.player.id == id)
-                .map(|participant| &participant.player)
+                .online_spectators()
+                .find(|player| player.id == id)
         })
     }
 

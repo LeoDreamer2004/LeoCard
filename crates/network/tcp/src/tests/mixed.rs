@@ -52,6 +52,22 @@ async fn tcp_ws_and_verified_wss_share_lobby_chat_game_and_exit() {
     };
     assert_eq!(native.match_id(), web_snapshot.match_id());
 
+    // 直接关闭旁观客户端，不发送 LeaveRoom。其余连接应收到离线状态，重连后再恢复。
+    let spectator_status = |online| {
+        move |event: &ServerEvent| {
+            matches!(event, ServerEvent::RoomModerationSnapshot(room)
+                if room.online_spectators().any(|player| player.name == "Socket4") == online)
+        }
+    };
+    for mut observer in [Peer::tcp(address).await, Peer::ws(address, true).await] {
+        observer.send(join(4)).await;
+        host.until(spectator_status(true)).await;
+        web.until(spectator_status(true)).await;
+        drop(observer);
+        host.until(spectator_status(false)).await;
+        web.until(spectator_status(false)).await;
+    }
+
     let text = "TCP / WS / WSS 互通";
     secure
         .send(command(

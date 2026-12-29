@@ -11,6 +11,16 @@ pub struct RoomModerationSnapshot {
     pub leave_vote: Option<LeaveVoteSnapshot>,
 }
 
+impl RoomModerationSnapshot {
+    /// 房间管理保留断线记录，牌桌头像和互动只使用在线旁观者。
+    pub fn online_spectators(&self) -> impl Iterator<Item = &PlayerPublicInfo> {
+        self.participants
+            .iter()
+            .filter(|participant| participant.spectating && participant.connected)
+            .map(|participant| &participant.player)
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct LeaveVoteSnapshot {
     pub id: Revision,

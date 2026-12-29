@@ -7,6 +7,7 @@ use super::{
     PlayingCardAssets, PokerChipAssets, PropAssets, ShopAssets, SocialAssets, TITLE_FONT_ASSET,
     TableAssets, TabletopAssets, UI_FONT_ASSET, UiAssets, interaction_cooldown_mask_image,
 };
+use crate::app::presentation::mahjong::MahjongWinSkinAssets;
 use crate::app::shell::{INTERACTION_COOLDOWN_MASK_FRAMES, PlayerInteractionLayer};
 use bevy::image::{ImageLoaderSettings, ImageSampler};
 use bevy::picking::Pickable;
@@ -204,7 +205,14 @@ pub(crate) fn load_ui_assets(
             tab_selected: load_shop_tab("middle-selected"),
             coin: asset_server.load("ui/shop/coin.png"),
             icon: asset_server.load("ui/shop/shop.png"),
+            default_win_glyph: asset_server
+                .load_builder()
+                .with_settings(|settings: &mut ImageLoaderSettings| {
+                    settings.sampler = ImageSampler::linear();
+                })
+                .load("ui/mahjong/calligraphy/win.png"),
         },
+        mahjong_win_skins: MahjongWinSkinAssets::load(&asset_server),
         props: PropAssets {
             observation_lens: asset_server.load("ui/props/observation-lens.png"),
             card_counter: asset_server.load("ui/props/card-counter.png"),

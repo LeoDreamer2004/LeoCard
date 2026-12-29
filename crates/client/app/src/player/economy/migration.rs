@@ -20,6 +20,15 @@ struct V6EconomyArchive {
     exclusive_frame: Option<AvatarFrameId>,
 }
 
+#[derive(Deserialize)]
+struct V7EconomyArchive {
+    ledger: EconomyLedger,
+    owned_frames: BTreeSet<AvatarFrameId>,
+    equipped_frame: AvatarFrameId,
+    exclusive_frame: Option<AvatarFrameId>,
+    consumables: BTreeMap<PropId, u32>,
+}
+
 pub(super) fn decode(
     version: u16,
     payload: &[u8],
@@ -36,6 +45,7 @@ pub(super) fn decode(
             equipped_frame: previous.equipped_frame,
             exclusive_frame: exclusive,
             consumables: BTreeMap::new(),
+            win_skins: Default::default(),
         }),
         5 | 6 => postcard::from_bytes::<V6EconomyArchive>(payload).map(|previous| EconomyArchive {
             ledger: previous.ledger,
@@ -43,6 +53,15 @@ pub(super) fn decode(
             equipped_frame: previous.equipped_frame,
             exclusive_frame: previous.exclusive_frame,
             consumables: BTreeMap::new(),
+            win_skins: Default::default(),
+        }),
+        7 => postcard::from_bytes::<V7EconomyArchive>(payload).map(|previous| EconomyArchive {
+            ledger: previous.ledger,
+            owned_frames: previous.owned_frames,
+            equipped_frame: previous.equipped_frame,
+            exclusive_frame: previous.exclusive_frame,
+            consumables: previous.consumables,
+            win_skins: Default::default(),
         }),
         FORMAT_VERSION => postcard::from_bytes(payload),
         _ => return Err("不支持此钱包版本，原存档已保留".to_owned()),

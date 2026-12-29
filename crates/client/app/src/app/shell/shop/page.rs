@@ -3,13 +3,14 @@ use super::avatar_frames::render_frame;
 use super::developer::add_coin_input;
 use super::props::render_prop;
 use super::skin::{PRODUCT_CARD_WIDTH, add_categories};
+use super::win_skins::render_win_skin;
 use super::{ShopCategory, ShopUiState};
 use crate::app::presentation::{MUTED, add_coin_balance, add_title, page_frame_skin};
 use crate::app::runtime::UiAssets;
 use crate::app::shell::{NavigationUiAction, PageTransitionElement, UiAction, add_page_back_title};
 use bevy::prelude::*;
 use bevy::ui::RelativeCursorPosition;
-use leocard_client::{PlayerEconomy, PropId, ShopAvatarFrame};
+use leocard_client::{PlayerEconomy, PropId, ShopAvatarFrame, ShopWinSkin};
 use leocard_platform::is_mobile;
 use leocard_ui::{PageFrame, Scrollbar, ScrollbarSkin, UiComposer, spawn_node};
 
@@ -170,6 +171,11 @@ impl ShopPage<'_> {
                 frames.sort_by_key(|frame| frame.rarity);
                 for frame in frames {
                     render_frame(commands, list, frame, self.economy, self.assets);
+                }
+            }
+            ShopCategory::WinSkins => {
+                for skin in ShopWinSkin::ALL {
+                    render_win_skin(commands, list, skin, self.economy, self.assets);
                 }
             }
         }

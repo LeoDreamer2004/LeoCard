@@ -6,9 +6,10 @@ use leocard_heiwu::{HeiwuAction, HeiwuError, HeiwuRuleSet, build_deck, suggest_a
 use leocard_host::{ConnectionId, Delivery, GameSetup, HostSession};
 use leocard_protocol::{
     BlackjackCommand, ChatContent, ChatEmoji, ClientCommand, ClientMessage, GameKind, GameRules,
-    GameSnapshot, GameViolation, HeiwuCommand, JoinRequest, MahjongCommand, PlayerGameProfiles,
-    PlayerInteractionKind, ProfileId, QiGui523Command, ReconnectToken, RejectReason, RequestId,
-    RoomId, RoomModerationSnapshot, RoomViolation, SeatId, ServerEvent, UnoCommand,
+    GameSnapshot, GameViolation, HeiwuCommand, JoinRequest, MahjongCommand, MahjongWinSkinId,
+    PlayerGameProfiles, PlayerInteractionKind, ProfileId, QiGui523Command, ReconnectToken,
+    RejectReason, RequestId, RoomId, RoomModerationSnapshot, RoomViolation, SeatId, ServerEvent,
+    UnoCommand,
 };
 use leocard_qigui523::QiGuiRuleSet;
 use std::collections::HashMap;
@@ -48,6 +49,36 @@ fn moderation(deliveries: &[Delivery]) -> &RoomModerationSnapshot {
             _ => None,
         })
         .expect("authoritative room controls and roster")
+}
+
+#[test]
+fn mahjong_economy_publish_updates_the_other_players_view_of_the_skin() {
+    let mut room = Room::started(GameRules::Mahjong(Default::default()));
+    let owner = room.snapshot(1).you();
+    for skin in [MahjongWinSkinId::Sakura, MahjongWinSkinId::Default] {
+        let deliveries = room.send(
+            1,
+            ClientCommand::PublishEconomy {
+                coins: 700,
+                avatar_frame: Default::default(),
+                mahjong_win_skin: skin,
+            },
+        );
+        let other_view = deliveries
+            .iter()
+            .filter(|delivery| delivery.recipient == ConnectionId(2))
+            .find_map(|delivery| match &delivery.message.event {
+                ServerEvent::GameSnapshot(GameSnapshot::Mahjong(snapshot)) => Some(snapshot),
+                _ => None,
+            })
+            .expect("another player receives the updated mahjong view");
+        let published = other_view
+            .players
+            .iter()
+            .find(|player| player.player.id == owner)
+            .unwrap();
+        assert_eq!(published.player.game_profiles.mahjong_win_skin, skin);
+    }
 }
 
 #[test]

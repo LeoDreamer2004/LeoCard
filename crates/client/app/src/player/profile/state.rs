@@ -123,6 +123,7 @@ impl LocalPlayerProfile {
                     doudizhu: stored.games.doudizhu_stats,
                     guandan: stored.games.guandan_stats,
                     mahjong_link: stored.games.mahjong_link_stats,
+                    mahjong_win_skin: Default::default(),
                 },
             });
         }
@@ -254,6 +255,7 @@ impl LocalPlayerProfile {
         next.achievements = self.game_profiles.achievements;
         next.coins = self.game_profiles.coins;
         next.avatar_frame = self.game_profiles.avatar_frame;
+        next.mahjong_win_skin = self.game_profiles.mahjong_win_skin;
         if self.game_profiles == next {
             return false;
         }

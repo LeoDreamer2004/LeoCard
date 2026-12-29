@@ -9,6 +9,7 @@ mod props;
 mod rarity;
 mod skin;
 mod state;
+mod win_skins;
 
 pub(crate) use actions::ShopUiAction;
 pub(crate) use entry::ShopEntry;

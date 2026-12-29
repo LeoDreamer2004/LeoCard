@@ -3,7 +3,9 @@ use super::storage::{EconomyArchive, unix_seconds};
 use super::{PropId, ShopAvatarFrame};
 use bevy::prelude::Resource;
 use leocard_achievements::AchievementDefinition;
-use leocard_protocol::{AvatarFrameId, MatchId, PlayerReferenceChange, ProfileId};
+use leocard_protocol::{
+    AvatarFrameId, MahjongWinSkinId, MatchId, PlayerReferenceChange, ProfileId,
+};
 use std::mem;
 
 #[derive(Resource)]
@@ -43,6 +45,25 @@ impl PlayerEconomy {
 
     pub fn owns_frame(&self, frame: AvatarFrameId) -> bool {
         self.archive.owns_frame(frame)
+    }
+
+    pub fn owns_win_skin(&self, id: MahjongWinSkinId) -> bool {
+        self.archive.win_skins.owns(id)
+    }
+
+    pub fn equipped_win_skin(&self) -> MahjongWinSkinId {
+        self.archive.win_skins.equipped()
+    }
+
+    pub fn buy_win_skin(&mut self, id: MahjongWinSkinId) -> Result<(), String> {
+        self.transact(|archive| archive.buy_win_skin(id))
+    }
+
+    pub fn equip_win_skin(&mut self, id: MahjongWinSkinId) -> Result<(), String> {
+        if self.equipped_win_skin() == id {
+            return Ok(());
+        }
+        self.transact(|archive| archive.equip_win_skin(id))
     }
 
     pub fn is_exclusive_frame(&self, frame: AvatarFrameId) -> bool {
@@ -234,7 +255,7 @@ impl PlayerEconomy {
         })
     }
 
-    fn transact<T>(
+    pub(super) fn transact<T>(
         &mut self,
         change: impl FnOnce(&mut EconomyArchive) -> Result<T, String>,
     ) -> Result<T, String> {

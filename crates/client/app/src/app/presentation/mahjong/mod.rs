@@ -5,6 +5,7 @@ mod plugin;
 mod projection;
 mod surfaces;
 mod tile;
+mod win_skins;
 
 pub(crate) use assets::MahjongTileAssets;
 #[cfg(test)]
@@ -18,3 +19,4 @@ pub(crate) use projection::{
     project_logical, project_reference, projected_overlay, reference_ray, world_layout,
 };
 pub(crate) use tile::*;
+pub(crate) use win_skins::{MahjongWinSkinArt, MahjongWinSkinAssets};

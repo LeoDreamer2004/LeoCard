@@ -1,11 +1,12 @@
 use super::rewards::login_day;
 use super::storage::{EconomyArchive, FORMAT_VERSION};
-use super::{PropId, ShopAvatarFrame, migration};
+use super::{PropId, ShopAvatarFrame, ShopWinSkin, migration};
 use AvatarFrameId::{Cattail, Default as DefaultFrame, Horse, Host, IronBasin, Orange};
 use leocard_achievements::AchievementTier;
 use leocard_game_common::PlayerId;
 use leocard_protocol::{
-    ACHIEVEMENT_REGISTRY, AvatarFrameId, MatchId, PlayerReferenceChange, ProfileId,
+    ACHIEVEMENT_REGISTRY, AvatarFrameId, MahjongWinSkinId, MatchId, PlayerReferenceChange,
+    ProfileId,
 };
 
 fn changes(deltas: &[i16]) -> Vec<PlayerReferenceChange> {
@@ -135,6 +136,62 @@ fn upgrading_a_wallet_with_a_frame_preserves_the_equipped_choice() {
     assert_eq!(migrated.equipped_frame, AvatarFrameId::Study);
     assert!(migrated.can_use_frame(AvatarFrameId::Cattail));
     assert_eq!(migrated.owned_frames, old.owned_frames);
+}
+
+#[test]
+fn win_skins_charge_once_and_keep_the_equipped_choice_on_reload() {
+    let profile_id = ProfileId([1; 32]);
+    let mut wallet = EconomyArchive::new(profile_id);
+    assert_eq!(wallet.win_skins.equipped(), MahjongWinSkinId::Default);
+    assert!(wallet.equip_win_skin(MahjongWinSkinId::Sakura).is_err());
+    assert!(wallet.buy_win_skin(MahjongWinSkinId::Sakura).is_err());
+    assert!(!wallet.win_skins.owns(MahjongWinSkinId::Sakura));
+
+    wallet.ledger.coins = 6_200;
+    for (listing, price) in ShopWinSkin::ALL
+        .into_iter()
+        .skip(1)
+        .zip([700, 2_000, 3_500])
+    {
+        let balance = wallet.ledger.coins;
+        assert_eq!(listing.price, price);
+        wallet.buy_win_skin(listing.id).unwrap();
+        assert!(wallet.buy_win_skin(listing.id).is_err());
+        assert_eq!(wallet.ledger.coins, balance - price);
+        wallet.equip_win_skin(listing.id).unwrap();
+    }
+    let payload = postcard::to_allocvec(&wallet).unwrap();
+    let mut reloaded = migration::decode(FORMAT_VERSION, &payload, profile_id, None, 0).unwrap();
+    assert_eq!(reloaded.ledger.coins, 0);
+    assert_eq!(reloaded.win_skins.equipped(), MahjongWinSkinId::Thunder);
+    assert!(reloaded.win_skins.owns(MahjongWinSkinId::Sakura));
+    assert!(reloaded.win_skins.owns(MahjongWinSkinId::Moon));
+    reloaded.equip_win_skin(MahjongWinSkinId::Default).unwrap();
+    assert_eq!(reloaded.win_skins.equipped(), MahjongWinSkinId::Default);
+}
+
+#[test]
+fn upgrading_v7_wallet_keeps_balance_frames_and_consumables() {
+    let profile_id = ProfileId([1; 32]);
+    let mut old = EconomyArchive::new(profile_id);
+    old.ledger.coins = 5233;
+    old.owned_frames.insert(AvatarFrameId::Study);
+    old.equipped_frame = AvatarFrameId::Study;
+    old.consumables.insert(PropId::ObservationLens, 3);
+    let payload = postcard::to_allocvec(&(
+        &old.ledger,
+        &old.owned_frames,
+        old.equipped_frame,
+        old.exclusive_frame,
+        &old.consumables,
+    ))
+    .unwrap();
+    let migrated = migration::decode(7, &payload, profile_id, None, 0).unwrap();
+    assert_eq!(migrated.ledger.coins, 5233);
+    assert_eq!(migrated.owned_frames, old.owned_frames);
+    assert_eq!(migrated.equipped_frame, old.equipped_frame);
+    assert_eq!(migrated.consumables, old.consumables);
+    assert_eq!(migrated.win_skins.equipped(), MahjongWinSkinId::Default);
 }
 
 #[test]

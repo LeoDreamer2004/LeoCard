@@ -2,11 +2,11 @@ use crate::{
     AchievementAnnouncement, ActionTimingSnapshot, AvatarFrameId, AvatarId, BlackjackSnapshot,
     ChatContent, ChatMessage, DoudizhuSnapshot, DrawGuessSnapshot, EscapeSettlement, GameCommand,
     GameEvent, GameKind, GameRules, GuandanSnapshot, HeiwuSnapshot, MahjongLinkSnapshot,
-    MahjongPhaseView, MahjongSnapshot, MatchId, McGuessSnapshot, PROTOCOL_VERSION,
-    PlayerGameProfiles, PlayerInteraction, PlayerInteractionKind, PlayerPublicInfo, ProfileId,
-    QiGui523PhaseView, QiGui523Snapshot, ReconnectToken, RejectReason, RequestId, Revision, RoomId,
-    RoomInfo, RoomModerationSnapshot, SeatId, ShengjiSnapshot, TexasPhaseView, TexasSnapshot,
-    UnoPhaseView, UnoSnapshot,
+    MahjongPhaseView, MahjongSnapshot, MahjongWinSkinId, MatchId, McGuessSnapshot,
+    PROTOCOL_VERSION, PlayerGameProfiles, PlayerInteraction, PlayerInteractionKind,
+    PlayerPublicInfo, ProfileId, QiGui523PhaseView, QiGui523Snapshot, ReconnectToken, RejectReason,
+    RequestId, Revision, RoomId, RoomInfo, RoomModerationSnapshot, SeatId, ShengjiSnapshot,
+    TexasPhaseView, TexasSnapshot, UnoPhaseView, UnoSnapshot,
 };
 use leocard_achievements::TrophyCounts;
 use leocard_game_common::{DevicePreference, ModelId, PlayerId};
@@ -92,6 +92,7 @@ pub enum ClientCommand {
     PublishEconomy {
         coins: u32,
         avatar_frame: AvatarFrameId,
+        mahjong_win_skin: MahjongWinSkinId,
     },
     /// Aggregate profile synchronization; IDs announce only newly earned awards.
     PublishAchievements {

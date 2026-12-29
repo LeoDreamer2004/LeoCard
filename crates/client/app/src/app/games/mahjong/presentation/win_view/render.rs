@@ -4,6 +4,7 @@ use super::super::super::{
     mahjong_win_reveal_duration,
 };
 use super::super::claim::MahjongSeatGeometry;
+use super::cosmetics::WinSkinPlayback;
 use super::{WinStageContext, mahjong_win_effect_visual, render_win_stage};
 use crate::app::presentation::GameSummaryAnimation;
 use crate::app::presentation::mahjong::projected_overlay;
@@ -72,7 +73,28 @@ pub(crate) fn render_mahjong_win_effects(
         };
         let position = MahjongSeatGeometry::river_anchor(relative);
         let overlay = projected_overlay(commands, table);
-        let kind = if winner.from.is_none() {
+        let self_draw = winner.from.is_none();
+        let id = game
+            .players
+            .iter()
+            .find(|player| player.player.id == winner.player)
+            .map_or_else(Default::default, |player| {
+                player.player.game_profiles.mahjong_win_skin
+            });
+        if let Some(art) = assets.mahjong_win_skins.get(id) {
+            WinSkinPlayback {
+                art,
+                id,
+                tier,
+                reveal_duration,
+                seat_position: position,
+                solo: result.winners.len() == 1,
+                self_draw,
+            }
+            .spawn(commands, overlay);
+            continue;
+        }
+        let kind = if self_draw {
             MahjongCalligraphyKind::SelfDraw
         } else {
             MahjongCalligraphyKind::Win

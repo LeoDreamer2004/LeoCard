@@ -1,3 +1,4 @@
+use super::win_skins::OwnedWinSkins;
 use super::{PropId, migration};
 use crate::player::config_file;
 use leocard_platform::storage as fs;
@@ -8,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::io::ErrorKind;
 
 const FILE_MAGIC: &[u8] = b"LEOCARD-ECONOMY\n";
-pub(super) const FORMAT_VERSION: u16 = 7;
+pub(super) const FORMAT_VERSION: u16 = 8;
 
 pub(super) fn unix_seconds() -> u64 {
     SystemTime::now()
@@ -24,6 +25,7 @@ pub(super) struct EconomyArchive {
     pub equipped_frame: AvatarFrameId,
     pub exclusive_frame: Option<AvatarFrameId>,
     pub consumables: BTreeMap<PropId, u32>,
+    pub win_skins: OwnedWinSkins,
 }
 
 /// The original v3 wallet payload, reused by later formats.
@@ -58,6 +60,7 @@ impl EconomyArchive {
             equipped_frame: AvatarFrameId::Default,
             exclusive_frame: None,
             consumables: BTreeMap::new(),
+            win_skins: OwnedWinSkins::default(),
         }
     }
 

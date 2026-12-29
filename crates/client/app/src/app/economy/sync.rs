@@ -6,7 +6,7 @@ use leocard_achievements::{AchievementTrigger, PersonalEvent};
 use leocard_client::{LocalPlayerProfile, PlayerEconomy};
 use leocard_protocol::ClientCommand;
 
-/// 钱包提供余额和已选头像框，公开档案用于展示。
+/// 钱包提供余额和已选外观，公开档案用于展示。
 pub(super) fn sync_economy(
     economy: Res<PlayerEconomy>,
     mut profile: ResMut<LocalPlayerProfile>,
@@ -22,9 +22,14 @@ pub(super) fn sync_economy(
         )));
     }
     let avatar_frame = economy.equipped_frame();
-    if profile.game_profiles.coins != coins || profile.game_profiles.avatar_frame != avatar_frame {
+    let mahjong_win_skin = economy.equipped_win_skin();
+    if profile.game_profiles.coins != coins
+        || profile.game_profiles.avatar_frame != avatar_frame
+        || profile.game_profiles.mahjong_win_skin != mahjong_win_skin
+    {
         profile.game_profiles.coins = coins;
         profile.game_profiles.avatar_frame = avatar_frame;
+        profile.game_profiles.mahjong_win_skin = mahjong_win_skin;
         ui.dirty = true;
     }
 }
@@ -44,11 +49,15 @@ pub(super) fn publish_economy(
     };
     let coins = economy.coins();
     let avatar_frame = economy.equipped_frame();
-    if (profiles.coins != coins || profiles.avatar_frame != avatar_frame)
+    let mahjong_win_skin = economy.equipped_win_skin();
+    if (profiles.coins != coins
+        || profiles.avatar_frame != avatar_frame
+        || profiles.mahjong_win_skin != mahjong_win_skin)
         && *since_send >= 0.5
         && client.0.send(ClientCommand::PublishEconomy {
             coins,
             avatar_frame,
+            mahjong_win_skin,
         })
     {
         *since_send = 0.0;

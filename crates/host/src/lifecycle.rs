@@ -460,11 +460,14 @@ fn dispatch_joined_command<S: HostedGameLifecycle>(
         ClientCommand::PublishEconomy {
             coins,
             avatar_frame,
+            mahjong_win_skin,
         } => {
-            match session
-                .room_mut()
-                .publish_economy(connection, coins, avatar_frame)
-            {
+            match session.room_mut().publish_economy(
+                connection,
+                coins,
+                avatar_frame,
+                mahjong_win_skin,
+            ) {
                 Ok(()) => {
                     if session.game_started() {
                         session.broadcast_game(Some((connection, request_id)))

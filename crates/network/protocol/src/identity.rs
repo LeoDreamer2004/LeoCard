@@ -52,6 +52,15 @@ pub enum AvatarFrameId {
     Chemistry,
 }
 
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
+pub enum MahjongWinSkinId {
+    #[default]
+    Default,
+    Sakura,
+    Moon,
+    Thunder,
+}
+
 /// 可随玩家身份公开的各游戏长期档案。`None` 表示旧版本没有采集过该游戏的
 /// 明细，展示层必须与真实的零次记录区分开来。
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
@@ -76,6 +85,7 @@ pub struct PlayerGameProfiles {
     pub doudizhu: Option<DoudizhuProfileStats>,
     pub guandan: Option<GuandanProfileStats>,
     pub mahjong_link: Option<MahjongLinkProfileStats>,
+    pub mahjong_win_skin: MahjongWinSkinId,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]

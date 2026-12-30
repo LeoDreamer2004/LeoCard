@@ -10,7 +10,6 @@ use crate::app::shell::{
 };
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
-use leocard_client::{PlayerEconomy, PropId};
 use leocard_protocol::{GameRules, GameSnapshot, QiGui523Command, QiGui523PublicPlayRecord};
 use leocard_qigui523::{QiGuiRuleSet, classify};
 
@@ -42,7 +41,6 @@ impl DomainUiAction for QiGui523UiAction {
 pub(crate) struct QiGui523ActionContext<'w, 's> {
     client: Option<ResMut<'w, ClientResource>>,
     ui: ResMut<'w, QiGui523UiState>,
-    economy: Res<'w, PlayerEconomy>,
     no_response_hints: Query<'w, 's, Entity, With<NoLegalResponseHint>>,
     commands: Commands<'w, 's>,
 }
@@ -63,7 +61,7 @@ impl UiActionHandler<QiGui523ActionContext<'_, '_>> for QiGui523UiAction {
                 ui.counter.window.drawer_open = !ui.counter.window.drawer_open
             }
             Self::ToggleCounter => {
-                if context.economy.active(PropId::CardCounter) {
+                if ui.counter.window.active {
                     ui.counter.window.enabled = !ui.counter.window.enabled;
                 }
             }

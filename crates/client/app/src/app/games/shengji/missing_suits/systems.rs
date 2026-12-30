@@ -15,18 +15,13 @@ pub(in super::super) fn sync_missing_suits(
     mut ui: ResMut<UiState>,
 ) {
     let state = &mut game_ui.missing_suits;
-    let game = client.as_deref().and_then(|client| {
-        client
-            .0
-            .model()
-            .game_snapshot()
-            .and_then(GameSnapshot::shengji)
-    });
+    let model = client.as_deref().map(|client| client.0.model());
+    let game = model.and_then(|model| model.game_snapshot().and_then(GameSnapshot::shengji));
     let active = game.is_some_and(|game| {
         matches!(game.phase, ShengjiPhaseView::Playing)
             && game.players.iter().any(|player| player.hand_len > 0)
-            && economy.active(PropId::ShengjiMissingSuitCard)
-    });
+    }) && model
+        .is_some_and(|model| model.game_prop_active(PropId::ShengjiMissingSuitCard, &economy));
     if state.active != active {
         state.active = active;
         ui.dirty = true;

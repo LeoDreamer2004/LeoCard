@@ -12,18 +12,13 @@ pub(in super::super) fn sync_counter(
     mut ui: ResMut<UiState>,
 ) {
     let state = &mut game_ui.counter;
-    let game = client.as_deref().and_then(|client| {
-        client
-            .0
-            .model()
-            .game_snapshot()
-            .and_then(GameSnapshot::shengji)
-    });
+    let model = client.as_deref().map(|client| client.0.model());
+    let game = model.and_then(|model| model.game_snapshot().and_then(GameSnapshot::shengji));
     let active = game.is_some_and(|game| {
         matches!(game.phase, ShengjiPhaseView::Playing)
             && game.players.iter().any(|player| player.hand_len > 0)
-            && economy.active(PropId::CardCounter)
-    });
+    }) && model
+        .is_some_and(|model| model.game_prop_active(PropId::CardCounter, &economy));
     if state.window.active != active {
         state.window.active = active;
         state.window.drag.grab = None;

@@ -13,14 +13,12 @@ pub(in super::super) fn update_jump_in_device(
     mut device: ResMut<UnoJumpInDevice>,
     mut ui: ResMut<UiState>,
 ) {
-    let game = client
-        .as_deref()
-        .and_then(|client| client.0.model().game_snapshot().and_then(GameSnapshot::uno));
+    let model = client.as_deref().map(|client| client.0.model());
+    let game = model.and_then(|model| model.game_snapshot().and_then(GameSnapshot::uno));
     let available = game.is_some_and(|game| {
-        matches!(game.phase, UnoPhaseView::Playing)
-            && game.rules.jump_in_enabled()
-            && economy.active(PropId::UnoJumpInDevice)
-    });
+        matches!(game.phase, UnoPhaseView::Playing) && game.rules.jump_in_enabled()
+    }) && model
+        .is_some_and(|model| model.game_prop_active(PropId::UnoJumpInDevice, &economy));
     if device.available != available {
         device.available = available;
         ui.dirty = true;

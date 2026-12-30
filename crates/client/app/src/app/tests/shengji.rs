@@ -1,8 +1,11 @@
 use super::prelude::*;
+use leocard_client::{ClientModel, NETWORK_ROOM_ID, PlayerEconomy, PropId};
 use leocard_game_common::PlayerId;
 use leocard_protocol::{
-    MatchId, PlayerPublicInfo, ProfileId, PublicProfile, SeatId, ShengjiDeclarationView,
-    ShengjiPhaseView, ShengjiPlayerView, ShengjiPublicPlay, ShengjiSnapshot, ShengjiTrickView,
+    GameSnapshot, MatchId, PROTOCOL_VERSION, PlayerPublicInfo, ProfileId, PublicProfile, Revision,
+    RoomModerationSnapshot, RoomParticipant, SeatId, ServerEvent, ServerMessage,
+    ShengjiDeclarationView, ShengjiPhaseView, ShengjiPlayerView, ShengjiPublicPlay,
+    ShengjiSnapshot, ShengjiTrickView,
 };
 use leocard_shengji::{
     ShengjiBidKind, ShengjiBidTrump, ShengjiCard, ShengjiRank, ShengjiRuleSet, ShengjiSuit,
@@ -61,6 +64,61 @@ fn shengji_ui_snapshot(
             cards_remaining: 80,
         },
     }
+}
+
+#[test]
+fn solo_host_gets_only_the_current_games_non_consumable_props() {
+    let game = shengji_ui_snapshot(Vec::new(), None);
+    let economy = PlayerEconomy::unavailable(game.players[0].player.profile_id, String::new());
+    let mut room = RoomModerationSnapshot {
+        host: Some(game.host),
+        participants: game
+            .players
+            .iter()
+            .map(|seat| RoomParticipant {
+                player: seat.player.clone(),
+                spectating: false,
+                connected: seat.player.id == game.host,
+                is_bot: seat.player.id != game.host,
+            })
+            .collect(),
+        ..Default::default()
+    };
+    let mut spectator = room.participants[0].clone();
+    spectator.player.id = PlayerId(128);
+    spectator.spectating = true;
+    room.participants.push(spectator);
+
+    let mut model = ClientModel::new(NETWORK_ROOM_ID);
+    let message = |event| ServerMessage {
+        protocol_version: PROTOCOL_VERSION,
+        room_id: NETWORK_ROOM_ID,
+        revision: Revision(1),
+        game_context: None,
+        in_reply_to: None,
+        action_timing: None,
+        stats: Vec::new(),
+        event,
+    };
+    model.apply(message(ServerEvent::RoomModerationSnapshot(room.clone())));
+    assert!(!model.game_prop_active(PropId::CardCounter, &economy));
+    model.apply(message(ServerEvent::GameSnapshot(GameSnapshot::Shengji(
+        game,
+    ))));
+    for prop in PropId::ALL {
+        assert_eq!(
+            model.game_prop_active(prop, &economy),
+            matches!(prop, PropId::CardCounter | PropId::ShengjiMissingSuitCard),
+            "{prop:?}"
+        );
+    }
+
+    model.apply(message(ServerEvent::Joined { you: PlayerId(128) }));
+    assert!(!model.game_prop_active(PropId::CardCounter, &economy));
+    model.apply(message(ServerEvent::Joined { you: PlayerId(0) }));
+    room.participants[1].is_bot = false;
+    model.apply(message(ServerEvent::RoomModerationSnapshot(room)));
+    assert!(!model.game_prop_active(PropId::CardCounter, &economy));
 }
 
 #[test]

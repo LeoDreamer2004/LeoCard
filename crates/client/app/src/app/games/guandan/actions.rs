@@ -7,7 +7,6 @@ use crate::app::shell::{
 };
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
-use leocard_client::{PlayerEconomy, PropId};
 use leocard_guandan::{GuandanAction, GuandanRuleSet};
 use leocard_protocol::{GameSnapshot, GuandanCommand};
 use leocard_ui::CardDragSelection;
@@ -43,7 +42,6 @@ impl DomainUiAction for GuandanUiAction {
 pub(super) struct GuandanActionContext<'w> {
     client: Option<ResMut<'w, ClientResource>>,
     ui: ResMut<'w, GuandanUiState>,
-    economy: Res<'w, PlayerEconomy>,
     drag: ResMut<'w, CardDragSelection>,
 }
 
@@ -75,7 +73,7 @@ impl UiActionHandler<GuandanActionContext<'_>> for GuandanUiAction {
             }
             Self::ShowPreviousTrick => context.ui.previous_reveal = 2.0,
             Self::ToggleCounter => {
-                if context.economy.active(PropId::CardCounter) {
+                if context.ui.counter.active {
                     context.ui.counter.enabled = !context.ui.counter.enabled;
                 }
             }

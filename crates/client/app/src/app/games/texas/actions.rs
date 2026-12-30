@@ -9,7 +9,6 @@ use crate::app::shell::{
 };
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
-use leocard_client::{PlayerEconomy, PropId};
 use leocard_protocol::{GameSnapshot, TexasCommand};
 use leocard_texas_holdem::{TexasAction, TexasRuleSet};
 
@@ -50,7 +49,6 @@ pub(crate) struct TexasActionContext<'w> {
     ui: ResMut<'w, TexasUiState>,
     guide: ResMut<'w, TexasHandGuideState>,
     page_error: ResMut<'w, PageErrorState>,
-    economy: Res<'w, PlayerEconomy>,
 }
 
 pub(super) fn dispatch_texas_actions(
@@ -67,7 +65,7 @@ impl UiActionHandler<TexasActionContext<'_>> for TexasUiAction {
                 context.ui.spectator.drawer_open = !context.ui.spectator.drawer_open
             }
             Self::ToggleWinRates => {
-                if !context.economy.active(PropId::ObservationLens) {
+                if !context.ui.spectator.item_active {
                     return;
                 }
                 let preferences = &mut context.ui.spectator.preferences;

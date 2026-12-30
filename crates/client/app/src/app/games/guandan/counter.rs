@@ -19,15 +19,14 @@ pub(super) fn sync_counter(
     mut game_ui: ResMut<GuandanUiState>,
     mut ui: ResMut<UiState>,
 ) {
-    let game = client.as_deref().and_then(|client| {
-        client
-            .0
-            .model()
+    let active = client.as_deref().is_some_and(|client| {
+        let model = client.0.model();
+        model
             .game_snapshot()
             .and_then(GameSnapshot::guandan)
+            .is_some_and(|game| matches!(game.phase, GuandanPhase::Playing))
+            && model.game_prop_active(PropId::CardCounter, &economy)
     });
-    let active = game.is_some_and(|game| matches!(game.phase, GuandanPhase::Playing))
-        && economy.active(PropId::CardCounter);
     if game_ui.counter.active != active {
         game_ui.counter.active = active;
         game_ui.counter.drag.grab = None;

@@ -25,13 +25,13 @@ pub(super) fn sync_counter(
     mut ui: ResMut<UiState>,
 ) {
     let active = client.as_deref().is_some_and(|client| {
-        client
-            .0
-            .model()
+        let model = client.0.model();
+        model
             .game_snapshot()
             .and_then(GameSnapshot::heiwu)
             .is_some_and(|game| game.result.is_none() && can_control(client, game))
-    }) && economy.active(PropId::CardCounter);
+            && model.game_prop_active(PropId::CardCounter, &economy)
+    });
     if active && let Ok(window) = windows.single() {
         let counter = &mut state.counter;
         let right = (window.width() / scale.0 - counter.width() - 12.0).max(0.0);

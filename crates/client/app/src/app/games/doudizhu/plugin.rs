@@ -64,11 +64,14 @@ fn sync(
     mut state: ResMut<DoudizhuUiState>,
     mut ui: ResMut<UiState>,
 ) {
-    let game = client
-        .as_deref()
-        .and_then(|c| c.0.model().game_snapshot().and_then(GameSnapshot::doudizhu));
-    let active = game.is_some_and(|g| g.phase == DoudizhuPhase::Playing && !g.your_hand.is_empty())
-        && economy.active(PropId::CardCounter);
+    let active = client.as_deref().is_some_and(|client| {
+        let model = client.0.model();
+        model
+            .game_snapshot()
+            .and_then(GameSnapshot::doudizhu)
+            .is_some_and(|game| game.phase == DoudizhuPhase::Playing && !game.your_hand.is_empty())
+            && model.game_prop_active(PropId::CardCounter, &economy)
+    });
     if state.counter.active != active {
         state.counter.active = active;
         state.counter.drag.grab = None;

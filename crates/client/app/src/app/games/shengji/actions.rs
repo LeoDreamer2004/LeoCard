@@ -9,7 +9,6 @@ use crate::app::shell::{
 };
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
-use leocard_client::{PlayerEconomy, PropId};
 use leocard_protocol::{GameSnapshot, ShengjiCommand, ShengjiPhaseView};
 use leocard_shengji::{ShengjiCard, ShengjiFiveTrumpCrossingStage, ShengjiMode, ShengjiRuleSet};
 
@@ -50,7 +49,6 @@ impl DomainUiAction for ShengjiUiAction {
 pub(crate) struct ShengjiActionContext<'w> {
     client: Option<ResMut<'w, ClientResource>>,
     ui: ResMut<'w, ShengjiUiState>,
-    economy: Res<'w, PlayerEconomy>,
     preferences: Res<'w, HostRulePreferences>,
     presentation: ResMut<'w, ShengjiPresentationState>,
 }
@@ -82,7 +80,7 @@ impl UiActionHandler<ShengjiActionContext<'_>> for ShengjiUiAction {
                 ui.counter.window.drawer_open = !ui.counter.window.drawer_open
             }
             Self::ToggleCounter => {
-                if context.economy.active(PropId::CardCounter) {
+                if ui.counter.window.active {
                     ui.counter.window.enabled = !ui.counter.window.enabled;
                 }
             }

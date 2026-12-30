@@ -1,19 +1,15 @@
 package com.leodreamer.leocard;
 
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.media.AudioManager;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.KeyEvent;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
-import android.view.inputmethod.EditorInfo;
-import android.widget.EditText;
 import com.google.androidgamesdk.GameActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
@@ -29,7 +25,7 @@ public final class LeoCardActivity extends GameActivity {
     private static final int MAX_IMAGE_BYTES = 16 * 1024 * 1024;
     private boolean pickingImage;
     private ActivityResultLauncher<Intent> imagePicker;
-    private AlertDialog editorDialog;
+    private TextEditorDialog editorDialog;
     private AudioManager audioManager;
     private AudioFocusRequest audioFocus;
     private boolean resumed;
@@ -91,6 +87,9 @@ public final class LeoCardActivity extends GameActivity {
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
+        if (editorDialog != null && editorDialog.isShowing()) {
+            return editorDialog.dispatchKeyEvent(event);
+        }
         // GameActivity forwards keys to native code before AppCompat's back dispatcher.
         if (event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
             if (event.getAction() == KeyEvent.ACTION_UP) backPressed();
@@ -179,26 +178,13 @@ public final class LeoCardActivity extends GameActivity {
     public void editText(long token, String title, String value, boolean numeric, boolean multiline) {
         runOnUiThread(() -> {
             if (editorDialog != null) editorDialog.cancel();
-            EditText editor = new EditText(this);
-            editor.setSingleLine(!multiline);
-            editor.setInputType(numeric ? InputType.TYPE_CLASS_NUMBER :
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES |
-                    (multiline ? InputType.TYPE_TEXT_FLAG_MULTI_LINE : 0));
-            // 横屏时直接编辑弹窗里的文本，避免输入法全屏副本与原框的删除操作不同步。
-            editor.setImeOptions(editor.getImeOptions() | EditorInfo.IME_FLAG_NO_FULLSCREEN);
-            if (multiline) { editor.setMinLines(8); editor.setMaxLines(16); editor.setGravity(android.view.Gravity.TOP); }
-            editor.setText(value);
-            editor.setSelection(editor.length());
-            int padding = (int)(24 * getResources().getDisplayMetrics().density);
-            editor.setPadding(padding, padding / 2, padding, padding / 2);
-            editorDialog = new AlertDialog.Builder(this).setTitle(title).setView(editor)
-                .setPositiveButton("确定", (dialog, which) -> textResult(token, editor.getText().toString(), true))
-                .setNegativeButton("取消", (dialog, which) -> textResult(token, value, false))
-                .setOnCancelListener(dialog -> textResult(token, value, false)).create();
-            editorDialog.setOnDismissListener(dialog -> editorDialog = null);
-            editorDialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+            editorDialog = new TextEditorDialog(this, title, value, numeric, multiline,
+                text -> textResult(token, text, true));
+            editorDialog.setOnCancelListener(dialog -> textResult(token, value, false));
+            editorDialog.setOnDismissListener(dialog -> {
+                if (editorDialog == dialog) editorDialog = null;
+            });
             editorDialog.show();
-            editor.requestFocus();
         });
     }
 

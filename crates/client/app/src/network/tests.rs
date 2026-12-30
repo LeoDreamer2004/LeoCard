@@ -107,10 +107,17 @@ fn spectator_interaction_controls_follow_authoritative_room_updates() {
     model.apply(message(ServerEvent::RoomModerationSnapshot(room.clone())));
     assert!(model.can_send_interactions());
     room.spectator_interactions_blocked = true;
-    model.apply(message(ServerEvent::RoomModerationSnapshot(room)));
+    model.apply(message(ServerEvent::RoomModerationSnapshot(room.clone())));
     model.apply(message(ServerEvent::Joined { you: PlayerId(0) }));
     assert!(model.is_host());
     assert!(model.can_send_interactions());
+
+    room.participants[0].connected = false;
+    model.apply(message(ServerEvent::RoomModerationSnapshot(room.clone())));
+    assert!(!model.has_player(PlayerId(128)));
+    room.participants[0].connected = true;
+    model.apply(message(ServerEvent::RoomModerationSnapshot(room)));
+    assert_eq!(model.player_avatar(PlayerId(128)), Some(AvatarId(7)));
 }
 
 #[test]

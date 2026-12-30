@@ -37,8 +37,7 @@ pub(crate) fn add_spectator_avatars(
         None,
     );
     commands.entity(list).insert(Pickable::IGNORE);
-    for participant in room.participants.iter().filter(|player| player.spectating) {
-        let player = &participant.player;
+    for player in room.online_spectators() {
         let row = commands.keyed_child(
             list,
             format!("spectator:{}", player.id.0),

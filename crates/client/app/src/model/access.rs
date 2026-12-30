@@ -1,5 +1,6 @@
 use super::ClientModel;
 use super::core::RoomExitReason;
+use crate::player::{PlayerEconomy, PropId};
 use leocard_game_common::PlayerId;
 use leocard_protocol::{
     ActionTimingSnapshot, AvatarId, ChatMessage, GameCommand, GameKind, GameRules, GameSnapshot,
@@ -43,6 +44,39 @@ impl ClientModel {
 
     pub fn is_host(&self) -> bool {
         self.you.is_some() && self.you == self.moderation.as_ref().and_then(|room| room.host)
+    }
+
+    /// 房主独自对战机器人时，当前游戏的专用道具视为已购买，消耗品仍按库存使用。
+    pub(crate) fn game_prop_active(&self, prop: PropId, economy: &PlayerEconomy) -> bool {
+        let ClientPhaseRef::Playing(game) = self.phase() else {
+            return false;
+        };
+        if prop.is_consumable() || !prop.definition().games.contains(&game.kind()) {
+            return false;
+        }
+        economy.active(prop) || self.is_solo_host(game)
+    }
+
+    fn is_solo_host(&self, game: &GameSnapshot) -> bool {
+        let Some(room) = self.room_moderation() else {
+            return false;
+        };
+        let host = game.host();
+        if self.you != Some(host) || room.host != Some(host) || game.player(host).is_none() {
+            return false;
+        }
+        // 只核对参赛座位。断线、托管或已离房的真人都不能算作机器人。
+        game.players().len() > 1
+            && game
+                .players()
+                .filter(|player| player.id != host)
+                .all(|player| {
+                    room.participants.iter().any(|participant| {
+                        participant.player.id == player.id
+                            && participant.is_bot
+                            && !participant.spectating
+                    })
+                })
     }
 
     pub fn can_send_interactions(&self) -> bool {

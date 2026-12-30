@@ -29,7 +29,10 @@ pub(in super::super) fn sync_texas_spectator(
             flips.iter().all(PlayingCardFlip::has_revealed),
         );
         let state = &mut ui.spectator;
-        state.item_active = economy.active(PropId::ObservationLens);
+        state.item_active = client
+            .0
+            .model()
+            .game_prop_active(PropId::ObservationLens, &economy);
         if was_active != state.item_active {
             shell.dirty = true;
         }

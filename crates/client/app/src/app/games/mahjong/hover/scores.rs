@@ -5,7 +5,7 @@ use leocard_client::{PlayerEconomy, PropId};
 use leocard_mahjong::{
     MahjongMeld, MahjongScoreInput, MahjongTileKind, MahjongWinContext, MahjongWinSource,
 };
-use leocard_protocol::{GameSnapshot, MahjongPlayerView, MahjongSnapshot};
+use leocard_protocol::{MahjongPlayerView, MahjongSnapshot};
 
 #[derive(Resource, Default)]
 pub(crate) struct MahjongFanCalculator {
@@ -18,19 +18,15 @@ pub(in super::super) fn sync_fan_calculator(
     client: Option<Res<ClientResource>>,
     mut ui: ResMut<UiState>,
 ) {
-    let active = economy.active(PropId::MahjongFanCalculator);
+    let active = client.as_deref().is_some_and(|client| {
+        client
+            .0
+            .model()
+            .game_prop_active(PropId::MahjongFanCalculator, &economy)
+    });
     if calculator.active != active {
         calculator.active = active;
-        if client.is_some_and(|client| {
-            client
-                .0
-                .model()
-                .game_snapshot()
-                .and_then(GameSnapshot::mahjong)
-                .is_some()
-        }) {
-            ui.dirty = true;
-        }
+        ui.dirty = true;
     }
 }
 
